@@ -49,6 +49,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- The API rate limiter trusts `X-Real-IP` only from the proxy address in the new `RATE_LIMIT_TRUSTED_PROXY_IP` setting, and the backend image runs Uvicorn with `--no-proxy-headers`. A deployment behind a proxy must set it, or all visitors share one limit.
 - Let `fake-indexeddb` use a caret range like the other test dependencies; the lockfile still fixes the version.
 - **Android:** Remove the time-off, label update/delete, template create/update/delete, work-location default and account-deletion code that the companion navigation change left unreachable, with its tests. Today still reads templates, labels and work-location defaults and creates labels.
 - Bind MCP OAuth access tokens to the canonical public MCP URL (`MCP_RESOURCE_URL`, replacing `MCP_BASE_URL`), with a separate audience for the REST API (`OIDC_AUDIENCE`, now required when MCP is enabled). Reconnect OAuth clients after the Keycloak cutover.

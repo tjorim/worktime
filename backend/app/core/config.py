@@ -11,6 +11,8 @@ from urllib.parse import quote, urlsplit
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.request_limits import parse_trusted_proxy_ip
+
 logger = logging.getLogger(__name__)
 
 
@@ -125,6 +127,9 @@ class Settings(BaseSettings):
     # /api route unless explicitly exempted (e.g. health probes).
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_DEFAULT: str = "200/minute"
+    # Private IP address of the reverse proxy, the only peer whose X-Real-IP names the
+    # client. Empty (the default) keys every request on the socket peer.
+    RATE_LIMIT_TRUSTED_PROXY_IP: str = ""
 
     # Cap on concurrent SSE connections one account can hold *per worker
     # process* (SyncEventManager's queue registry lives in process memory, not
@@ -172,6 +177,12 @@ class Settings(BaseSettings):
                 "(production) or sqlite+aiosqlite://... (local dev only)"
             )
         return v
+
+    @field_validator("RATE_LIMIT_TRUSTED_PROXY_IP")
+    @classmethod
+    def validate_rate_limit_trusted_proxy_ip(cls, v: str) -> str:
+        """Refuse to start with a proxy address that is not a private IP address."""
+        return parse_trusted_proxy_ip(v)
 
     @field_validator("CORS_ORIGINS")
     @classmethod

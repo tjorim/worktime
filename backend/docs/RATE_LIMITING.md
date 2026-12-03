@@ -12,10 +12,25 @@ longest exhausted window. A 429 is not cacheable and is raised before the route
 handler; it does not make an uncertain earlier write safe to retry. Reconcile
 writes after a timeout rather than automatically replaying them.
 
-Client keys validate `X-Real-IP` only behind the private immediate Caddy peer;
-malformed values fall back to the peer. IPv6 subscribers share a /64 bucket and
-IPv4-mapped addresses share the IPv4 bucket. Keep the API port private and Caddy's
-header replacement enabled; private-peer trust relies on that network boundary.
+Client keys use the socket peer. `X-Real-IP` replaces it only when the peer is
+exactly `RATE_LIMIT_TRUSTED_PROXY_IP` and the request carries exactly one
+well-formed value; a missing, repeated or malformed header keys on the peer. IPv6
+subscribers share a /64 bucket and IPv4-mapped addresses (peer, header and setting
+alike) count as their IPv4 address.
+
+## Behind a reverse proxy
+
+- Give the proxy a fixed private address and set `RATE_LIMIT_TRUSTED_PROXY_IP` to
+  it. Startup fails on anything but a single private, non-loopback IP address: a
+  hostname, a network range, a list or a public address.
+- Have the proxy replace `X-Real-IP` with the address it saw (Caddy:
+  `header_up X-Real-IP {client_ip}`) instead of passing a client's value on.
+- Run Uvicorn with `--no-proxy-headers`, as the backend image does, so that
+  `X-Forwarded-For` cannot rewrite the socket peer before this check. The
+  application builds no public URLs from forwarded scheme or host headers.
+- With the setting empty (the default) no header is trusted, so behind a proxy
+  every visitor shares the proxy's bucket. No Compose file in this repository puts
+  a proxy in front of the API; the production stack sets the address itself.
 
 Counters are fixed-window and process-local; the current Docker command starts
 one worker. Restarting resets counters. Add shared storage before deploying
