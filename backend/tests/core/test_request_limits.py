@@ -374,6 +374,7 @@ def test_trusted_proxy_setting_is_normalized(monkeypatch, configured, expected):
         "0.0.0.0",
         "::",
         "fe80::1%eth0",
+        f"::ffff:{PROXY}%eth0",
     ],
 )
 def test_trusted_proxy_setting_rejects_anything_but_a_private_address_at_startup(monkeypatch, configured):

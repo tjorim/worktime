@@ -45,12 +45,8 @@ def parse_trusted_proxy_ip(value: str) -> str:
     if not value:
         return ""
     address = _address(value)
-    if (
-        (isinstance(address, IPv6Address) and address.scope_id is not None)
-        or not address.is_private
-        or address.is_loopback
-        or address.is_unspecified
-    ):
+    # Test the raw value for a zone: unmapping an IPv4-mapped address drops it.
+    if "%" in value or not address.is_private or address.is_loopback or address.is_unspecified:
         raise ValueError("Expected the private IP address of the reverse proxy")
     return str(address)
 
