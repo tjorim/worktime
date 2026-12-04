@@ -49,6 +49,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- Behind the proxy configured in `RATE_LIMIT_TRUSTED_PROXY_IP`, the backend takes the request scheme from `X-Forwarded-Proto`, so trailing-slash redirects use `https` instead of `http`.
 - The API rate limiter trusts `X-Real-IP` only from the proxy address in the new `RATE_LIMIT_TRUSTED_PROXY_IP` setting, and the backend image runs Uvicorn with `--no-proxy-headers`. A deployment behind a proxy must set it, or all visitors share one limit.
 - Let `fake-indexeddb` use a caret range like the other test dependencies; the lockfile still fixes the version.
 - **Android:** Remove the time-off, label update/delete, template create/update/delete, work-location default and account-deletion code that the companion navigation change left unreachable, with its tests. Today still reads templates, labels and work-location defaults and creates labels.

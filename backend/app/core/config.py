@@ -128,7 +128,8 @@ class Settings(BaseSettings):
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_DEFAULT: str = "200/minute"
     # Private IP address of the reverse proxy, the only peer whose X-Real-IP names the
-    # client. Empty (the default) keys every request on the socket peer.
+    # client and whose X-Forwarded-Proto sets the request scheme. Empty (the default)
+    # trusts neither header.
     RATE_LIMIT_TRUSTED_PROXY_IP: str = ""
 
     # Cap on concurrent SSE connections one account can hold *per worker

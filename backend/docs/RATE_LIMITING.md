@@ -26,11 +26,15 @@ alike) count as their IPv4 address.
 - Have the proxy replace `X-Real-IP` with the address it saw (Caddy:
   `header_up X-Real-IP {client_ip}`) instead of passing a client's value on.
 - Run Uvicorn with `--no-proxy-headers`, as the backend image does, so that
-  `X-Forwarded-For` cannot rewrite the socket peer before this check. The
-  application builds no public URLs from forwarded scheme or host headers.
+  `X-Forwarded-For` cannot rewrite the socket peer before this check.
+- The same setting also decides the request scheme, whether or not rate limiting
+  is enabled: one `X-Forwarded-Proto` header with `http` or `https` from that peer
+  is applied, so that redirects use the public scheme (Caddy sends it by default).
+  Forwarded host headers are never applied; the proxy passes `Host` unchanged.
 - With the setting empty (the default) no header is trusted, so behind a proxy
-  every visitor shares the proxy's bucket. No Compose file in this repository puts
-  a proxy in front of the API; the production stack sets the address itself.
+  every visitor shares the proxy's bucket and redirects use `http`. No Compose file
+  in this repository puts a proxy in front of the API; the production stack sets
+  the address itself.
 
 Counters are fixed-window and process-local; the current Docker command starts
 one worker. Restarting resets counters. Add shared storage before deploying
