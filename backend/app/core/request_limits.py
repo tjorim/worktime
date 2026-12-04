@@ -67,7 +67,8 @@ def get_client_ip(request: Request, trusted_proxy_ip: str = "") -> str:
         return peer
     if trusted_proxy_ip and address == _address(trusted_proxy_ip):
         forwarded = request.headers.getlist("x-real-ip")
-        if len(forwarded) == 1:
+        # A zone makes the value malformed; test it raw, as unmapping IPv4 drops it.
+        if len(forwarded) == 1 and "%" not in forwarded[0]:
             with contextlib.suppress(ValueError):
                 address = _address(forwarded[0].strip())
     return _client_key(address)
