@@ -125,7 +125,7 @@ Important variables:
 - `MCP_RESOURCE_URL` — canonical public MCP URL (`https://<host>/mcp/`); mounts MCP and is the only audience its OAuth tokens may carry (replaces `MCP_BASE_URL`)
 - `DEV_AUTH_BYPASS_TOKEN` — local-dev-only shortcut that skips OIDC/JWKS verification (refuses to start outside `ENVIRONMENT=development`)
 - `RATE_LIMIT_ENABLED` / `RATE_LIMIT_DEFAULT` — per-client-IP rate limiting
-- `RATE_LIMIT_TRUSTED_PROXY_IP` — private IP address of the reverse proxy, the only peer whose `X-Real-IP` is trusted; see [REST rate limiting](docs/RATE_LIMITING.md)
+- `RATE_LIMIT_TRUSTED_PROXY_IP` — private IP address of the reverse proxy, the only peer whose `X-Real-IP` and `X-Forwarded-Proto` are trusted; see [REST rate limiting](docs/RATE_LIMITING.md)
 - `SENTRY_DSN` / `SENTRY_TRACES_SAMPLE_RATE` — error tracking (disabled when `SENTRY_DSN` is empty)
 - `METRICS_HMAC_SECRET` — required for `/api/metrics` to respond (404s otherwise)
 - `INTEGRATION_KEY_HASH_SECRET` — HMAC secret for hashing stored integration-client keys

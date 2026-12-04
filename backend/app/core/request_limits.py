@@ -51,6 +51,14 @@ def parse_trusted_proxy_ip(value: str) -> str:
     return str(address)
 
 
+def is_trusted_proxy(peer: str, trusted_proxy_ip: str) -> bool:
+    """Whether the socket peer is exactly the configured proxy; an empty setting trusts nobody."""
+    try:
+        return bool(trusted_proxy_ip) and _address(peer) == _address(trusted_proxy_ip)
+    except ValueError:
+        return False
+
+
 def get_client_ip(request: Request, trusted_proxy_ip: str = "") -> str:
     """Return the rate limit key: the socket peer, or X-Real-IP from the trusted proxy.
 
@@ -65,7 +73,7 @@ def get_client_ip(request: Request, trusted_proxy_ip: str = "") -> str:
         address = _address(peer)
     except ValueError:
         return peer
-    if trusted_proxy_ip and address == _address(trusted_proxy_ip):
+    if is_trusted_proxy(peer, trusted_proxy_ip):
         forwarded = request.headers.getlist("x-real-ip")
         # A zone makes the value malformed; test it raw, as unmapping IPv4 drops it.
         if len(forwarded) == 1 and "%" not in forwarded[0]:

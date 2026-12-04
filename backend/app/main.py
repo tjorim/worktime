@@ -19,6 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.config import settings
 from app.core.cors import get_cors_origins
+from app.core.forwarded_proto import ForwardedProtoMiddleware
 from app.core.logging import LOG_FORMAT
 from app.core.request_limits import RateLimitExceeded, RateLimitHeadersMiddleware
 from app.db import init_db
@@ -233,14 +234,18 @@ else:
 # after every response, with user_id included for authenticated requests.
 app.add_middleware(RequestIdMiddleware)
 # RequestTimingMiddleware sets Server-Timing and logs slow requests by route
-# template (apps#246); it wraps everything except TrustedHostMiddleware.
+# template (apps#246); only TrustedHostMiddleware and ForwardedProtoMiddleware wrap it.
 app.add_middleware(RequestTimingMiddleware, observe_response=observe_request_timing)
 
-# TrustedHostMiddleware is outermost: it rejects requests with an unrecognized
-# Host header before any other middleware runs. TRUSTED_HOSTS="*" (development
-# default) disables validation; production should set explicit hostnames.
+# TrustedHostMiddleware rejects requests with an unrecognized Host header before
+# any of the middleware above runs. TRUSTED_HOSTS="*" (development default)
+# disables validation; production should set explicit hostnames.
 trusted_hosts = settings.get_trusted_hosts_list()
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=trusted_hosts)
+
+# Outermost, so everything that reads the scheme sees the public one: slash
+# redirects (TrustedHostMiddleware's too), mounted apps and request.url_for.
+app.add_middleware(ForwardedProtoMiddleware, trusted_proxy_ip=settings.RATE_LIMIT_TRUSTED_PROXY_IP)
 
 # Register API routers — all backend routes are served under /api
 app.include_router(auth_router, prefix="/api")
