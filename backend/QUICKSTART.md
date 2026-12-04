@@ -98,7 +98,7 @@ personal access tokens still use their separate authentication and scope rules.
 uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 # Production mode
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers
 ```
 
 ### Using Python directly

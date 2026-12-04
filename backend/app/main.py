@@ -337,4 +337,5 @@ if __name__ == "__main__":
         port=settings.PORT,
         reload=settings.ENVIRONMENT == "development",
         log_level="info",
+        proxy_headers=False,
     )
