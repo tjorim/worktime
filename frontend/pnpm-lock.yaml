@@ -337,7 +337,7 @@ importers:
         specifier: ^1.33.0
         version: 1.33.0
       msw:
-        specifier: ^3.0.7
+        specifier: ^3.0.8
         version: 3.0.8(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       orval:
         specifier: 8.49.0
