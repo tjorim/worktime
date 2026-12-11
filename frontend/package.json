@@ -109,7 +109,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "^5.1.2",
-    "canvas": "^3.2.3",
+    "canvas": "^3.2.4",
     "fake-indexeddb": "^6.2.8",
     "happy-dom": "^21.0.4",
     "lightningcss": "^1.33.0",
