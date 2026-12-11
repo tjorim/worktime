@@ -325,8 +325,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
       canvas:
-        specifier: ^3.2.3
-        version: 3.2.3
+        specifier: ^3.2.4
+        version: 3.2.5
       fake-indexeddb:
         specifier: ^6.2.8
         version: 6.2.9
@@ -3368,8 +3368,8 @@ packages:
   caniuse-lite@1.0.30001830:
     resolution: {integrity: sha512-0TFl6VuW52V0JxUPXnqjNNxZ9I8bAH9to34KYZZBUWe/5yD+YBWda/mBXxlwnLLHm5LSoGyyo2KeuNheSJXywA==}
 
-  canvas@3.2.3:
-    resolution: {integrity: sha512-PzE5nJZPz72YUAfo8oTp0u3fqqY7IzlTubneAihqDYAUcBk7ryeCmBbdJBEdaH0bptSOe2VT2Zwcb3UaFyaSWw==}
+  canvas@3.2.5:
+    resolution: {integrity: sha512-29wkEs6kyjECzDHL/wX+aAnuA6HXTuqSe8KnYcv+nZQw3q8c6m4hXbaxVFc9GfXU64XUfCsTp5upiTinvY4gVg==}
     engines: {node: ^18.12.0 || >= 20.9.0}
 
   chai@6.3.0:
@@ -8145,7 +8145,7 @@ snapshots:
 
   caniuse-lite@1.0.30001830: {}
 
-  canvas@3.2.3:
+  canvas@3.2.5:
     dependencies:
       node-addon-api: 7.1.1
       prebuild-install: 7.1.3
