@@ -49,6 +49,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- Write Paraglide messages as real files in both the dev server and the build, so a Vite build running beside the dev server no longer breaks it and the browser tests pass again.
 - Behind the proxy configured in `RATE_LIMIT_TRUSTED_PROXY_IP`, the backend takes the request scheme from `X-Forwarded-Proto`, so trailing-slash redirects use `https` instead of `http`.
 - The API rate limiter trusts `X-Real-IP` only from the proxy address in the new `RATE_LIMIT_TRUSTED_PROXY_IP` setting, and the backend image runs Uvicorn with `--no-proxy-headers`. A deployment behind a proxy must set it, or all visitors share one limit.
 - Let `fake-indexeddb` use a caret range like the other test dependencies; the lockfile still fixes the version.
