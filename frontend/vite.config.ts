@@ -26,6 +26,10 @@ export default defineConfig({
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/paraglide",
+      // Dev and build share outdir, so they must write the same messages.js. Paraglide's
+      // default differs per command: a build running beside the dev server (as in the E2E
+      // suite) would leave it importing virtual modules the dev server does not provide.
+      outputStructure: "virtual-modules",
       strategy: ["localStorage", "preferredLanguage", "baseLocale"],
     }),
     redact({
