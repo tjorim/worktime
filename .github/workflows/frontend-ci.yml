@@ -68,6 +68,8 @@ jobs:
   e2e:
     name: E2E Tests (Chromium)
     runs-on: ubuntu-latest
+    # A stuck or systematically failing run (retries double it) must not occupy a runner for hours.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: frontend
