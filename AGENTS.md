@@ -12,7 +12,7 @@ quick start.
 
 - `frontend/` contains the web app
 - `backend/` contains the FastAPI service: `app/` has `routers/`, `services/`, `models/`, `schemas/`, `core/`, `db/`, `mcp/` and `middleware/`, and `tests/` mirrors it
-- `docs/ARCHITECTURE.md` describes the source layout shared by the four apps (frontend `app/`, `features/<domain>/`, `components/`, `lib/` ...; backend `routers/`, `services/`, `models/`, `schemas/`, `core/` ...)
+- `docs/ARCHITECTURE.md` describes the source layout (frontend `app/`, `features/<domain>/`, `components/`, `lib/` ...; backend `routers/`, `services/`, `models/`, `schemas/`, `core/` ...)
 - `pebble/` contains the Pebble (Alloy) companion watch app — see `pebble/README.md`.
   CI installs the Pebble SDK, builds the package, boots it on Emery, checks a
   screenshot, and runs the watch-logic tests.
@@ -315,10 +315,9 @@ and link the originating issue/PR instead of copying its context.
 
 Route each issue to the repository that owns the work: `tjorim/worktime` owns this app (web, backend,
 Android, Pebble, hday-helper); shared VPS infrastructure (Caddy, Keycloak, scheduling, backups) lives in
-the separate infra stack noted under Layout; the sibling apps (`tjorim/travel`,
-`tjorim/champagnefestival`) own their own code even where they share this stack. Cross-app frontend
-decisions are recorded as issues in each repo (for example #1375 route loaders and #1376 Tailwind + Base
-UI here) — check them before adding new frontend infrastructure.
+the separate infra stack noted under Layout. Another app's code belongs to that app's repository, even where
+it shares this stack. Shared frontend decisions are recorded as issues here (for example #1375 route loaders
+and #1376 Tailwind + Base UI) — check them before adding new frontend infrastructure.
 
 GitHub issues are living documents: never add comments to them. Record clarifications, decisions, new
 sub-issue links and corrections by editing the issue body (read it first, keep the original text, and
