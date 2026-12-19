@@ -41,7 +41,7 @@ dev = [
   "rfc3339-validator==0.1.4",
   "ruff==0.17.7",
   "sentry-sdk[fastapi]==3.1.0",
-  "ty==0.0.115",
+  "ty==1.4.0",
 ]
 
 [tool.hatch.build.targets.wheel]
