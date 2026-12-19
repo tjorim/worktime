@@ -352,7 +352,7 @@ importers:
         specifier: ^1.95.0
         version: 1.97.0
       postcss:
-        specifier: ^8.5.34
+        specifier: ^8.5.35
         version: 8.5.35
       shadcn:
         specifier: 4.24.1
