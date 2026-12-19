@@ -325,7 +325,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
       canvas:
-        specifier: ^3.2.4
+        specifier: ^3.2.5
         version: 3.2.5
       fake-indexeddb:
         specifier: ^6.2.9
