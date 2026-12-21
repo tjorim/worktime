@@ -10,9 +10,11 @@ import {
   TagIcon,
   type LucideIcon,
 } from "lucide-react";
+import { useOngoingSyncContext } from "@/app/providers/OngoingSyncContext";
 import { Icon } from "@/components/Icon";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { SettingsHint, SettingsSection } from "@/features/settings/SettingsParts";
+import { SettingsHint, SettingsLoading, SettingsSection } from "@/features/settings/SettingsParts";
 import {
   ganttTasksCollection,
   labelsCollection,
@@ -59,12 +61,20 @@ interface SettingsStoredDataSectionProps {
 }
 
 export function SettingsStoredDataSection({ isAuthenticated }: SettingsStoredDataSectionProps) {
-  const { data: rawTasks } = useLiveQuery(tasksCollection);
-  const { data: rawLabels } = useLiveQuery(labelsCollection);
-  const { data: rawTemplates } = useLiveQuery(templatesCollection);
-  const { data: rawTimeOff } = useLiveQuery(timeOffCollection);
-  const { data: rawWorkLocations } = useLiveQuery(workLocationsCollection);
-  const { data: rawGanttTasks } = useLiveQuery(ganttTasksCollection);
+  const { isSyncing, lastSyncedAt, hasSyncError } = useOngoingSyncContext();
+  const tasksQuery = useLiveQuery(tasksCollection);
+  const labelsQuery = useLiveQuery(labelsCollection);
+  const templatesQuery = useLiveQuery(templatesCollection);
+  const timeOffQuery = useLiveQuery(timeOffCollection);
+  const workLocationsQuery = useLiveQuery(workLocationsCollection);
+  const ganttTasksQuery = useLiveQuery(ganttTasksCollection);
+
+  const rawTasks = tasksQuery.data;
+  const rawLabels = labelsQuery.data;
+  const rawTemplates = templatesQuery.data;
+  const rawTimeOff = timeOffQuery.data;
+  const rawWorkLocations = workLocationsQuery.data;
+  const rawGanttTasks = ganttTasksQuery.data;
 
   const locale = getLocale();
   const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -150,14 +160,33 @@ export function SettingsStoredDataSection({ isAuthenticated }: SettingsStoredDat
 
   const totalCount = useMemo(() => stats.reduce((sum, item) => sum + item.count, 0), [stats]);
 
+  const queries = [
+    tasksQuery,
+    labelsQuery,
+    templatesQuery,
+    timeOffQuery,
+    workLocationsQuery,
+    ganttTasksQuery,
+  ];
+  const hasQueryError = queries.some((query) => query.isLoadingError || query.isCrashed);
+  const isQueryLoading = queries.some((query) => query.isLoading);
+  const hasInitialSyncError =
+    isAuthenticated && hasSyncError && lastSyncedAt === null && totalCount === 0;
+  const isInitialSyncLoading =
+    isAuthenticated && isSyncing && lastSyncedAt === null && totalCount === 0;
+  const hasLoadError = hasQueryError || hasInitialSyncError;
+  const isLoading = !hasLoadError && (isQueryLoading || isInitialSyncLoading);
+
   return (
     <SettingsSection
       icon={DatabaseIcon}
       title={m.settings_stored_data_title()}
       aside={
-        <Badge variant="secondary" className="tabular-nums">
-          {m.settings_stored_data_total({ count: numberFormat.format(totalCount) })}
-        </Badge>
+        !hasLoadError && !isLoading ? (
+          <Badge variant="secondary" className="tabular-nums">
+            {m.settings_stored_data_total({ count: numberFormat.format(totalCount) })}
+          </Badge>
+        ) : undefined
       }
     >
       <SettingsHint className="mb-3">
@@ -165,28 +194,39 @@ export function SettingsStoredDataSection({ isAuthenticated }: SettingsStoredDat
           ? m.settings_stored_data_synced_description()
           : m.settings_stored_data_local_description()}
       </SettingsHint>
-      <dl data-testid="stored-data-summary" className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {stats.map((stat) => (
-          <div
-            key={stat.key}
-            data-testid={`stored-data-stat-${stat.key}`}
-            className="rounded-lg border border-border bg-muted px-3 py-2.5"
-          >
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Icon icon={stat.icon} className="size-3.5 shrink-0" />
-              <span className="truncate">{stat.label}</span>
-            </dt>
-            <dd className="mt-1 mb-0 text-xl font-semibold text-foreground tabular-nums">
-              {numberFormat.format(stat.count)}
-            </dd>
-            {stat.range ? (
-              <dd className="mt-0.5 mb-0 truncate text-xs text-muted-foreground tabular-nums">
-                {stat.range}
+      {hasLoadError ? (
+        <Alert role="alert" variant="warning">
+          {m.settings_stored_data_load_failed()}
+        </Alert>
+      ) : isLoading ? (
+        <SettingsLoading>{m.loading()}</SettingsLoading>
+      ) : (
+        <dl
+          data-testid="stored-data-summary"
+          className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3"
+        >
+          {stats.map((stat) => (
+            <div
+              key={stat.key}
+              data-testid={`stored-data-stat-${stat.key}`}
+              className="rounded-lg border border-border bg-muted px-3 py-2.5"
+            >
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Icon icon={stat.icon} className="size-3.5 shrink-0" />
+                <span className="truncate">{stat.label}</span>
+              </dt>
+              <dd className="mt-1 mb-0 text-xl font-semibold text-foreground tabular-nums">
+                {numberFormat.format(stat.count)}
               </dd>
-            ) : null}
-          </div>
-        ))}
-      </dl>
+              {stat.range ? (
+                <dd className="mt-0.5 mb-0 truncate text-xs text-muted-foreground tabular-nums">
+                  {stat.range}
+                </dd>
+              ) : null}
+            </div>
+          ))}
+        </dl>
+      )}
     </SettingsSection>
   );
 }

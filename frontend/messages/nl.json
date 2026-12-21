@@ -739,6 +739,7 @@
   "settings_stored_data_gantt": "Gantt-taken",
   "settings_stored_data_date_range": "{start} – {end}",
   "settings_stored_data_total": "{count} records in totaal",
+  "settings_stored_data_load_failed": "Kan de aantallen opgeslagen gegevens nu niet laden. Controleer uw verbinding en probeer opnieuw te synchroniseren.",
   "shortcuts_nav_category": "Navigatie",
   "shortcuts_calendar_tab": "Tabblad Kalender",
   "shortcuts_schedule_tab": "Tabblad Rooster",

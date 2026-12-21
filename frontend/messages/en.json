@@ -744,6 +744,7 @@
   "settings_stored_data_gantt": "Gantt tasks",
   "settings_stored_data_date_range": "{start} – {end}",
   "settings_stored_data_total": "{count} total records",
+  "settings_stored_data_load_failed": "Unable to load stored data counts right now. Check your connection and try syncing again.",
   "shortcuts_nav_category": "Navigation",
   "shortcuts_calendar_tab": "Calendar tab",
   "shortcuts_schedule_tab": "Schedule tab",

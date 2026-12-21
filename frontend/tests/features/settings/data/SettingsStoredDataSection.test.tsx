@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as ongoingSyncContext from "@/app/providers/OngoingSyncContext";
 import { SettingsStoredDataSection } from "@/features/settings/data/SettingsStoredDataSection";
 import {
   ganttTasksCollection,
@@ -13,12 +14,18 @@ import type { IsoAlpha2 } from "@/types/countries";
 import * as m from "@/paraglide/messages.js";
 
 describe("SettingsStoredDataSection", () => {
-  it("shows zero counts and local storage description when signed out and empty", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows zero counts and local storage description when signed out and empty", async () => {
     render(<SettingsStoredDataSection isAuthenticated={false} />);
 
     expect(screen.getByText(m.settings_stored_data_title())).toBeInTheDocument();
     expect(screen.getByText(m.settings_stored_data_local_description())).toBeInTheDocument();
-    expect(screen.getByText(m.settings_stored_data_total({ count: "0" }))).toBeInTheDocument();
+    expect(
+      await screen.findByText(m.settings_stored_data_total({ count: "0" })),
+    ).toBeInTheDocument();
 
     for (const key of ["tasks", "timeOff", "workLocations", "labels", "templates", "ganttTasks"]) {
       const card = screen.getByTestId(`stored-data-stat-${key}`);
@@ -26,7 +33,7 @@ describe("SettingsStoredDataSection", () => {
     }
   });
 
-  it("shows synced description, live record counts, and date spans across all domains", () => {
+  it("shows synced description, live record counts, and date spans across all domains", async () => {
     labelsCollection.insert({ id: "l1", name: "Support", color: "#955251" });
     templatesCollection.insert({
       id: "tp1",
@@ -81,7 +88,9 @@ describe("SettingsStoredDataSection", () => {
     render(<SettingsStoredDataSection isAuthenticated />);
 
     expect(screen.getByText(m.settings_stored_data_synced_description())).toBeInTheDocument();
-    expect(screen.getByText(m.settings_stored_data_total({ count: "8" }))).toBeInTheDocument();
+    expect(
+      await screen.findByText(m.settings_stored_data_total({ count: "8" })),
+    ).toBeInTheDocument();
 
     const tasksCard = screen.getByTestId("stored-data-stat-tasks");
     expect(within(tasksCard).getByText("2")).toBeInTheDocument();
@@ -110,5 +119,47 @@ describe("SettingsStoredDataSection", () => {
         m.settings_stored_data_date_range({ start: "2026-02-01", end: "2026-04-30" }),
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows a loading state instead of zeroes during an initial authenticated sync", () => {
+    vi.spyOn(ongoingSyncContext, "useOngoingSyncContext").mockReturnValue({
+      isSyncing: true,
+      lastSyncedAt: null,
+      outboxCount: 0,
+      quarantineCount: 0,
+      hasSyncError: false,
+      conflictCount: 0,
+      conflictedPayload: null,
+      retryAfter: null,
+      enqueueChange: vi.fn(),
+      triggerPull: vi.fn(),
+      resolveOngoingConflicts: vi.fn(),
+    });
+
+    render(<SettingsStoredDataSection isAuthenticated />);
+
+    expect(screen.getByText(m.loading())).toBeInTheDocument();
+    expect(screen.queryByTestId("stored-data-summary")).not.toBeInTheDocument();
+  });
+
+  it("shows a warning alert instead of zeroes when initial authenticated sync fails", () => {
+    vi.spyOn(ongoingSyncContext, "useOngoingSyncContext").mockReturnValue({
+      isSyncing: false,
+      lastSyncedAt: null,
+      outboxCount: 0,
+      quarantineCount: 0,
+      hasSyncError: true,
+      conflictCount: 0,
+      conflictedPayload: null,
+      retryAfter: null,
+      enqueueChange: vi.fn(),
+      triggerPull: vi.fn(),
+      resolveOngoingConflicts: vi.fn(),
+    });
+
+    render(<SettingsStoredDataSection isAuthenticated />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(m.settings_stored_data_load_failed());
+    expect(screen.queryByTestId("stored-data-summary")).not.toBeInTheDocument();
   });
 });
