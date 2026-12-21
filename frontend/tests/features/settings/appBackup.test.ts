@@ -229,6 +229,7 @@ describe("appBackup", () => {
       tasksCollection.insert({ id: "t2", text: "B", label: "l1", startTime: "2026-02-24T09:00" });
       const presence = checkBackupDataPresence();
       expect(presence.hasTasks).toBe(true);
+      expect(presence.counts.tasks).toBe(2);
     });
 
     it("detects work locations", () => {

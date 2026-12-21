@@ -655,6 +655,7 @@ export function SettingsContent({
     ),
     data: () => (
       <SettingsDataSection
+        isAuthenticated={isAuthenticated}
         accountExport={
           <SettingsAccountExportRow
             accountId={accountProfile?.id ?? null}
