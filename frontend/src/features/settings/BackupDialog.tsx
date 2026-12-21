@@ -1,6 +1,7 @@
 import { DownloadIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { useEffect, useId, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 
@@ -109,7 +110,12 @@ export function BackupDialog({ show, onHide }: BackupDialogProps) {
                   checked={includeTimeOff}
                   onCheckedChange={(checked) => setIncludeTimeOff(checked)}
                 />
-                <FieldLabel htmlFor="backup-time-off">{m.backup_include_time_off()}</FieldLabel>
+                <FieldLabel htmlFor="backup-time-off">
+                  <span>{m.backup_include_time_off()}</span>
+                  <Badge variant="secondary" className="tabular-nums">
+                    {presence.counts.timeOff}
+                  </Badge>
+                </FieldLabel>
               </Field>
             )}
             {presence?.hasWorkLocations && (
@@ -120,7 +126,10 @@ export function BackupDialog({ show, onHide }: BackupDialogProps) {
                   onCheckedChange={(checked) => setIncludeWorkLocations(checked)}
                 />
                 <FieldLabel htmlFor="backup-work-locations">
-                  {m.backup_include_work_locations()}
+                  <span>{m.backup_include_work_locations()}</span>
+                  <Badge variant="secondary" className="tabular-nums">
+                    {presence.counts.workLocations}
+                  </Badge>
                 </FieldLabel>
               </Field>
             )}
@@ -131,7 +140,12 @@ export function BackupDialog({ show, onHide }: BackupDialogProps) {
                   checked={includeTasks}
                   onCheckedChange={(checked) => setIncludeTasks(checked)}
                 />
-                <FieldLabel htmlFor="backup-tasks">{m.backup_include_tasks()}</FieldLabel>
+                <FieldLabel htmlFor="backup-tasks">
+                  <span>{m.backup_include_tasks()}</span>
+                  <Badge variant="secondary" className="tabular-nums">
+                    {presence.counts.tasks}
+                  </Badge>
+                </FieldLabel>
               </Field>
             )}
             {(presence?.hasTemplates || presence?.hasLabels) && (
@@ -142,7 +156,10 @@ export function BackupDialog({ show, onHide }: BackupDialogProps) {
                   onCheckedChange={(checked) => setIncludeTemplatesAndLabels(checked)}
                 />
                 <FieldLabel htmlFor="backup-templates-labels">
-                  {m.backup_include_templates()}
+                  <span>{m.backup_include_templates()}</span>
+                  <Badge variant="secondary" className="tabular-nums">
+                    {presence.counts.templates + presence.counts.labels}
+                  </Badge>
                 </FieldLabel>
               </Field>
             )}
@@ -153,7 +170,12 @@ export function BackupDialog({ show, onHide }: BackupDialogProps) {
                   checked={includeGanttTasks}
                   onCheckedChange={(checked) => setIncludeGanttTasks(checked)}
                 />
-                <FieldLabel htmlFor="backup-gantt-tasks">{m.backup_include_gantt()}</FieldLabel>
+                <FieldLabel htmlFor="backup-gantt-tasks">
+                  <span>{m.backup_include_gantt()}</span>
+                  <Badge variant="secondary" className="tabular-nums">
+                    {presence.counts.ganttTasks}
+                  </Badge>
+                </FieldLabel>
               </Field>
             )}
           </div>

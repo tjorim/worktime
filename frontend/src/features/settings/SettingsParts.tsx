@@ -34,12 +34,14 @@ export function SettingsHeading({ icon, id, aside, children }: SettingsHeadingPr
 interface SettingsSectionProps extends Omit<ComponentProps<"section">, "title"> {
   icon: LucideIcon;
   title: ReactNode;
+  aside?: ReactNode;
 }
 
 /** A titled block of the settings page; neighbouring sections are separated by a rule. */
 export function SettingsSection({
   icon,
   title,
+  aside,
   className,
   children,
   ...props
@@ -51,7 +53,7 @@ export function SettingsSection({
       className={cn("border-b border-border p-4 last:border-b-0", className)}
       {...props}
     >
-      <SettingsHeading icon={icon} id={headingId}>
+      <SettingsHeading icon={icon} id={headingId} aside={aside}>
         {title}
       </SettingsHeading>
       {children}

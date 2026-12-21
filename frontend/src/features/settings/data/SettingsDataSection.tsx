@@ -14,9 +14,11 @@ import {
   SettingsList,
   SettingsSection,
 } from "@/features/settings/SettingsParts";
+import { SettingsStoredDataSection } from "@/features/settings/data/SettingsStoredDataSection";
 import * as m from "@/paraglide/messages.js";
 
 interface SettingsDataSectionProps {
+  isAuthenticated: boolean;
   accountExport: ReactNode;
   onShowBackupDialog: () => void;
   onRestoreBackup: () => void;
@@ -25,6 +27,7 @@ interface SettingsDataSectionProps {
 }
 
 export function SettingsDataSection({
+  isAuthenticated,
   accountExport,
   onShowBackupDialog,
   onRestoreBackup,
@@ -35,6 +38,7 @@ export function SettingsDataSection({
 
   return (
     <>
+      <SettingsStoredDataSection isAuthenticated={isAuthenticated} />
       <SettingsSection icon={DownloadIcon} title={m.settings_exports_title()}>
         <SettingsList>
           {accountExport}

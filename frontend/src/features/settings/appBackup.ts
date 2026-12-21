@@ -84,6 +84,15 @@ export type BackupOptions = {
   includeGanttTasks?: boolean;
 };
 
+export type BackupDataCounts = {
+  timeOff: number;
+  workLocations: number;
+  tasks: number;
+  templates: number;
+  labels: number;
+  ganttTasks: number;
+};
+
 /**
  * Summary of which backup sections currently have data.
  * Used to drive the BackupDialog UI.
@@ -96,6 +105,7 @@ export type BackupDataPresence = {
   hasTemplates: boolean;
   hasLabels: boolean;
   hasGanttTasks: boolean;
+  counts: BackupDataCounts;
 };
 
 function safeParseJson(key: string): unknown {
@@ -241,7 +251,8 @@ export function checkBackupDataPresence(): BackupDataPresence {
   const labelsData = (labelsCollection.toArray as Label[]).map(toPlainLabel);
   const hasLabels = labelsData.length > 0;
 
-  const hasWorkLocations = (workLocationsCollection.toArray as WorkLocationEntry[]).length > 0;
+  const workLocationCount = (workLocationsCollection.toArray as WorkLocationEntry[]).length;
+  const hasWorkLocations = workLocationCount > 0;
 
   const ganttData = (ganttTasksCollection.toArray as GanttTask[]).map(toPlainGanttTask);
   const hasGanttTasks = ganttData.length > 0;
@@ -254,6 +265,14 @@ export function checkBackupDataPresence(): BackupDataPresence {
     hasTemplates,
     hasLabels,
     hasGanttTasks,
+    counts: {
+      timeOff: timeOffEntries.length,
+      workLocations: workLocationCount,
+      tasks: tasksData.length,
+      templates: templatesData.length,
+      labels: labelsData.length,
+      ganttTasks: ganttData.length,
+    },
   };
 }
 
