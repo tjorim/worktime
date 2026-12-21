@@ -150,6 +150,7 @@ def test_put_work_location_upserts_by_path_date_and_audits(db_client, auth_heade
     updated = db_client.put(path, json={"country_code": "BE"}, headers=headers)
     assert updated.status_code == 200
     assert updated.json()["date"] == created.json()["date"]
+    assert updated.json()["id"] == created.json()["id"]
     assert updated.json()["label"] is None
     assert updated.json()["updated_at"] >= created.json()["updated_at"]
     assert db_client.get(path, headers=headers).json() == updated.json()

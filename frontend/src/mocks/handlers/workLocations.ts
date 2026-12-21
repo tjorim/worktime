@@ -43,6 +43,7 @@ export const workLocationHandlers = [
       const existing = scenario.workLocations.items.findIndex((entry) => entry.date === date);
       const previous = scenario.workLocations.items[existing];
       const item = {
+        id: previous?.id ?? Number(date.replaceAll("-", "")),
         user_id: scenario.auth.profile.id,
         date,
         country_code: body.country_code.toUpperCase(),

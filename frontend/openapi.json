@@ -11430,6 +11430,11 @@
       },
       "WorkLocationRead": {
         "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "deprecated": true
+          },
           "user_id": {
             "type": "integer",
             "title": "User Id",
@@ -11468,6 +11473,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "user_id",
           "date",
           "country_code",

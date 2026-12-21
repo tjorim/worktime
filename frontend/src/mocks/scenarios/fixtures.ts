@@ -219,6 +219,7 @@ function createBaseFixture(id: MockScenarioId): MockScenarioFixture {
       statusCode: 200,
       items: [
         {
+          id: 1001,
           user_id: 1,
           date: "2026-05-18",
           country_code: "NL",

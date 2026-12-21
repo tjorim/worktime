@@ -8,6 +8,8 @@
 
 export type WorkLocationRead = {
   /** @deprecated */
+  id: number;
+  /** @deprecated */
   user_id: number;
   date: string;
   country_code: string;
