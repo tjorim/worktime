@@ -49,6 +49,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- Tighten account-owned database records and time-tracking labels, remove retired fields, and store Gantt dependencies as structured IDs. Sync responses use the date or entry ID for work locations and time off. The work-location REST response retains its deprecated ID for Android compatibility.
 - Cap the browser test job at 30 minutes and stop a pull request run after three failures, so an app that fails to load no longer occupies a runner for hours.
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
 - Write Paraglide messages as real files in both the dev server and the build, so a Vite build running beside the dev server no longer breaks it and the browser tests pass again.

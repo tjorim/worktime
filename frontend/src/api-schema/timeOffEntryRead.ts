@@ -17,7 +17,6 @@ import type { TimeOffEntryReadEntryType } from './timeOffEntryReadEntryType';
  * access path for conflict-resolution metadata.
  */
 export type TimeOffEntryRead = {
-  id: number;
   entry_id: string;
   /** @deprecated */
   user_id: number;

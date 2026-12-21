@@ -18,8 +18,8 @@ class TimeTrackingTask(ClientTimestampMixin, Base):
     __tablename__ = "time_tracking_tasks"
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), index=True)
-    label_id: Mapped[str | None] = mapped_column(String, ForeignKey("labels.id"), nullable=True, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    label_id: Mapped[str] = mapped_column(String, ForeignKey("labels.id"), index=True)
     gantt_task_id: Mapped[str | None] = mapped_column(
         String, ForeignKey("gantt_tasks.id", ondelete="SET NULL"), nullable=True, index=True
     )
@@ -74,8 +74,8 @@ class TimeTrackingTemplate(ClientTimestampMixin, Base):
     __tablename__ = "time_tracking_templates"
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), index=True)
-    label_id: Mapped[str | None] = mapped_column(String, ForeignKey("labels.id"), nullable=True, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    label_id: Mapped[str] = mapped_column(String, ForeignKey("labels.id"), index=True)
     text: Mapped[str] = mapped_column(String)
     start_time: Mapped[dt_time] = mapped_column(Time)
     stop_time: Mapped[dt_time] = mapped_column(Time)

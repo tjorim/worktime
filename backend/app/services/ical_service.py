@@ -170,7 +170,6 @@ async def _public_holiday_dates(session: AsyncSession, country: str, years: Iter
             holiday_type="public",
             country=country,
             year=year,
-            language=None,
             subdivision=None,
             upstream_url=f"{NAGER_BASE_URL}/PublicHolidays/{year}/{country}",
             upstream_params={},

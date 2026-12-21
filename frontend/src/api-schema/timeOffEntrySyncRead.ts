@@ -13,7 +13,6 @@ import type { TimeOffEntrySyncReadEntryType } from './timeOffEntrySyncReadEntryT
  * Sync read shape for a time-off entry (includes soft-delete fields).
  */
 export type TimeOffEntrySyncRead = {
-  id: number;
   entry_id: string;
   user_id: number;
   entry_kind: TimeOffEntrySyncReadEntryKind;

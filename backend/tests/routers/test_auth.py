@@ -67,7 +67,6 @@ def test_non_admin_cannot_create_user(
         json={
             "username": "non-admin-user",
             "display_name": "Non Admin",
-            "settings": {},
         },
         headers=auth_headers(99),
     )
@@ -85,7 +84,6 @@ def test_admin_can_create_user(
         json={
             "username": "admin-created-user",
             "display_name": "Admin Created",
-            "settings": {},
         },
         headers=admin_headers,
     )

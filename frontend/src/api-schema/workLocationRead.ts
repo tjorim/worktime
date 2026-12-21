@@ -7,6 +7,7 @@
  */
 
 export type WorkLocationRead = {
+  /** @deprecated */
   id: number;
   /** @deprecated */
   user_id: number;

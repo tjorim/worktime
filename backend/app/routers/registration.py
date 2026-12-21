@@ -58,7 +58,6 @@ async def register_user(
     user_create = UserCreate(
         username=payload.username,
         display_name=payload.display_name or payload.username,
-        settings={},
     )
     data = user_create.model_dump()
     validate_user_fields(data)

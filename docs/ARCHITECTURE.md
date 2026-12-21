@@ -130,6 +130,18 @@ Tests live in `backend/tests/` and mirror `app/` (`tests/routers/`, `tests/servi
 rules, the OpenAPI snapshot and the response/wire contracts). The test subdirectories have no `__init__.py` (pytest's
 default import mode needs unique test file names; a package named `mcp` would shadow the `mcp` dependency).
 
+### Record identity and text limits
+
+Labels, time-tracking tasks and templates, and Gantt tasks use stable string IDs, generated as UUIDs by
+default. Work locations are identified by account and date, and time-off entries by account and client
+`entry_id`. The latter two use integer primary keys internally so the database can retain and query
+row history independently of the public record key.
+
+Use database checks for storage invariants that apply to every writer, including the push endpoint and
+device token length limits. Keep user-editing limits in write validation where existing, imported, or
+OIDC-provisioned text is intentionally accepted. New limits on existing data need a compatibility plan
+before they can become schema constraints.
+
 ### Worktime domains
 
 Users and accounts, labels, tasks and templates (time tracking), work locations, time-off entries, gantt tasks,

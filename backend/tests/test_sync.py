@@ -34,7 +34,7 @@ from tests.task_helpers import label_id_for, task_payload
 def _create_user(client: TestClient, admin_headers: dict, username: str) -> int:
     resp = client.post(
         "/api/users/",
-        json={"username": username, "display_name": username, "settings": {}},
+        json={"username": username, "display_name": username},
         headers=admin_headers,
     )
     assert resp.status_code == 201, resp.text

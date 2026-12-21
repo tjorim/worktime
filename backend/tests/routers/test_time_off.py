@@ -132,7 +132,7 @@ class TestCreateTimeOff:
         )
         assert second.status_code == 200
         body = second.json()
-        assert body["id"] == first.json()["id"]
+        assert body["entry_id"] == first.json()["entry_id"]
         assert body["entry_id"] == entry_id
         assert body["entry_kind"] == "range"
         assert body["date"] is None

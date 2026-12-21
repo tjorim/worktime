@@ -156,7 +156,6 @@ export const syncHandlers = [
         id: Number(params.id),
         username: "dev-user",
         display_name: body.display_name ?? "Dev User",
-        settings: {},
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
       });

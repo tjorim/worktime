@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 
 @pytest.mark.parametrize("method, collection_path", [("PATCH", "/api/users"), ("PUT", "/api/users/")])
-def test_user_crud_and_settings_roundtrip(
+def test_user_crud(
     method: str,
     collection_path: str,
     db_client: TestClient,
@@ -20,17 +20,17 @@ def test_user_crud_and_settings_roundtrip(
     create_response = db_client.post(
         collection_path,
         follow_redirects=False,
-        json={"username": "api-user", "display_name": "API User", "settings": {"theme": "dark"}},
+        json={"username": "api-user", "display_name": "API User"},
         headers=admin_headers,
     )
     assert create_response.status_code == 201
     user = create_response.json()
     user_id = user["id"]
-    assert user["settings"] == {"theme": "dark"}
+    assert "settings" not in user
 
     get_response = db_client.get(f"/api/users/{user_id}", headers=auth_headers(user_id))
     assert get_response.status_code == 200
-    assert get_response.json()["settings"] == {"theme": "dark"}
+    assert "settings" not in get_response.json()
 
     by_username_response = db_client.get(
         "/api/users/by-username/api-user",
@@ -50,12 +50,12 @@ def test_user_crud_and_settings_roundtrip(
     update_response = db_client.request(
         method,
         f"/api/users/{user_id}",
-        json={"display_name": "Updated", "settings": {"theme": "light", "weekStartsOn": "monday"}},
+        json={"display_name": "Updated"},
         headers=auth_headers(user_id),
     )
     assert update_response.status_code == 200
     assert update_response.json()["display_name"] == "Updated"
-    assert update_response.json()["settings"] == {"theme": "light", "weekStartsOn": "monday"}
+    assert "settings" not in update_response.json()
 
     delete_response = db_client.delete(f"/api/users/{user_id}", headers=auth_headers(user_id))
     assert delete_response.status_code == 204
@@ -72,14 +72,14 @@ def test_user_duplicate_and_not_found(
 
     first_create = db_client.post(
         "/api/users/",
-        json={"username": "duplicate", "display_name": "First", "settings": {}},
+        json={"username": "duplicate", "display_name": "First"},
         headers=admin_headers,
     )
     assert first_create.status_code == 201
 
     duplicate_create = db_client.post(
         "/api/users/",
-        json={"username": "duplicate", "display_name": "Second", "settings": {}},
+        json={"username": "duplicate", "display_name": "Second"},
         headers=admin_headers,
     )
     assert duplicate_create.status_code == 409
@@ -160,7 +160,7 @@ async def test_legacy_username_and_rename_audit(method, db_client, auth_headers,
 
     from app.models import AuditEntry, User
 
-    user = User(username=" legacy / name ", display_name="x" * 200, settings={})
+    user = User(username=" legacy / name ", display_name="x" * 200)
     db_session.add(user)
     await db_session.commit()
     await db_session.refresh(user)
@@ -170,7 +170,7 @@ async def test_legacy_username_and_rename_audit(method, db_client, auth_headers,
         db_client.request(
             method,
             f"/api/users/{user.id}",
-            json={"username": user.username, "display_name": user.display_name, "settings": {}},
+            json={"username": user.username, "display_name": user.display_name},
             headers=headers,
         ).status_code
         == 200

@@ -32,20 +32,20 @@ def test_db_user_crud_endpoints(
 
     unauthenticated_create = client.post(
         "/api/users/",
-        json={"username": "api-user", "display_name": "API User", "settings": {"theme": "dark"}},
+        json={"username": "api-user", "display_name": "API User"},
     )
     assert unauthenticated_create.status_code == 401
 
     forbidden_create = client.post(
         "/api/users/",
-        json={"username": "api-user", "display_name": "API User", "settings": {"theme": "dark"}},
+        json={"username": "api-user", "display_name": "API User"},
         headers=_auth_headers(2),
     )
     assert forbidden_create.status_code == 403
 
     user_response = client.post(
         "/api/users/",
-        json={"username": "api-user", "display_name": "API User", "settings": {"theme": "dark"}},
+        json={"username": "api-user", "display_name": "API User"},
         headers=admin_headers,
     )
     assert user_response.status_code == 201
@@ -53,14 +53,14 @@ def test_db_user_crud_endpoints(
 
     duplicate_response = client.post(
         "/api/users/",
-        json={"username": "api-user", "display_name": "API User 2", "settings": {}},
+        json={"username": "api-user", "display_name": "API User 2"},
         headers=admin_headers,
     )
     assert duplicate_response.status_code == 409
 
     other_user_response = client.post(
         "/api/users/",
-        json={"username": "api-user-other", "display_name": "Other", "settings": {}},
+        json={"username": "api-user-other", "display_name": "Other"},
         headers=admin_headers,
     )
     assert other_user_response.status_code == 201
@@ -77,7 +77,7 @@ def test_db_user_crud_endpoints(
 
     by_id_response = client.get(f"/api/users/{user_id}", headers=_auth_headers(user_id))
     assert by_id_response.status_code == 200
-    assert by_id_response.json()["settings"]["theme"] == "dark"
+    assert "settings" not in by_id_response.json()
 
     by_username_response = client.get(
         "/api/users/by-username/api-user",
@@ -96,7 +96,7 @@ def test_db_user_crud_endpoints(
 
     update_response = client.put(
         f"/api/users/{user_id}",
-        json={"username": "api-user-renamed", "display_name": "Renamed", "settings": {"theme": "light"}},
+        json={"username": "api-user-renamed", "display_name": "Renamed"},
         headers=admin_headers,
     )
     assert update_response.status_code == 200
@@ -162,12 +162,12 @@ def test_db_time_tracking_endpoints_require_auth_and_user_match(db_client: TestC
 
     owner_id = client.post(
         "/api/users/",
-        json={"username": "time-user", "display_name": "Time User", "settings": {}},
+        json={"username": "time-user", "display_name": "Time User"},
         headers=admin_headers,
     ).json()["id"]
     other_id = client.post(
         "/api/users/",
-        json={"username": "other-user", "display_name": "Other User", "settings": {}},
+        json={"username": "other-user", "display_name": "Other User"},
         headers=admin_headers,
     ).json()["id"]
 
@@ -187,7 +187,7 @@ def test_db_time_tracking_endpoints(db_client: TestClient) -> None:
 
     user_id = client.post(
         "/api/users/",
-        json={"username": "time-user-2", "display_name": "Time User", "settings": {}},
+        json={"username": "time-user-2", "display_name": "Time User"},
         headers=admin_headers,
     ).json()["id"]
     headers = _auth_headers(user_id)
@@ -311,12 +311,12 @@ async def test_db_user_export_endpoint(
 
     owner_id = client.post(
         "/api/users/",
-        json={"username": "export-owner", "display_name": "Export Owner", "settings": {"theme": "hidden"}},
+        json={"username": "export-owner", "display_name": "Export Owner"},
         headers=admin_headers,
     ).json()["id"]
     other_id = client.post(
         "/api/users/",
-        json={"username": "export-other", "display_name": "Export Other", "settings": {}},
+        json={"username": "export-other", "display_name": "Export Other"},
         headers=admin_headers,
     ).json()["id"]
 
@@ -436,12 +436,12 @@ def test_work_location_endpoints_require_auth_and_user_match(db_client: TestClie
 
     owner_id = client.post(
         "/api/users/",
-        json={"username": "loc-owner", "display_name": "Location Owner", "settings": {}},
+        json={"username": "loc-owner", "display_name": "Location Owner"},
         headers=admin_headers,
     ).json()["id"]
     other_id = client.post(
         "/api/users/",
-        json={"username": "loc-other", "display_name": "Location Other", "settings": {}},
+        json={"username": "loc-other", "display_name": "Location Other"},
         headers=admin_headers,
     ).json()["id"]
 
@@ -461,7 +461,7 @@ def test_work_location_endpoints(db_client: TestClient) -> None:
 
     user_id = client.post(
         "/api/users/",
-        json={"username": "loc-user", "display_name": "Location User", "settings": {}},
+        json={"username": "loc-user", "display_name": "Location User"},
         headers=admin_headers,
     ).json()["id"]
     headers = _auth_headers(user_id)

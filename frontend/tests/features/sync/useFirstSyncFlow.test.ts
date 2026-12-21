@@ -1120,7 +1120,6 @@ describe("useFirstSyncFlow", () => {
             ...item,
             entry_type: item.entry_type ?? "vacation",
             entry_flag: item.entry_flag ?? "full_day",
-            id: 1,
             entry_id: different ? "different-id" : item.id,
             deleted_at: null,
           },

@@ -67,13 +67,10 @@ def _make_cache_key(
     holiday_type: str,
     country: str,
     year: int,
-    language: str | None = None,
     subdivision: str | None = None,
 ) -> str:
     """Build a deterministic in-memory cache key for a holiday request."""
     key = f"{holiday_type}:{country}:{year}"
-    if language is not None:
-        key += f":{language}"
     if subdivision:
         key += f":{subdivision}"
     return key
@@ -123,7 +120,6 @@ async def _get_or_fetch_holidays_once(
     holiday_type: str,
     country: str,
     year: int,
-    language: str | None,
     subdivision: str | None,
     upstream_url: str,
     upstream_params: dict[str, str],
@@ -140,8 +136,6 @@ async def _get_or_fetch_holidays_once(
         holiday_type: Cache key prefix, e.g. ``"public"`` or ``"school"``.
         country: ISO 3166-1 alpha-2 country code.
         year: The calendar year to fetch holidays for.
-        language: Language code for the cache key (e.g. ``"EN"``), or ``None``
-            for sources that do not accept a language parameter (Nager.At).
         subdivision: Optional region/subdivision code (school holidays only).
         upstream_url: Full URL of the upstream API endpoint to request.
         upstream_params: Query parameters to pass with the upstream request.
@@ -153,7 +147,7 @@ async def _get_or_fetch_holidays_once(
             strip entries that do not match the desired type — e.g. keeping only
             ``"Public"``-typed entries from the Nager.At response.
     """
-    cache_key = _make_cache_key(holiday_type, country, year, language, subdivision)
+    cache_key = _make_cache_key(holiday_type, country, year, subdivision)
     mem_cache = get_cache()
 
     # --- L1: in-memory cache ---
@@ -167,8 +161,7 @@ async def _get_or_fetch_holidays_once(
         CachedHoliday.holiday_type == holiday_type,
         CachedHoliday.country == country,
         CachedHoliday.year == year,
-        CachedHoliday.language == language,
-        CachedHoliday.subdivision == subdivision,
+        CachedHoliday.subdivision == (subdivision or ""),
     )
     result = await db.execute(stmt)
     db_entry = result.scalar_one_or_none()
@@ -225,13 +218,12 @@ async def _get_or_fetch_holidays_once(
                 holiday_type=holiday_type,
                 country=country,
                 year=year,
-                subdivision=subdivision,
-                language=language,
+                subdivision=subdivision or "",
                 data=data,
                 fetched_at=dt_datetime.now(UTC),
             )
             .on_conflict_do_update(
-                constraint="uq_cached_holiday",
+                index_elements=["holiday_type", "country", "year", "subdivision"],
                 set_={"data": data, "fetched_at": dt_datetime.now(UTC)},
             )
         )
@@ -250,7 +242,6 @@ async def _get_or_fetch_holidays(
     holiday_type: str,
     country: str,
     year: int,
-    language: str | None,
     subdivision: str | None,
     upstream_url: str,
     upstream_params: dict[str, str],
@@ -259,7 +250,7 @@ async def _get_or_fetch_holidays(
     response_filter: Callable[[list[Any]], list[Any]] | None = None,
 ) -> list[Any] | None:
     """Coalesce concurrent cold-cache requests for the same holiday data."""
-    cache_key = _make_cache_key(holiday_type, country, year, language, subdivision)
+    cache_key = _make_cache_key(holiday_type, country, year, subdivision)
     mem_cache = get_cache()
     cached_entry = mem_cache.get_holiday(cache_key)
     if cached_entry is not None:
@@ -273,7 +264,6 @@ async def _get_or_fetch_holidays(
             holiday_type,
             country,
             year,
-            language,
             subdivision,
             upstream_url,
             upstream_params,
@@ -371,7 +361,6 @@ async def get_public_holidays(
         holiday_type="public",
         country=country,
         year=year,
-        language=None,
         subdivision=None,
         upstream_url=f"{NAGER_BASE_URL}/PublicHolidays/{year}/{country}",
         upstream_params={},
@@ -409,7 +398,6 @@ async def get_school_holidays(
         holiday_type=f"school-{OPENHOLIDAYS_GROUP_CODE.lower()}",
         country=country,
         year=year,
-        language=None,
         subdivision=None,
         upstream_url=f"{OPENHOLIDAYS_BASE_URL}/SchoolHolidays",
         upstream_params=_build_openholidays_params(year),
@@ -509,7 +497,6 @@ async def get_paydates(
         holiday_type="public",
         country=country,
         year=year,
-        language=None,
         subdivision=None,
         upstream_url=f"{NAGER_BASE_URL}/PublicHolidays/{year}/{country}",
         upstream_params={},

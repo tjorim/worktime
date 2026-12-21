@@ -306,7 +306,6 @@ async def get_or_create_local_user(subject: str, claims: dict[str, Any], db_sess
                 UserCreate(
                     username=username,
                     display_name=display_name,
-                    settings={},
                 ),
                 oidc_subject=subject,
             )

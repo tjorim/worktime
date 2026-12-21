@@ -71,7 +71,6 @@ class TimeOffEntryRead(ResponseModel):
     access path for conflict-resolution metadata.
     """
 
-    id: int
     entry_id: str
     user_id: int = Field(deprecated=True)
     entry_kind: EntryKind

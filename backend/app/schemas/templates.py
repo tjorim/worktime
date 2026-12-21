@@ -22,7 +22,7 @@ class TemplateCreate(RequestModel):
 class TemplateRead(ResponseModel):
     id: str
     user_id: int = Field(deprecated=True)
-    label_id: str | None
+    label_id: str
     text: str
     start_time: dt_time
     stop_time: dt_time

@@ -32,7 +32,7 @@ def test_work_location_upsert_and_filtering(
         headers=owner_headers,
     )
     assert upsert_update.status_code == 201
-    assert upsert_update.json()["id"] == first_create.json()["id"]
+    assert upsert_update.json()["date"] == first_create.json()["date"]
     assert upsert_update.json()["country_code"] == "BE"
     assert upsert_update.json()["label"] == "Client office"
 
@@ -149,6 +149,7 @@ def test_put_work_location_upserts_by_path_date_and_audits(db_client, auth_heade
 
     updated = db_client.put(path, json={"country_code": "BE"}, headers=headers)
     assert updated.status_code == 200
+    assert updated.json()["date"] == created.json()["date"]
     assert updated.json()["id"] == created.json()["id"]
     assert updated.json()["label"] is None
     assert updated.json()["updated_at"] >= created.json()["updated_at"]

@@ -75,7 +75,6 @@ class TemplateSyncRead(ResponseModel):
 
 
 class WorkLocationSyncRead(ResponseModel):
-    id: int
     user_id: int
     date: dt_date
     country_code: str
@@ -89,7 +88,6 @@ class WorkLocationSyncRead(ResponseModel):
 class TimeOffEntrySyncRead(ResponseModel):
     """Sync read shape for a time-off entry (includes soft-delete fields)."""
 
-    id: int
     entry_id: str
     user_id: int
     entry_kind: EntryKind
