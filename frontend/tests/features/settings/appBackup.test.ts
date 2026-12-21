@@ -6,6 +6,7 @@ import {
   buildBackupPayload,
   checkBackupDataPresence,
   downloadAppBackup,
+  getAppBackupValidationError,
   restoreAppBackup,
   validateAppBackupPayload,
 } from "@/features/settings/appBackup";
@@ -849,6 +850,137 @@ describe("appBackup", () => {
         // the deletes a real replace would have needed.
         expect(localStorage.getItem(getSyncOutboxKey("user-1"))).toBeNull();
       });
+
+      it("pushes restored time-off entries when a legacy v1 backup stores timeOff as .hday text", async () => {
+        mockFetch
+          .mockResolvedValueOnce({
+            ok: true,
+            json: async () => jsonBody<SyncPullResponse>(emptyPullResponse),
+          })
+          .mockResolvedValueOnce({
+            ok: true,
+            json: async () => jsonBody<SyncPushResponse>({ results: syncPushResults({}) }),
+          });
+
+        await restoreAppBackup(
+          {
+            exportedAt: "2026-12-21T11:27:56.665Z",
+            version: 1,
+            timeOff: "2026/03/13-2026/03/13\nb2026/06/11-2026/06/11 # Tech Conf\n",
+          },
+          mockFetch,
+        );
+
+        const [, pushInit] = mockFetch.mock.calls[1]!;
+        const pushBody = JSON.parse((pushInit as RequestInit).body as string);
+        expect(pushBody.time_off_entries).toHaveLength(2);
+        expect(pushBody.time_off_entries).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              action: "create",
+              entry_kind: "date",
+              date: "2026-03-13",
+              entry_type: "vacation",
+            }),
+            expect.objectContaining({
+              action: "create",
+              entry_kind: "date",
+              date: "2026-06-11",
+              entry_type: "business",
+              note: "Tech Conf",
+            }),
+          ]),
+        );
+        expect(window.location.reload).toHaveBeenCalledOnce();
+      });
+    });
+
+    it("accepts and normalizes legacy v1 backups with .hday timeOff, legacy scheduleView, and object ganttViewMode", async () => {
+      vi.spyOn(window.location, "reload").mockImplementation(() => {});
+      const legacyPayload = {
+        exportedAt: "2026-12-21T11:27:56.665Z",
+        version: 1 as const,
+        userState: {
+          version: 2,
+          hasCompletedOnboarding: true,
+          myTeam: null,
+          scheduleType: "9-5",
+          settings: {
+            timeFormat: "24h",
+            theme: "light",
+            notifications: "off",
+            enableTimeOff: true,
+            enableGantt: true,
+          },
+          lastUsed: {
+            activeTab: "timetracking",
+            scheduleView: "week",
+            timeTrackingView: "config",
+            ganttViewMode: {
+              name: "Day",
+              padding: "7d",
+              date_format: "YYYY-MM-DD",
+              step: "1d",
+            },
+          },
+        },
+        timeOff: "sp2026/03/03-2026/03/03 # Community Day\n2026/03/16-2026/03/20\n",
+      };
+
+      expect(getAppBackupValidationError(legacyPayload)).toBeUndefined();
+      expect(validateAppBackupPayload(legacyPayload)).toBe(true);
+
+      await restoreAppBackup(legacyPayload);
+
+      const devicePrefs = JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_STORAGE_KEY) ?? "{}");
+      expect(devicePrefs.lastUsed).toEqual({
+        activeTab: "timetracking",
+        scheduleView: "schedule",
+        timeTrackingView: "daily",
+        ganttViewMode: "Day",
+      });
+
+      const restoredTimeOff = plainCollectionItems(timeOffCollection.toArray as TimeOffEntry[]);
+      expect(restoredTimeOff).toHaveLength(2);
+      expect(restoredTimeOff).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            entryKind: "date",
+            date: "2026-03-03",
+            entryType: "course",
+            entryFlag: "half_pm",
+            note: "Community Day",
+          }),
+          expect.objectContaining({
+            entryKind: "range",
+            start: "2026-03-16",
+            end: "2026-03-20",
+            entryType: "vacation",
+            entryFlag: "full_day",
+            note: null,
+          }),
+        ]),
+      );
+    });
+
+    it("rejects invalid legacy .hday lines and invalid ganttViewMode objects", () => {
+      expect(
+        getAppBackupValidationError({
+          version: 1,
+          timeOff: "2026/03/13-2026/03/13\nnot a valid hday line\n",
+        }),
+      ).toEqual({ section: "timeOff", record: 2 });
+
+      expect(
+        getAppBackupValidationError({
+          version: 1,
+          userState: {
+            lastUsed: {
+              ganttViewMode: { name: "Century" },
+            },
+          },
+        }),
+      ).toEqual({ section: "userState", record: 0 });
     });
   });
 

@@ -32,6 +32,7 @@ import {
   timeOffCollection,
   workLocationsCollection,
 } from "@/lib/db/collections";
+import { hdayToTimeOffEntries } from "@/lib/time-off/codecs";
 import { normalizeTimeOffEntries } from "@/lib/time-off/storage";
 import {
   appendToSyncOutbox,
@@ -62,7 +63,7 @@ export type AppBackupPayload = {
   exportedAt: string;
   version: 1;
   userState?: unknown;
-  timeOff?: unknown[];
+  timeOff?: unknown[] | string;
   workLocations?: Record<string, unknown>;
   tasks?: unknown[];
   templates?: unknown[];
@@ -430,10 +431,9 @@ export function getAppBackupValidationError(
         "activeTab",
         ["calendar", "unified-calendar", "schedule", "timeoff", "timetracking", "gantt"],
       ],
-      [lastUsed, "scheduleView", ["schedule", "transfer"]],
+      [lastUsed, "scheduleView", ["schedule", "transfer", "today", "week"]],
       [lastUsed, "timeOffView", ["table", "stats", "team"]],
-      [lastUsed, "timeTrackingView", ["daily", "weekly"]],
-      [lastUsed, "ganttViewMode", GANTT_VIEW_MODES],
+      [lastUsed, "timeTrackingView", ["daily", "weekly", "config"]],
       [lastUsed, "ganttView", ["chart", "table"]],
     ];
     if (
@@ -442,6 +442,11 @@ export function getAppBackupValidationError(
           key in record &&
           (typeof record[key] !== "string" || !values.includes(record[key] as string)),
       )
+    )
+      return fail("userState");
+    if (
+      "ganttViewMode" in lastUsed &&
+      normalizeLegacyGanttViewMode(lastUsed.ganttViewMode) === undefined
     )
       return fail("userState");
     for (const key of ["homeCountry", "officeCountry"])
@@ -459,6 +464,13 @@ export function getAppBackupValidationError(
   for (const section of ["tasks", "templates", "labels", "ganttTasks", "timeOff"] as const) {
     if (!(section in parsed)) continue;
     const rows = parsed[section];
+    if (section === "timeOff" && typeof rows === "string") {
+      for (const [index, line] of rows.split(/\r?\n/).entries()) {
+        if (!line.trim()) continue;
+        if (hdayToTimeOffEntries(line).skippedLines.length > 0) return fail("timeOff", index + 1);
+      }
+      continue;
+    }
     if (!Array.isArray(rows)) return fail(section);
     const ids = new Set<string>();
     for (const [index, row] of rows.entries()) {
@@ -560,6 +572,29 @@ export function getAppBackupValidationError(
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function normalizeLegacyGanttViewMode(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    return (GANTT_VIEW_MODES as readonly string[]).includes(value) ? value : undefined;
+  }
+  if (isRecord(value) && typeof value.name === "string") {
+    return (GANTT_VIEW_MODES as readonly string[]).includes(value.name) ? value.name : undefined;
+  }
+  return undefined;
+}
+function normalizeRestoredLastUsed(lastUsed: Record<string, unknown>): Record<string, unknown> {
+  const normalized: Record<string, unknown> = { ...lastUsed };
+  if (normalized.scheduleView === "today" || normalized.scheduleView === "week") {
+    normalized.scheduleView = "schedule";
+  }
+  if (normalized.timeTrackingView === "config") {
+    normalized.timeTrackingView = "daily";
+  }
+  if ("ganttViewMode" in normalized) {
+    const mode = normalizeLegacyGanttViewMode(normalized.ganttViewMode);
+    if (mode !== undefined) normalized.ganttViewMode = mode;
+  }
+  return normalized;
 }
 function nonempty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
@@ -674,10 +709,14 @@ export async function restoreAppBackup(
         unknown
       >;
       const { account, device } = splitLegacyPreferences(preferences);
-      if (Object.keys(device).length > 0) {
+      const normalizedDevice =
+        device.lastUsed !== undefined
+          ? { ...device, lastUsed: normalizeRestoredLastUsed(device.lastUsed) }
+          : device;
+      if (Object.keys(normalizedDevice).length > 0) {
         writePreferenceStorage(DEVICE_PREFERENCES_STORAGE_KEY, {
           ...readDevicePreferences(),
-          ...device,
+          ...normalizedDevice,
         });
       }
       // A backup carries preferences, not the source account's ownership.
@@ -698,12 +737,14 @@ export async function restoreAppBackup(
     else restorePreferences();
   }
 
-  if (Array.isArray(payload.timeOff)) {
-    replaceCollectionContents(
-      timeOffCollection,
-      normalizeTimeOffEntries(payload.timeOff),
-      (entry) => entry.id,
-    );
+  const timeOffEntries = Array.isArray(payload.timeOff)
+    ? normalizeTimeOffEntries(payload.timeOff)
+    : typeof payload.timeOff === "string"
+      ? normalizeTimeOffEntries(hdayToTimeOffEntries(payload.timeOff).entries)
+      : undefined;
+
+  if (timeOffEntries !== undefined) {
+    replaceCollectionContents(timeOffCollection, timeOffEntries, (entry) => entry.id);
   }
 
   if (payload.workLocations && typeof payload.workLocations === "object") {
@@ -755,7 +796,7 @@ export async function restoreAppBackup(
       tasks: Array.isArray(payload.tasks),
       templates: Array.isArray(payload.templates),
       work_locations: payload.workLocations != null && typeof payload.workLocations === "object",
-      time_off_entries: Array.isArray(payload.timeOff),
+      time_off_entries: Array.isArray(payload.timeOff) || typeof payload.timeOff === "string",
       gantt_tasks: Array.isArray(payload.ganttTasks),
     } as const satisfies Record<
       keyof Omit<SyncPushPayload, "allow_bulk_delete" | "declared_delete_total">,

@@ -23,9 +23,13 @@ these fields cannot recover the links.
 
 Task timestamps use the application's local `YYYY-MM-DDTHH:mm` format; stopped
 tasks must end later on the same day. Templates require nonblank text and strict
-`HH:mm` times. Present known preference fields must use their supported values.
-These checks match the readers and sync filters so accepted rows are not dropped
-on reload or upload.
+`HH:mm` times. Present known preference fields must use their supported values
+(including legacy v1 values such as `scheduleView: "today" | "week"`,
+`timeTrackingView: "config"`, and object-form `ganttViewMode`, which are
+normalized on restore). Legacy v1 backups whose `timeOff` section is a raw
+`.hday` string are also accepted and converted into canonical time-off entries
+on restore. These checks match the readers and sync filters so accepted rows are
+not dropped on reload or upload.
 
 Sync applies referring-record changes before deleting Gantt targets, then labels. Label creation
 still precedes records that reference new labels. This ordering also applies to
