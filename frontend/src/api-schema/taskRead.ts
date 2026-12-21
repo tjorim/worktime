@@ -10,7 +10,7 @@ export type TaskRead = {
   id: string;
   /** @deprecated */
   user_id: number;
-  label_id: string | null;
+  label_id: string;
   gantt_task_id: string | null;
   text: string;
   start_time: string;

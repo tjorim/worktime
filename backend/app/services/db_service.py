@@ -6,8 +6,8 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, overload
 from uuid import uuid4
 
-from sqlalchemy import delete, or_, select, update
 from sqlalchemy import func as sql_func
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +25,7 @@ from app.models import (
     UserPreferences,
     WorkLocation,
 )
+from app.models.gantt import parse_dependency_ids
 from app.schemas import (
     GanttTaskCreate,
     GanttTaskUpdate,
@@ -320,14 +321,6 @@ async def delete_user(session: AsyncSession, user_id: int) -> None:
 async def delete_user_uncommitted(session: AsyncSession, user_id: int) -> None:
     user = await get_user(session, user_id)
 
-    await session.execute(delete(TimeTrackingTask).where(TimeTrackingTask.user_id == user_id))
-    await session.execute(delete(TimeTrackingTemplate).where(TimeTrackingTemplate.user_id == user_id))
-    await session.execute(delete(GanttTask).where(GanttTask.user_id == user_id))
-    await session.execute(delete(Label).where(Label.user_id == user_id))
-    await session.execute(delete(WorkLocation).where(WorkLocation.user_id == user_id))
-    await session.execute(delete(TimeOffEntry).where(TimeOffEntry.user_id == user_id))
-    await session.execute(delete(UserPreferences).where(UserPreferences.user_id == user_id))
-
     await session.delete(user)
 
 
@@ -455,13 +448,14 @@ async def delete_label(session: AsyncSession, user_id: int, label_id: str, *, ac
 # Task operations
 
 
-async def require_task_label(session: AsyncSession, user_id: int, label_id: str | None) -> None:
+async def require_task_label(session: AsyncSession, user_id: int, label_id: str | None) -> str:
     if not label_id or not label_id.strip():
         raise TaskValidationError(ErrorCode.LABEL_REQUIRED, "A label is required")
     try:
         await _ensure_label_for_user(session, user_id, label_id)
     except NotFoundError:
         raise TaskValidationError(ErrorCode.LABEL_REQUIRED, "Choose an existing label") from None
+    return label_id
 
 
 async def _validate_task_label_reference(session: AsyncSession, user_id: int, label_id: str | None) -> None:
@@ -865,23 +859,16 @@ async def delete_work_location(
 # Gantt task operations
 
 
-def dependency_ids(value: str | None) -> list[str]:
-    return list(dict.fromkeys(part.strip() for part in (value or "").split(",") if part.strip()))
-
-
-async def validate_gantt_dependencies(
-    session: AsyncSession, user_id: int, task_id: str, dependencies: str | None
-) -> None:
+async def validate_gantt_dependencies(session: AsyncSession, user_id: int, task_id: str, targets: list[str]) -> None:
     """Validate the changed edges only; tolerate unrelated legacy corruption."""
     rows = (
         await session.scalars(select(GanttTask).where(GanttTask.user_id == user_id, GanttTask.deleted_at.is_(None)))
     ).all()
-    graph = {row.id: dependency_ids(row.dependencies) for row in rows}
-    validate_gantt_dependency_graph(graph, task_id, dependencies)
+    graph = {row.id: row.dependency_ids for row in rows}
+    validate_gantt_dependency_graph(graph, task_id, targets)
 
 
-def validate_gantt_dependency_graph(graph: dict[str, list[str]], task_id: str, dependencies: str | None) -> None:
-    targets = dependency_ids(dependencies)
+def validate_gantt_dependency_graph(graph: dict[str, list[str]], task_id: str, targets: list[str]) -> None:
     if task_id in targets:
         raise TaskValidationError(ErrorCode.GANTT_DEPENDENCY_SELF, "task cannot depend on itself")
     if any(target not in graph for target in targets):
@@ -902,9 +889,8 @@ async def remove_gantt_references(session: AsyncSession, user_id: int, task_id: 
         await session.scalars(select(GanttTask).where(GanttTask.user_id == user_id, GanttTask.deleted_at.is_(None)))
     ).all()
     for row in rows:
-        ids = dependency_ids(row.dependencies)
-        if task_id in ids:
-            row.dependencies = ", ".join(value for value in ids if value != task_id) or None
+        if task_id in row.dependency_ids:
+            row.dependency_ids = [value for value in row.dependency_ids if value != task_id]
             row.client_updated_at = now
             row.updated_at = now
             session.add(row)
@@ -919,8 +905,9 @@ async def create_gantt_task(
         raise ValidationError("end_date cannot be earlier than start_date")
 
     await lock_task_writes(session, user_id)
-    await validate_gantt_dependencies(session, user_id, "", payload.dependencies)
-    task = GanttTask(user_id=user_id, **payload.model_dump())
+    targets = parse_dependency_ids(payload.dependencies)
+    await validate_gantt_dependencies(session, user_id, "", targets)
+    task = GanttTask(user_id=user_id, dependency_ids=targets, **payload.model_dump(exclude={"dependencies"}))
     session.add(task)
     await session.flush()
     await _audit(session, actor, action="create_gantt_task", resource_type="gantt_task", resource_id=task.id)
@@ -1000,8 +987,11 @@ async def update_gantt_task(
     if candidate_end < candidate_start:
         raise ValidationError("end_date cannot be earlier than start_date")
 
-    if "dependencies" in data and data["dependencies"] != task.dependencies:
-        await validate_gantt_dependencies(session, user_id, task_id, data["dependencies"])
+    if "dependencies" in data:
+        targets = parse_dependency_ids(data.pop("dependencies"))
+        if targets != task.dependency_ids:
+            await validate_gantt_dependencies(session, user_id, task_id, targets)
+            task.dependency_ids = targets
     for field, value in data.items():
         setattr(task, field, value)
     # Bump the LWW timestamp so a later sync push carrying stale data cannot

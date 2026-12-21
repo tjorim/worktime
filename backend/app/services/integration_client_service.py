@@ -153,7 +153,6 @@ async def revoke_integration_client(
 ) -> IntegrationClient:
     """Disable a client (revocable, not deleted, so audit history stays intact)."""
     client = await get_integration_client_for_user(session, user_id, client_id)
-    client.is_active = False
     client.revoked_at = datetime.now(UTC)
     session.add(client)
     effective_actor = actor or AuditActor(
@@ -177,13 +176,11 @@ async def rotate_integration_client(
 ) -> tuple[IntegrationClient, str]:
     """Replace a client's key in place, immediately invalidating the old one."""
     client = await get_integration_client_for_user(session, user_id, client_id)
-    if not client.is_active or client.revoked_at is not None:
+    if not client.is_active:
         raise ValueError("Cannot rotate a revoked or inactive integration client")
     raw_key = KEY_PREFIX + secrets.token_urlsafe(32)
     client.key_hash = hash_integration_key(raw_key)
     client.key_preview = raw_key[-_KEY_PREVIEW_LENGTH:]
-    client.is_active = True
-    client.revoked_at = None
     session.add(client)
     effective_actor = actor or AuditActor(
         user_id=user_id, label=f"user:{user_id}", auth_source="keycloak_user", subject=str(user_id)

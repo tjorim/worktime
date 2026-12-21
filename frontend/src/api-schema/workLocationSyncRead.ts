@@ -7,7 +7,6 @@
  */
 
 export type WorkLocationSyncRead = {
-  id: number;
   user_id: number;
   date: string;
   country_code: string;

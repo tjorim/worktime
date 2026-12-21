@@ -57,6 +57,7 @@ from app.models import (
     UserPreferences,
     WorkLocation,
 )
+from app.models.gantt import parse_dependency_ids
 from app.schemas import (
     ISO_ALPHA2_CODES,
     GanttTaskSyncItem,
@@ -84,7 +85,6 @@ from app.services.db_service import (
     TaskValidationError,
     _validate_task_gantt_reference,
     apply_time_off_shape,
-    dependency_ids,
     lock_task_writes,
     remove_gantt_references,
     require_task_label,
@@ -495,12 +495,12 @@ async def _push_task(session: AsyncSession, user_id: int, item: TaskSyncItem) ->
                 conflict_reason="only one running task is allowed per user",
             )
         await validate_task(session, user_id, item.text, item.start_time, item.stop_time)
-        await require_task_label(session, user_id, item.label_id)
+        label_id = await require_task_label(session, user_id, item.label_id)
         await _validate_task_gantt_reference(session, user_id, item.gantt_task_id)
         task = TimeTrackingTask(
             id=item.id,
             user_id=user_id,
-            label_id=item.label_id,
+            label_id=label_id,
             gantt_task_id=item.gantt_task_id,
             text=item.text,
             start_time=item.start_time,
@@ -560,7 +560,9 @@ async def _push_task(session: AsyncSession, user_id: int, item: TaskSyncItem) ->
         validate_interval=task.deleted_at is not None
         or (candidate_start_time, candidate_stop_time) != (task.start_time, task.stop_time),
     )
-    await require_task_label(session, user_id, item.label_id if "label_id" in provided_fields else task.label_id)
+    label_id = await require_task_label(
+        session, user_id, item.label_id if "label_id" in provided_fields else task.label_id
+    )
     if "gantt_task_id" in provided_fields:
         await _validate_task_gantt_reference(session, user_id, item.gantt_task_id)
 
@@ -571,7 +573,7 @@ async def _push_task(session: AsyncSession, user_id: int, item: TaskSyncItem) ->
         if "text" in provided_fields and item.text is not None:
             task.text = item.text
         if "label_id" in provided_fields:
-            task.label_id = item.label_id
+            task.label_id = label_id
         if "gantt_task_id" in provided_fields:
             task.gantt_task_id = item.gantt_task_id
         if "start_time" in provided_fields and item.start_time is not None:
@@ -632,11 +634,11 @@ async def _push_template(session: AsyncSession, user_id: int, item: TemplateSync
             from app.services.db_service import ValidationError
 
             raise ValidationError("text, start_time and stop_time are required for template create")
-        await require_task_label(session, user_id, item.label_id)
+        label_id = await require_task_label(session, user_id, item.label_id)
         template = TimeTrackingTemplate(
             id=item.id,
             user_id=user_id,
-            label_id=item.label_id,
+            label_id=label_id,
             text=item.text,
             start_time=item.start_time,
             stop_time=item.stop_time,
@@ -661,11 +663,13 @@ async def _push_template(session: AsyncSession, user_id: int, item: TemplateSync
             conflict_reason="server version is newer",
         )
     provided_fields = _get_provided_fields(item)
-    await require_task_label(session, user_id, item.label_id if "label_id" in provided_fields else template.label_id)
+    label_id = await require_task_label(
+        session, user_id, item.label_id if "label_id" in provided_fields else template.label_id
+    )
     if "text" in provided_fields and item.text is not None:
         template.text = item.text
     if "label_id" in provided_fields:
-        template.label_id = item.label_id
+        template.label_id = label_id
     if "start_time" in provided_fields and item.start_time is not None:
         template.start_time = item.start_time
     if "stop_time" in provided_fields and item.stop_time is not None:
@@ -909,7 +913,8 @@ async def _push_gantt_task(session: AsyncSession, user_id: int, item: GanttTaskS
 
             raise ValidationError("end_date cannot be earlier than start_date")
         await _validate_task_label_reference(session, user_id, item.label_id)
-        await validate_gantt_dependencies(session, user_id, item.id, item.dependencies)
+        targets = parse_dependency_ids(item.dependencies)
+        await validate_gantt_dependencies(session, user_id, item.id, targets)
         task = GanttTask(
             id=item.id,
             user_id=user_id,
@@ -918,7 +923,7 @@ async def _push_gantt_task(session: AsyncSession, user_id: int, item: GanttTaskS
             start_date=item.start_date,
             end_date=item.end_date,
             progress=item.progress or 0,
-            dependencies=item.dependencies,
+            dependency_ids=targets,
             notes=item.notes,
             client_updated_at=_clamp_client_timestamp(item.client_updated_at),
         )
@@ -949,10 +954,9 @@ async def _push_gantt_task(session: AsyncSession, user_id: int, item: GanttTaskS
         from app.services.db_service import ValidationError
 
         raise ValidationError("end_date cannot be earlier than start_date")
-    if task.deleted_at is not None or ("dependencies" in provided_fields and item.dependencies != task.dependencies):
-        await validate_gantt_dependencies(
-            session, user_id, item.id, item.dependencies if "dependencies" in provided_fields else task.dependencies
-        )
+    targets = parse_dependency_ids(item.dependencies) if "dependencies" in provided_fields else task.dependency_ids
+    if task.deleted_at is not None or targets != task.dependency_ids:
+        await validate_gantt_dependencies(session, user_id, item.id, targets)
     if "name" in provided_fields and item.name is not None:
         task.name = item.name
     if "label_id" in provided_fields:
@@ -965,7 +969,7 @@ async def _push_gantt_task(session: AsyncSession, user_id: int, item: GanttTaskS
     if "progress" in provided_fields and item.progress is not None:
         task.progress = item.progress
     if "dependencies" in provided_fields:
-        task.dependencies = item.dependencies
+        task.dependency_ids = targets
     if "notes" in provided_fields:
         task.notes = item.notes
     if task.deleted_at is not None:
@@ -1052,11 +1056,11 @@ async def push_changes(session: AsyncSession, user_id: int, changes: SyncPushReq
                     select(GanttTask).where(GanttTask.user_id == user_id, GanttTask.deleted_at.is_(None))
                 )
             ).all()
-            graph = {row.id: dependency_ids(row.dependencies) for row in rows}
-            graph.update({item.id: dependency_ids(item.dependencies) for _, item in retry})
+            graph = {row.id: row.dependency_ids for row in rows}
+            graph.update({item.id: parse_dependency_ids(item.dependencies) for _, item in retry})
             for index, item in retry:
                 try:
-                    validate_gantt_dependency_graph(graph, item.id, item.dependencies)
+                    validate_gantt_dependency_graph(graph, item.id, parse_dependency_ids(item.dependencies))
                 except TaskValidationError as error:
                     gantt_results[index] = SyncRecordResult(
                         id=item.id, status="conflict", conflict_reason=str(error), code=error.code.value

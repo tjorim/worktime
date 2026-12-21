@@ -150,7 +150,7 @@ async def test_delete_account_after_real_principal_lookup(
     if not self_service:
         target = db_client.post(
             "/api/users/",
-            json={"username": "delete-target", "display_name": "Delete Target", "settings": {}},
+            json={"username": "delete-target", "display_name": "Delete Target"},
             headers=headers,
         )
         assert target.status_code == 201, target.text

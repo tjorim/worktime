@@ -5,10 +5,8 @@
  * API server for Worktime shift tracker and time-off management
  * OpenAPI spec version: snapshot
  */
-import type { UserUpdateSettings } from './userUpdateSettings';
 
 export type UserUpdate = {
   username?: string | null;
   display_name?: string | null;
-  settings?: UserUpdateSettings;
 };

@@ -10,7 +10,7 @@ export type TemplateRead = {
   id: string;
   /** @deprecated */
   user_id: number;
-  label_id: string | null;
+  label_id: string;
   text: string;
   start_time: string;
   stop_time: string;

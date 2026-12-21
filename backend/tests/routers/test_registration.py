@@ -18,7 +18,7 @@ def test_register_success_defaults_display_name(db_client: TestClient, auth_head
     assert body["display_name"] == "newuser"
     assert "id" in body
     assert "created_at" in body
-    assert "settings" in body
+    assert "settings" not in body
 
 
 def test_register_success_with_display_name(db_client: TestClient, auth_headers) -> None:

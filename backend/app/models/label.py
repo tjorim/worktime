@@ -16,7 +16,7 @@ class Label(ClientTimestampMixin, Base):
     __tablename__ = "labels"
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"))
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String)
     color: Mapped[str] = mapped_column(String)
     created_at: Mapped[dt_datetime] = mapped_column(
@@ -36,13 +36,8 @@ class Label(ClientTimestampMixin, Base):
             postgresql_where=sql_text("deleted_at IS NULL"),
             sqlite_where=sql_text("deleted_at IS NULL"),
         ),
-        Index("ix_time_tracking_labels_user_id_updated_at", "user_id", "updated_at"),
-        # This table was renamed from time_tracking_labels in production, and a
-        # table RENAME does not carry over dependent index names — these three
-        # single-column indexes keep their pre-rename names to match what's
-        # actually live, same as the composite index above and the
-        # id/user_id constraint names in migrations/versions/000_baseline.py.
-        Index("ix_time_tracking_labels_user_id", "user_id"),
-        Index("ix_time_tracking_labels_updated_at", "updated_at"),
-        Index("ix_time_tracking_labels_deleted_at", "deleted_at"),
+        Index("ix_labels_user_id_updated_at", "user_id", "updated_at"),
+        Index("ix_labels_user_id", "user_id"),
+        Index("ix_labels_updated_at", "updated_at"),
+        Index("ix_labels_deleted_at", "deleted_at"),
     )

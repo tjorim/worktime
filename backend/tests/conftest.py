@@ -249,14 +249,12 @@ def create_user_factory() -> Callable[..., int]:
         username: str,
         *,
         display_name: str | None = None,
-        settings_payload: dict | None = None,
     ) -> int:
         response = db_client.post(
             "/api/users/",
             json={
                 "username": username,
                 "display_name": display_name or username.title(),
-                "settings": settings_payload or {},
             },
             headers=headers,
         )

@@ -16,7 +16,7 @@ class WorkLocation(ClientTimestampMixin, Base):
     __tablename__ = "work_locations"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     date: Mapped[dt_date] = mapped_column(Date, index=True)
     country_code: Mapped[str] = mapped_column(String(2))
     label: Mapped[str | None] = mapped_column(String, nullable=True)

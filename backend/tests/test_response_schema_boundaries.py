@@ -7,7 +7,6 @@ from tests.test_response_models import NOT_JSON
 # These are data owned by clients or extensible diagnostic/capability boundaries, not forgotten records.
 OPAQUE = {
     "AuditEntryRead/properties/details": "Action-specific diagnostic metadata, not a stable record.",
-    "UserRead/properties/settings": "Legacy user settings JSON, opaque to the backend.",
     "UserDataExport/properties/preferences": "Client-owned preferences exported unchanged.",
     "UserPreferencesRead/properties/data/anyOf/1": "Historical unversioned documents returned unchanged for older clients.",
     "McpCapabilities/properties/resources/items": "Always empty in MCP contract v1; no resource wire record yet.",

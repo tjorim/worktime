@@ -28,7 +28,6 @@ class WorkLocationCreate(WorkLocationPut):
 
 
 class WorkLocationRead(ResponseModel):
-    id: int
     user_id: int = Field(deprecated=True)
     date: dt_date
     country_code: str

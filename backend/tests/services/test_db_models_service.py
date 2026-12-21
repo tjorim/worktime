@@ -207,13 +207,16 @@ async def test_get_running_task_degrades_to_most_recent_on_pre_existing_duplicat
     """
     user = await create_user(db_session, UserCreate(username="dup-running", display_name="Dup Running"))
 
+    label_id = (await task_payload(db_session, user.id, text="Fixture", start_time=datetime.now(UTC))).label_id
     older = TimeTrackingTask(
+        label_id=label_id,
         user_id=user.id,
         text="Older running task",
         start_time=datetime(2026, 2, 26, 9, 0, tzinfo=UTC),
         stop_time=None,
     )
     newer = TimeTrackingTask(
+        label_id=label_id,
         user_id=user.id,
         text="Newer running task",
         start_time=datetime(2026, 2, 26, 10, 0, tzinfo=UTC),

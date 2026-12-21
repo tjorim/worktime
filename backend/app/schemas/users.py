@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime as dt_datetime
-from typing import Any
-
-from pydantic import Field
 
 from app.schemas.base import ListResponse, RequestModel, ResponseModel
 
@@ -28,14 +25,12 @@ class UserRegister(RequestModel):
 class UserCreate(RequestModel):
     username: str
     display_name: str
-    settings: dict[str, Any] = Field(default_factory=dict)
 
 
 class UserRead(ResponseModel):
     id: int
     username: str
     display_name: str
-    settings: dict[str, Any]
     created_at: dt_datetime
     updated_at: dt_datetime
 
@@ -43,7 +38,6 @@ class UserRead(ResponseModel):
 class UserUpdate(RequestModel):
     username: str | None = None
     display_name: str | None = None
-    settings: dict[str, Any] | None = None
 
 
 class UserListResponse(ListResponse[UserRead]):

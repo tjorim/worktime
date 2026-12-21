@@ -3,7 +3,7 @@
 from datetime import datetime as dt_datetime
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, _utc_now
@@ -17,6 +17,9 @@ class PushSubscription(Base):
     """
 
     __tablename__ = "push_subscriptions"
+    __table_args__ = (
+        CheckConstraint("length(endpoint) BETWEEN 1 AND 2048", name="ck_push_subscription_endpoint_length"),
+    )
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -50,6 +53,7 @@ class FcmDeviceToken(Base):
     """
 
     __tablename__ = "fcm_device_tokens"
+    __table_args__ = (CheckConstraint("length(token) BETWEEN 1 AND 4096", name="ck_fcm_device_token_length"),)
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)

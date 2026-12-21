@@ -142,7 +142,6 @@ class TestGetPublicHolidays:
                 holiday_type="public",
                 country="NL",
                 year=2099,
-                language=None,
                 subdivision=None,
                 upstream_url="https://example.test/holidays",
                 upstream_params={},
@@ -299,8 +298,7 @@ class TestGetPublicHolidays:
                     holiday_type="public",
                     country="NL",
                     year=2026,
-                    subdivision=None,
-                    language=None,
+                    subdivision="",
                     data=SAMPLE_PUBLIC_HOLIDAYS,
                     fetched_at=datetime.now(UTC) - timedelta(days=8),
                 )

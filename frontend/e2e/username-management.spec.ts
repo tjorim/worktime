@@ -18,7 +18,6 @@ for (const theme of ["light", "dark"]) {
         id: 2,
         username: "member",
         display_name: "Mia Member",
-        settings: {},
         created_at: timestamp,
         updated_at: timestamp,
       };

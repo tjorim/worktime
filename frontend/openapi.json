@@ -8887,14 +8887,7 @@
             "deprecated": true
           },
           "label_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Label Id"
           },
           "gantt_task_id": {
@@ -9634,14 +9627,7 @@
             "deprecated": true
           },
           "label_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Label Id"
           },
           "text": {
@@ -10184,10 +10170,6 @@
       },
       "TimeOffEntryRead": {
         "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
           "entry_id": {
             "type": "string",
             "title": "Entry Id"
@@ -10303,7 +10285,6 @@
         },
         "type": "object",
         "required": [
-          "id",
           "entry_id",
           "user_id",
           "entry_kind",
@@ -10493,10 +10474,6 @@
       },
       "TimeOffEntrySyncRead": {
         "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
           "entry_id": {
             "type": "string",
             "title": "Entry Id"
@@ -10628,7 +10605,6 @@
         },
         "type": "object",
         "required": [
-          "id",
           "entry_id",
           "user_id",
           "entry_kind",
@@ -11017,11 +10993,6 @@
           "display_name": {
             "type": "string",
             "title": "Display Name"
-          },
-          "settings": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Settings"
           }
         },
         "additionalProperties": false,
@@ -11243,11 +11214,6 @@
             "type": "string",
             "title": "Display Name"
           },
-          "settings": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Settings"
-          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -11264,7 +11230,6 @@
           "id",
           "username",
           "display_name",
-          "settings",
           "created_at",
           "updated_at"
         ],
@@ -11319,18 +11284,6 @@
               }
             ],
             "title": "Display Name"
-          },
-          "settings": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Settings"
           }
         },
         "additionalProperties": false,
@@ -11477,10 +11430,6 @@
       },
       "WorkLocationRead": {
         "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
           "user_id": {
             "type": "integer",
             "title": "User Id",
@@ -11519,7 +11468,6 @@
         },
         "type": "object",
         "required": [
-          "id",
           "user_id",
           "date",
           "country_code",
@@ -11650,10 +11598,6 @@
       },
       "WorkLocationSyncRead": {
         "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
           "user_id": {
             "type": "integer",
             "title": "User Id"
@@ -11708,7 +11652,6 @@
         },
         "type": "object",
         "required": [
-          "id",
           "user_id",
           "date",
           "country_code",

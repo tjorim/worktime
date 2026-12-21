@@ -2,8 +2,7 @@
 
 from datetime import datetime as dt_datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, func
-from sqlalchemy import true as sa_true
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, _utc_now
@@ -42,7 +41,6 @@ class IntegrationClient(Base):
         server_default='["worktime:mcp"]',
     )
     rate_limit_per_minute: Mapped[int] = mapped_column(Integer, nullable=False, default=120, server_default="120")
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=sa_true())
     created_at: Mapped[dt_datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), default=_utc_now
     )
@@ -52,3 +50,7 @@ class IntegrationClient(Base):
     rate_limit_window_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
     __table_args__ = (Index("ix_integration_clients_user_id_created_at", "user_id", "created_at"),)
+
+    @property
+    def is_active(self) -> bool:
+        return self.revoked_at is None
