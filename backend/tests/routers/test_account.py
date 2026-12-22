@@ -86,7 +86,7 @@ def test_authenticated_delete_me_removes_user(
 
     headers = auth_headers(user_id)
     label = db_client.post(
-        f"/api/time-tracking/labels?user_id={user_id}",
+        f"/api/labels?user_id={user_id}",
         json={"name": "Project", "color": "#123456"},
         headers=headers,
     )
@@ -149,7 +149,7 @@ async def test_delete_account_after_real_principal_lookup(
     user_id = profile.json()["id"]
     if not self_service:
         target = db_client.post(
-            "/api/users/",
+            "/api/users",
             json={"username": "delete-target", "display_name": "Delete Target"},
             headers=headers,
         )
@@ -159,7 +159,7 @@ async def test_delete_account_after_real_principal_lookup(
     app.dependency_overrides[get_bearer_principal] = auth_override
     target_headers = auth_headers(user_id)
     label = db_client.post(
-        f"/api/time-tracking/labels?user_id={user_id}",
+        f"/api/labels?user_id={user_id}",
         json={"name": "Project", "color": "#123456"},
         headers=target_headers,
     )

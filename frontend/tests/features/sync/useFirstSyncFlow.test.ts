@@ -247,7 +247,6 @@ describe("useFirstSyncFlow", () => {
         jsonBody<SyncStatusResponse | SyncPullResponse | PreferencesResponse | null>(
           url === "/api/preferences"
             ? {
-                user_id: 1,
                 created_at: "2026-01-01T00:00:00Z",
                 updated_at: "2026-01-01T00:00:00Z",
                 data,
@@ -314,7 +313,6 @@ describe("useFirstSyncFlow", () => {
         ok: true,
         json: async () =>
           jsonBody<PreferencesResponse>({
-            user_id: 1,
             client_updated_at: "2026-01-01T00:00:00Z",
             created_at: "2026-01-01T00:00:00Z",
             updated_at: "2026-01-01T00:00:00Z",
@@ -360,7 +358,6 @@ describe("useFirstSyncFlow", () => {
       ok: true,
       json: async () =>
         jsonBody<PreferencesResponse>({
-          user_id: 1,
           client_updated_at: "2026-01-01T00:00:00Z",
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -416,7 +413,6 @@ describe("useFirstSyncFlow", () => {
         ok: true,
         json: async () =>
           jsonBody<PreferencesResponse>({
-            user_id: 1,
             created_at: "2026-01-01T00:00:00Z",
             updated_at: "2026-01-01T00:00:00Z",
             data: prefsB,
@@ -446,7 +442,6 @@ describe("useFirstSyncFlow", () => {
             ok: true,
             json: async () =>
               jsonBody<PreferencesResponse>({
-                user_id: 1,
                 created_at: "2026-01-01T00:00:00Z",
                 updated_at: "2026-01-01T00:00:00Z",
                 data: prefsNext,
@@ -478,7 +473,6 @@ describe("useFirstSyncFlow", () => {
       ok: true,
       json: async () =>
         jsonBody<PreferencesResponse>({
-          user_id: 1,
           client_updated_at: "2026-01-01T00:00:00Z",
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -530,7 +524,6 @@ describe("useFirstSyncFlow", () => {
       ok: true,
       json: async () =>
         jsonBody<PreferencesResponse>({
-          user_id: 1,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
           data: dataB,
@@ -579,7 +572,6 @@ describe("useFirstSyncFlow", () => {
           ok: true,
           json: async () =>
             jsonBody<PreferencesResponse>({
-              user_id: 1,
               created_at: "2026-01-01T00:00:00Z",
               updated_at: "2026-01-01T00:00:00Z",
               data: dataNext,
@@ -612,7 +604,6 @@ describe("useFirstSyncFlow", () => {
       ok: true,
       json: async () =>
         jsonBody<PreferencesResponse>({
-          user_id: 1,
           client_updated_at: "2026-01-01T00:00:00Z",
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -656,7 +647,6 @@ describe("useFirstSyncFlow", () => {
       ok: true,
       json: async () =>
         jsonBody<PreferencesResponse>({
-          user_id: 1,
           client_updated_at: "2026-01-01T00:00:00Z",
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
@@ -729,7 +719,6 @@ describe("useFirstSyncFlow", () => {
         ok: true,
         json: async () =>
           jsonBody<PreferencesResponse>({
-            user_id: 1,
             client_updated_at: "2026-01-01T00:00:00Z",
             created_at: "2026-01-01T00:00:00Z",
             updated_at: "2026-01-01T00:00:00Z",
@@ -750,7 +739,6 @@ describe("useFirstSyncFlow", () => {
         ok: true,
         json: async () =>
           jsonBody<PreferencesResponse>({
-            user_id: 1,
             client_updated_at: "2026-01-01T00:00:00Z",
             created_at: "2026-01-01T00:00:00Z",
             updated_at: "2026-01-01T00:00:00Z",
@@ -1249,7 +1237,6 @@ describe("useFirstSyncFlow", () => {
 
   it("Branch B: pulls preferences after entity pull when server has prefs", async () => {
     const serverPrefs = {
-      user_id: 1,
       data: { hasCompletedOnboarding: true },
       client_updated_at: "2026-01-01T00:00:00Z",
       created_at: "2026-01-01T00:00:00Z",

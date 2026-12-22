@@ -76,7 +76,7 @@ def test_framework_failures_keep_their_headers() -> None:
 def test_validation_failures_keep_the_detail_list_and_add_a_code(
     db_client: TestClient, auth_headers: Callable[..., dict[str, str]]
 ) -> None:
-    response = db_client.post("/api/users/", json={"username": "x"}, headers=auth_headers(1, is_admin=True))
+    response = db_client.post("/api/users", json={"username": "x"}, headers=auth_headers(1, is_admin=True))
 
     assert response.status_code == 422
     body = response.json()
@@ -92,7 +92,7 @@ def test_validation_failures_do_not_echo_the_submitted_values(
 ) -> None:
     secret = "secret-token-value"
     response = db_client.post(
-        "/api/users/",
+        "/api/users",
         json={"username": secret, "display_name": 12345, "is_admin": secret},
         headers=auth_headers(1, is_admin=True),
     )

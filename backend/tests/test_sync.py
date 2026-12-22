@@ -33,7 +33,7 @@ from tests.task_helpers import label_id_for, task_payload
 
 def _create_user(client: TestClient, admin_headers: dict, username: str) -> int:
     resp = client.post(
-        "/api/users/",
+        "/api/users",
         json={"username": username, "display_name": username},
         headers=admin_headers,
     )
@@ -104,7 +104,7 @@ class TestSyncStatus:
 
         # Create a label via the CRUD endpoint.
         db_client.post(
-            f"/api/time-tracking/labels?user_id={user_id}",
+            f"/api/labels?user_id={user_id}",
             json={"name": "Work", "color": "#AABBCC"},
             headers=headers,
         )
@@ -192,7 +192,7 @@ class TestSyncPull:
         headers = auth_headers(user_id)
 
         db_client.post(
-            f"/api/time-tracking/labels?user_id={user_id}",
+            f"/api/labels?user_id={user_id}",
             json={"name": "Deep Work", "color": "#112233"},
             headers=headers,
         )
@@ -214,14 +214,14 @@ class TestSyncPull:
 
         # Create a label, then record a timestamp, then create another.
         db_client.post(
-            f"/api/time-tracking/labels?user_id={user_id}",
+            f"/api/labels?user_id={user_id}",
             json={"name": "Before", "color": "#001122"},
             headers=headers,
         )
         since = datetime.now(UTC).isoformat()
         time.sleep(0.01)
         db_client.post(
-            f"/api/time-tracking/labels?user_id={user_id}",
+            f"/api/labels?user_id={user_id}",
             json={"name": "After", "color": "#223344"},
             headers=headers,
         )
@@ -584,7 +584,7 @@ class TestSyncPush:
         other_headers = auth_headers(other_id)
 
         other_label_resp = db_client.post(
-            f"/api/time-tracking/labels?user_id={other_id}",
+            f"/api/labels?user_id={other_id}",
             json={"name": "Other Label", "color": "#ABCDEF"},
             headers=other_headers,
         )
@@ -633,7 +633,7 @@ class TestSyncPush:
         headers = auth_headers(user_id)
 
         label_resp = db_client.post(
-            f"/api/time-tracking/labels?user_id={user_id}",
+            f"/api/labels?user_id={user_id}",
             json={"name": "Own Label", "color": "#123ABC"},
             headers=headers,
         )
@@ -765,7 +765,7 @@ class TestSyncPush:
         other_headers = auth_headers(other_id)
 
         other_label_resp = db_client.post(
-            f"/api/time-tracking/labels?user_id={other_id}",
+            f"/api/labels?user_id={other_id}",
             json={"name": "Other Label", "color": "#FEDCBA"},
             headers=other_headers,
         )
@@ -815,7 +815,7 @@ class TestSyncPush:
         headers = auth_headers(user_id)
 
         label_resp = db_client.post(
-            f"/api/time-tracking/labels?user_id={user_id}",
+            f"/api/labels?user_id={user_id}",
             json={"name": "Own Label", "color": "#123456"},
             headers=headers,
         )
@@ -3266,7 +3266,7 @@ class TestSyncCorrectnessFixes:
         )
 
         # Edit via the REST path (same code path the MCP server uses).
-        rest_resp = db_client.put(
+        rest_resp = db_client.patch(
             f"/api/time-tracking/tasks/{task_id}?user_id={user_id}",
             json={"text": "Edited via REST"},
             headers=headers,
@@ -3617,7 +3617,7 @@ class TestSyncCorrectnessFixes:
         ) as mock_bc:
             mock_bc.return_value = 0
             resp = db_client.post(
-                f"/api/time-tracking/labels?user_id={user_id}",
+                f"/api/labels?user_id={user_id}",
                 json={"name": "Broadcast Label", "color": "#AABBCC"},
                 headers=headers,
             )

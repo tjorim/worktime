@@ -204,7 +204,6 @@ describe("SettingsContext unified user state", () => {
               init?.method === "PUT"
                 ? null
                 : {
-                    user_id: 1,
                     created_at: "2026-01-01T00:00:00Z",
                     updated_at: "2026-01-01T00:00:00Z",
                     data: { myTeam: 1, settings: { timeFormat: "24h" } },

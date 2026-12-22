@@ -5,14 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-import pytest
 from fastapi.testclient import TestClient
 
 
-@pytest.mark.parametrize("method, labels_path", [("PATCH", "/api/labels"), ("PUT", "/api/time-tracking/labels")])
 def test_label_crud_and_delete(
-    method: str,
-    labels_path: str,
     db_client: TestClient,
     auth_headers: Callable[..., dict[str, str]],
     create_user_factory: Callable[..., int],
@@ -22,26 +18,25 @@ def test_label_crud_and_delete(
     headers = auth_headers(user_id)
 
     label_response = db_client.post(
-        f"{labels_path}?user_id={user_id}",
+        f"/api/labels?user_id={user_id}",
         json={"name": "Focus", "color": "#112233"},
         headers=headers,
     )
     assert label_response.status_code == 201
     label_id = label_response.json()["id"]
 
-    update_label_response = db_client.request(
-        method,
-        f"{labels_path}/{label_id}?user_id={user_id}",
+    update_label_response = db_client.patch(
+        f"/api/labels/{label_id}?user_id={user_id}",
         json={"name": "Deep Focus", "color": "#223344"},
         headers=headers,
     )
     assert update_label_response.status_code == 200
     assert update_label_response.json()["updated_at"] >= label_response.json()["updated_at"]
 
-    stored = db_client.get(f"{labels_path}/{label_id}", headers=headers)
+    stored = db_client.get(f"/api/labels/{label_id}", headers=headers)
     assert stored.status_code == 200
     assert stored.json() == update_label_response.json()
-    listing = db_client.get(labels_path, headers=headers)
+    listing = db_client.get("/api/labels", headers=headers)
     assert listing.status_code == 200
     assert listing.json() == {"items": [stored.json()], "total": 1}
 
@@ -61,29 +56,27 @@ def test_label_crud_and_delete(
 
     # Cannot delete a label that is in use
     delete_label_response = db_client.delete(
-        f"{labels_path}/{label_id}?user_id={user_id}",
+        f"/api/labels/{label_id}?user_id={user_id}",
         headers=headers,
     )
     assert delete_label_response.status_code == 409
     assert delete_label_response.json()["code"] == "conflict"
 
     # Required labels cannot be cleared; delete the task before deleting its label
-    rejected = db_client.request(
-        method, f"/api/time-tracking/tasks/{task_id}?user_id={user_id}", json={"label_id": None}, headers=headers
+    rejected = db_client.patch(
+        f"/api/time-tracking/tasks/{task_id}?user_id={user_id}", json={"label_id": None}, headers=headers
     )
     assert rejected.status_code == 422
     assert rejected.json()["code"] == "label_required"
     db_client.delete(f"/api/time-tracking/tasks/{task_id}", headers=headers)
     delete_label_response = db_client.delete(
-        f"{labels_path}/{label_id}?user_id={user_id}",
+        f"/api/labels/{label_id}?user_id={user_id}",
         headers=headers,
     )
     assert delete_label_response.status_code == 204
 
 
-@pytest.mark.parametrize("method", ["PATCH", "PUT"])
 def test_task_constraints_and_filtering(
-    method: str,
     db_client: TestClient,
     auth_headers: Callable[..., dict[str, str]],
     create_user_factory: Callable[..., int],
@@ -96,7 +89,7 @@ def test_task_constraints_and_filtering(
     other_headers = auth_headers(other_user_id)
 
     label_response = db_client.post(
-        f"/api/time-tracking/labels?user_id={user_id}",
+        f"/api/labels?user_id={user_id}",
         json={"name": "Client", "color": "#778899"},
         headers=headers,
     )
@@ -171,8 +164,7 @@ def test_task_constraints_and_filtering(
     assert second_running_task.status_code == 409
     assert second_running_task.json()["code"] == "conflict"
 
-    stop_running_response = db_client.request(
-        method,
+    stop_running_response = db_client.patch(
         f"/api/time-tracking/tasks/{running_task_id}?user_id={user_id}",
         json={"stop_time": datetime(2026, 2, 2, 11, 0, tzinfo=UTC).isoformat()},
         headers=headers,
@@ -194,7 +186,7 @@ def test_task_constraints_and_filtering(
     assert second_task.status_code == 201
 
     other_user_label = db_client.post(
-        f"/api/time-tracking/labels?user_id={other_user_id}",
+        f"/api/labels?user_id={other_user_id}",
         json={"name": "Other", "color": "#102030"},
         headers=other_headers,
     )
@@ -249,7 +241,7 @@ def test_get_single_resources(
 
     # Create a label
     label_response = db_client.post(
-        f"/api/time-tracking/labels?user_id={user_id}",
+        f"/api/labels?user_id={user_id}",
         json={"name": "Single Label", "color": "#aabbcc"},
         headers=headers,
     )
@@ -258,7 +250,7 @@ def test_get_single_resources(
 
     # GET label by id — owner gets 200
     get_label_response = db_client.get(
-        f"/api/time-tracking/labels/{label_id}?user_id={user_id}",
+        f"/api/labels/{label_id}?user_id={user_id}",
         headers=headers,
     )
     assert get_label_response.status_code == 200
@@ -267,21 +259,21 @@ def test_get_single_resources(
 
     # GET label by id — user_id/token mismatch (impersonation) gets 403
     get_label_forbidden = db_client.get(
-        f"/api/time-tracking/labels/{label_id}?user_id={user_id}",
+        f"/api/labels/{label_id}?user_id={user_id}",
         headers=other_headers,
     )
     assert get_label_forbidden.status_code == 403
 
     # GET label by id — other user's own id but label belongs to owner → 404
     get_label_wrong_owner = db_client.get(
-        f"/api/time-tracking/labels/{label_id}?user_id={other_user_id}",
+        f"/api/labels/{label_id}?user_id={other_user_id}",
         headers=other_headers,
     )
     assert get_label_wrong_owner.status_code == 404
 
     # GET label by id — missing id gets 404
     get_label_missing = db_client.get(
-        f"/api/time-tracking/labels/not-a-real-id?user_id={user_id}",
+        f"/api/labels/not-a-real-id?user_id={user_id}",
         headers=headers,
     )
     assert get_label_missing.status_code == 404
@@ -362,9 +354,7 @@ def test_get_single_resources(
     assert get_template_missing.status_code == 404
 
 
-@pytest.mark.parametrize("method", ["PATCH", "PUT"])
 def test_template_crud(
-    method: str,
     db_client: TestClient,
     auth_headers: Callable[..., dict[str, str]],
     create_user_factory: Callable[..., int],
@@ -374,7 +364,7 @@ def test_template_crud(
     headers = auth_headers(user_id)
 
     label_response = db_client.post(
-        f"/api/time-tracking/labels?user_id={user_id}",
+        f"/api/labels?user_id={user_id}",
         json={"name": "Template Label", "color": "#445566"},
         headers=headers,
     )
@@ -401,8 +391,7 @@ def test_template_crud(
     assert list_templates_response.status_code == 200
     assert list_templates_response.json()["total"] == 1
 
-    update_template_response = db_client.request(
-        method,
+    update_template_response = db_client.patch(
         f"/api/time-tracking/templates/{template_id}?user_id={user_id}",
         json={"text": "Updated daily focus"},
         headers=headers,
@@ -437,7 +426,7 @@ def test_cross_user_cannot_read_modify_or_delete_time_tracking_resources(
     other_headers = auth_headers(other_id)
 
     label_response = db_client.post(
-        f"/api/time-tracking/labels?user_id={owner_id}",
+        f"/api/labels?user_id={owner_id}",
         json={"name": "Owner Label", "color": "#123456"},
         headers=owner_headers,
     )
@@ -473,14 +462,14 @@ def test_cross_user_cannot_read_modify_or_delete_time_tracking_resources(
 
     assert (
         db_client.get(
-            f"/api/time-tracking/labels/{label_id}?user_id={owner_id}",
+            f"/api/labels/{label_id}?user_id={owner_id}",
             headers=other_headers,
         ).status_code
         == 403
     )
     assert (
-        db_client.put(
-            f"/api/time-tracking/labels/{label_id}?user_id={owner_id}",
+        db_client.patch(
+            f"/api/labels/{label_id}?user_id={owner_id}",
             json={"name": "Intrusion", "color": "#654321"},
             headers=other_headers,
         ).status_code
@@ -488,7 +477,7 @@ def test_cross_user_cannot_read_modify_or_delete_time_tracking_resources(
     )
     assert (
         db_client.delete(
-            f"/api/time-tracking/labels/{label_id}?user_id={owner_id}",
+            f"/api/labels/{label_id}?user_id={owner_id}",
             headers=other_headers,
         ).status_code
         == 403
@@ -502,7 +491,7 @@ def test_cross_user_cannot_read_modify_or_delete_time_tracking_resources(
         == 403
     )
     assert (
-        db_client.put(
+        db_client.patch(
             f"/api/time-tracking/tasks/{task_id}?user_id={owner_id}",
             json={"text": "Intrusion"},
             headers=other_headers,
@@ -525,7 +514,7 @@ def test_cross_user_cannot_read_modify_or_delete_time_tracking_resources(
         == 403
     )
     assert (
-        db_client.put(
+        db_client.patch(
             f"/api/time-tracking/templates/{template_id}?user_id={owner_id}",
             json={"text": "Intrusion"},
             headers=other_headers,
@@ -557,21 +546,21 @@ def test_user_id_query_param_is_optional_and_derived_from_auth(
     headers = auth_headers(user_id)
 
     label_response = db_client.post(
-        "/api/time-tracking/labels",
+        "/api/labels",
         json={"name": "No param", "color": "#445566"},
         headers=headers,
     )
     assert label_response.status_code == 201, label_response.text
     label_id = label_response.json()["id"]
 
-    list_response = db_client.get("/api/time-tracking/labels", headers=headers)
+    list_response = db_client.get("/api/labels", headers=headers)
     assert list_response.status_code == 200
     assert any(item["id"] == label_id for item in list_response.json()["items"])
 
-    get_response = db_client.get(f"/api/time-tracking/labels/{label_id}", headers=headers)
+    get_response = db_client.get(f"/api/labels/{label_id}", headers=headers)
     assert get_response.status_code == 200
 
-    delete_response = db_client.delete(f"/api/time-tracking/labels/{label_id}", headers=headers)
+    delete_response = db_client.delete(f"/api/labels/{label_id}", headers=headers)
     assert delete_response.status_code == 204
 
 
@@ -587,7 +576,7 @@ def test_user_id_query_param_still_validated_when_provided(
     other_headers = auth_headers(other_id)
 
     response = db_client.post(
-        f"/api/time-tracking/labels?user_id={owner_id}",
+        f"/api/labels?user_id={owner_id}",
         json={"name": "Should fail", "color": "#665544"},
         headers=other_headers,
     )
@@ -607,7 +596,7 @@ def test_list_labels_pagination(
     created_ids = []
     for i in range(5):
         response = db_client.post(
-            "/api/time-tracking/labels",
+            "/api/labels",
             json={"name": f"Label {i}", "color": "#010101"},
             headers=headers,
         )
@@ -615,20 +604,20 @@ def test_list_labels_pagination(
         created_ids.append(response.json()["id"])
 
     # No pagination params — unpaginated behavior is unchanged.
-    full = db_client.get("/api/time-tracking/labels", headers=headers)
+    full = db_client.get("/api/labels", headers=headers)
     assert full.status_code == 200
     assert full.json()["total"] == 5
     assert len(full.json()["items"]) == 5
 
     # limit alone.
-    first_page = db_client.get("/api/time-tracking/labels?limit=2", headers=headers)
+    first_page = db_client.get("/api/labels?limit=2", headers=headers)
     assert first_page.status_code == 200
     assert first_page.json()["total"] == 5
     assert len(first_page.json()["items"]) == 2
 
     # limit + offset covers the remainder without overlap or gaps.
-    second_page = db_client.get("/api/time-tracking/labels?limit=2&offset=2", headers=headers)
-    third_page = db_client.get("/api/time-tracking/labels?limit=2&offset=4", headers=headers)
+    second_page = db_client.get("/api/labels?limit=2&offset=2", headers=headers)
+    third_page = db_client.get("/api/labels?limit=2&offset=4", headers=headers)
     assert len(second_page.json()["items"]) == 2
     assert len(third_page.json()["items"]) == 1
 
@@ -640,5 +629,5 @@ def test_list_labels_pagination(
     # Exceeding the server-side cap is rejected rather than silently clamped.
     from app.core.pagination import MAX_PAGE_LIMIT
 
-    too_large = db_client.get(f"/api/time-tracking/labels?limit={MAX_PAGE_LIMIT + 1}", headers=headers)
+    too_large = db_client.get(f"/api/labels?limit={MAX_PAGE_LIMIT + 1}", headers=headers)
     assert too_large.status_code == 422

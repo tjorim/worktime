@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date as dt_date
 from datetime import datetime as dt_datetime
 
-from pydantic import Field, field_validator
+from pydantic import field_validator
 
 from app.schemas.base import ISO_ALPHA2_CODES, ListResponse, RequestModel, ResponseModel
 
@@ -28,7 +28,6 @@ class WorkLocationCreate(WorkLocationPut):
 
 
 class WorkLocationRead(ResponseModel):
-    user_id: int = Field(deprecated=True)
     date: dt_date
     country_code: str
     label: str | None

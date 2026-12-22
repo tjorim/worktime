@@ -38,7 +38,6 @@ export type {
   TimeOffSummaryReadModel,
   WorkLocationListResponse,
   WorkLocationRead,
-  WorkLocationCreate,
   WorkLocationPut,
   // Sync wire format (`/api/sync/*`)
   GanttTaskSyncItem,

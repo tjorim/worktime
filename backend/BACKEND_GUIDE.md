@@ -42,7 +42,7 @@ The app always exposes:
 The app conditionally exposes, when `DATABASE_ENABLED=true`:
 
 - `/api/me`, `/api/access-tokens/*`, `/api/integration-clients/*`, `/api/audit/*`,
-  `POST /api/users/register`, `/api/users/*`, `/api/time-tracking/*`, `/api/work-locations/*`,
+  `POST /api/users/register`, `/api/users/*`, `/api/labels/*`, `/api/time-tracking/*`, `/api/work-locations/*`,
   `/api/gantt-tasks/*`, `/api/sync/*`, `/api/preferences`, `/api/read-models/*`, `/api/pebble/*`,
   `/api/time-off/*`, `/api/push/*`
 
@@ -51,14 +51,12 @@ The app conditionally exposes, when `DATABASE_ENABLED=true`:
 - Use `PATCH` for partial updates and `PUT` for replacement at a known resource address.
   Omitted PATCH fields retain their current values. An explicit JSON null clears a nullable field where supported.
 - Use collection paths without trailing slashes. Resources own their paths, so labels shared by time tracking and
-  Gantt live at `/api/labels`. The two users collection paths have explicit handlers and work through reverse proxies
-  without a slash redirect.
+  Gantt live at `/api/labels`. Use `/api/users` directly to avoid a slash redirect.
 - Mutable database resources with a stored modification timestamp expose the server's `updated_at` in reads.
   Append-only and provider records expose the timestamps defined by their own contracts.
 - Scope personal records to the authenticated caller. Omit redundant `user_id` in new read shapes.
-  Deprecated owner fields remain where client decoders or legacy wire contracts require them.
   For time off, use the stable client-generated string `entry_id` in paths and sync writes. The integer `id`
-  is the database row identifier and remains on reads for existing clients.
+  stays internal to the database.
 - `GET /api/preferences` returns 204 with no body when there is no document and the request sends
   `Prefer: return=minimal`. It returns 200 with the stored document whenever one exists. Existing clients
   sending no preference retain the 200 JSON null response for empty accounts.
@@ -69,9 +67,11 @@ The app conditionally exposes, when `DATABASE_ENABLED=true`:
   creates or replaces it. Omitting the optional label on PUT clears it. Writes audit
   `create_work_location` or `update_work_location` according to whether an active record existed.
 
-### Deprecated routes
+### Migrating from removed routes
 
-Remove these aliases after Android and Pebble ship the new paths.
+Use the canonical routes below. For work locations, move the date from the request body to the URL.
+The label, task, template, Gantt task, time-off, preference and work-location records returned by REST and
+the MCP tools that share these schemas omit `user_id`. Sync records and account scoping are unchanged.
 
 | Old route | Canonical route |
 | --- | --- |

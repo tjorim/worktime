@@ -11,9 +11,7 @@ from app.mcp.server import WorktimeMcpBackend, create_mcp_server
 def setup_owner(db_client, auth_headers, create_user_factory):
     user = create_user_factory(db_client, auth_headers(1, is_admin=True), "required-label-owner")
     headers = auth_headers(user)
-    label = db_client.post(
-        "/api/time-tracking/labels", headers=headers, json={"name": "Work", "color": "#112233"}
-    ).json()["id"]
+    label = db_client.post("/api/labels", headers=headers, json={"name": "Work", "color": "#112233"}).json()["id"]
     return user, headers, label
 
 
@@ -32,11 +30,11 @@ def test_requires_owned_label(db_client, auth_headers, create_user_factory, reso
     created = db_client.post(url, headers=headers, json={**data, "label_id": valid})
     assert created.status_code == 201, created.text
     item_url = f"{url}/{created.json()['id']}"
-    rejected = db_client.put(item_url, headers=headers, json={"label_id": label})
+    rejected = db_client.patch(item_url, headers=headers, json={"label_id": label})
     assert 400 <= rejected.status_code < 500
     assert rejected.json()["code"] == "label_required"
     # Partial updates retain their existing required label.
-    updated = db_client.put(item_url, headers=headers, json={"text": "Edited"})
+    updated = db_client.patch(item_url, headers=headers, json={"text": "Edited"})
     assert updated.status_code == 200, updated.text
     assert updated.json()["label_id"] == valid
 
@@ -48,14 +46,12 @@ def test_pebble_requires_label_then_reuses_most_recent_task_label(db_client, aut
     rejected = db_client.post(url, headers=headers)
     assert rejected.status_code == 409
     assert rejected.json()["code"] == "label_required"
-    first = db_client.post(
-        "/api/time-tracking/labels", headers=headers, json={"name": "First", "color": "#112233"}
-    ).json()["id"]
+    first = db_client.post("/api/labels", headers=headers, json={"name": "First", "color": "#112233"}).json()["id"]
     fallback = db_client.post(url, headers=headers)
     assert fallback.status_code == 201, fallback.text
     assert fallback.json()["label_id"] == first
     db_client.post("/api/pebble/actions/clock-out", headers=headers)
-    db_client.post("/api/time-tracking/labels", headers=headers, json={"name": "Unused", "color": "#334455"})
+    db_client.post("/api/labels", headers=headers, json={"name": "Unused", "color": "#334455"})
     latest = db_client.post(url, headers=headers)
     assert latest.status_code == 201, latest.text
     assert latest.json()["label_id"] == first

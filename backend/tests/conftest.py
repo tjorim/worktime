@@ -251,7 +251,7 @@ def create_user_factory() -> Callable[..., int]:
         display_name: str | None = None,
     ) -> int:
         response = db_client.post(
-            "/api/users/",
+            "/api/users",
             json={
                 "username": username,
                 "display_name": display_name or username.title(),

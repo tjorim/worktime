@@ -81,11 +81,11 @@ def test_real_dev_users_roles_and_isolation(db_client, monkeypatch):
             assert profile.status_code == 200, profile.text
             assert profile.json()["username"] == username
             profiles.append(profile.json()["id"])
-            assert db_client.get("/api/users/", headers=headers).status_code == status
+            assert db_client.get("/api/users", headers=headers).status_code == status
             assert db_client.get("/api/me", headers=headers).json()["id"] == profiles[-1]
         assert len(set(profiles)) == 3
         response = db_client.get(
-            f"/api/time-tracking/labels?user_id={profiles[2]}",
+            f"/api/labels?user_id={profiles[2]}",
             headers={"Authorization": "Bearer member-secret"},
         )
         assert response.status_code == 403
@@ -105,20 +105,20 @@ def test_admin_only_username_changes_and_audit(db_client, monkeypatch):
         profile = db_client.get("/api/me", headers=member).json()
         endpoint = f"/api/users/{profile['id']}"
 
-        response = db_client.put(endpoint, json={"username": "new-name", "display_name": "Blocked"}, headers=member)
+        response = db_client.patch(endpoint, json={"username": "new-name", "display_name": "Blocked"}, headers=member)
         assert response.status_code == 403
         assert response.json()["code"] == "username_change_forbidden"
         for reserved in [" ADMIN ", "ROOT", "administrator", "system", "support"]:
-            response = db_client.put(endpoint, json={"username": reserved}, headers=member)
+            response = db_client.patch(endpoint, json={"username": reserved}, headers=member)
             assert response.status_code == 400
             assert response.json()["code"] == "username_reserved"
-        updated = db_client.put(endpoint, json={"display_name": "New display name"}, headers=member)
+        updated = db_client.patch(endpoint, json={"display_name": "New display name"}, headers=member)
         assert updated.status_code == 200
         assert updated.json()["display_name"] == "New display name"
         assert updated.json()["username"] == "devmember"
         assert db_client.get("/api/audit", headers=member).json()["items"] == []
 
-        renamed = db_client.put(endpoint, json={"username": "support"}, headers=admin)
+        renamed = db_client.patch(endpoint, json={"username": "support"}, headers=admin)
         assert renamed.status_code == 200
         assert db_client.get("/api/me", headers=member).json()["username"] == "support"
 

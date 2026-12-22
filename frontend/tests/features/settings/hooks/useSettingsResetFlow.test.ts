@@ -58,7 +58,6 @@ describe("useSettingsResetFlow", () => {
         );
       await act(async () => {
         pendingRestore.resolve({
-          user_id: 1,
           data: { scheduleType: "9-5" },
           client_updated_at: "2026-08-21T00:00:00.000Z",
           created_at: "2026-08-21T00:00:00.000Z",

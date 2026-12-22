@@ -22,10 +22,25 @@ from app.main import app
         ("post", "/work-locations", "put", "/work-locations/{value_date}"),
     ],
 )
-def test_legacy_operations_are_deprecated(old_method, old_path, new_method, new_path):
+def test_only_canonical_operations_are_exposed(old_method, old_path, new_method, new_path):
     paths = app.openapi()["paths"]
-    assert paths[f"/api{old_path}"][old_method]["deprecated"] is True
+    assert old_method not in paths.get(f"/api{old_path}", {})
     assert not paths[f"/api{new_path}"][new_method].get("deprecated", False)
+
+
+def test_personal_rest_records_omit_owner_id():
+    schemas = app.openapi()["components"]["schemas"]
+    assert "LegacyGanttTaskRead" not in schemas
+    for model in (
+        "LabelRead",
+        "TaskRead",
+        "TemplateRead",
+        "GanttTaskRead",
+        "TimeOffEntryRead",
+        "UserPreferencesRead",
+        "WorkLocationRead",
+    ):
+        assert "user_id" not in schemas[model]["properties"], model
 
 
 def test_sync_schema_uses_discriminated_items_and_task_specific_results():

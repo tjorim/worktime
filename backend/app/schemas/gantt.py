@@ -39,10 +39,6 @@ class GanttTaskRead(ResponseModel):
     updated_at: dt_datetime
 
 
-class LegacyGanttTaskRead(GanttTaskRead):
-    user_id: int = Field(deprecated=True)
-
-
 class GanttTaskUpdate(RequestModel):
     name: str | None = None
     label_id: str | None = None

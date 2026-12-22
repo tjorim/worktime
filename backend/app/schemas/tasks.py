@@ -22,7 +22,6 @@ class TaskCreate(RequestModel):
 
 class TaskRead(ResponseModel):
     id: str
-    user_id: int = Field(deprecated=True)
     label_id: str
     gantt_task_id: str | None
     text: str

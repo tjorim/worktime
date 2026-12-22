@@ -279,7 +279,6 @@ describe("Onboarding wizard closes once a signed-in user's data restores", () =>
     syncStore.status = { ...populatedStatus, preferences_updated_at: "2026-01-01T00:00:00.000Z" };
     syncStore.pullData = emptyPullResponse;
     syncStore.preferences = {
-      user_id: 1,
       data: { hasCompletedOnboarding: true, scheduleType: "9-5", myTeam: null },
       client_updated_at: "2026-01-01T00:00:00.000Z",
       created_at: "2026-01-01T00:00:00.000Z",
@@ -489,7 +488,6 @@ describe("§2 Branch B / §4 — second-device restore", () => {
 
   it("applies pulled server preferences to localStorage", async () => {
     const serverPrefs = {
-      user_id: 1,
       data: { hasCompletedOnboarding: true, myTeam: 2 },
       client_updated_at: "2026-01-01T00:00:00Z",
       created_at: "2026-01-01T00:00:00Z",

@@ -84,7 +84,7 @@ class TestGetPreferences:
         body = resp.json()
         assert body is not None
         assert body["data"] == {"theme": "dark", "language": "en"}
-        assert body["user_id"] == user_id
+        assert "user_id" not in body
         assert "updated_at" in body
         assert "created_at" in body
         assert "client_updated_at" in body
@@ -117,7 +117,7 @@ class TestPutPreferences:
         assert resp.status_code == 200
         body = resp.json()
         assert body["data"] == {"roster": "5x8", "schedule": "morning"}
-        assert body["user_id"] == user_id
+        assert "user_id" not in body
 
     def test_updates_preferences_when_client_is_newer(
         self,

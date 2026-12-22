@@ -158,7 +158,7 @@ async def test_audit_rest_endpoint_scopes_to_own_trail_for_non_admin(
     owner_headers = auth_headers(user_id=owner_id)
 
     create_response = db_client.post(
-        "/api/time-tracking/labels",
+        "/api/labels",
         json={"name": "AuditLabel", "color": "#abcdef"},
         headers=owner_headers,
     )
@@ -184,7 +184,7 @@ async def test_audit_rest_endpoint_allows_admin_team_wide_read(
     user_headers = auth_headers(user_id=user_id)
 
     create_response = db_client.post(
-        "/api/time-tracking/labels",
+        "/api/labels",
         json={"name": "AdminVisibleLabel", "color": "#123123"},
         headers=user_headers,
     )
