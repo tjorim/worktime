@@ -25,6 +25,7 @@ def test_work_location_upsert_and_filtering(
         headers=owner_headers,
     )
     assert first_create.status_code == 201
+    assert "id" not in first_create.json()
 
     upsert_update = db_client.post(
         f"/api/work-locations?user_id={owner_id}",
@@ -49,6 +50,7 @@ def test_work_location_upsert_and_filtering(
     )
     assert owner_filtered.status_code == 200
     assert owner_filtered.json()["total"] == 1
+    assert "id" not in owner_filtered.json()["items"][0]
     assert owner_filtered.json()["items"][0]["date"] == "2026-02-01"
 
     owner_out_of_range = db_client.get(
@@ -146,11 +148,12 @@ def test_put_work_location_upserts_by_path_date_and_audits(db_client, auth_heade
     assert created.status_code == 200
     assert created.json()["country_code"] == "NL"
     assert created.json()["date"] == "2026-02-01"
+    assert "id" not in created.json()
 
     updated = db_client.put(path, json={"country_code": "BE"}, headers=headers)
     assert updated.status_code == 200
     assert updated.json()["date"] == created.json()["date"]
-    assert updated.json()["id"] == created.json()["id"]
+    assert "id" not in updated.json()
     assert updated.json()["label"] is None
     assert updated.json()["updated_at"] >= created.json()["updated_at"]
     assert db_client.get(path, headers=headers).json() == updated.json()

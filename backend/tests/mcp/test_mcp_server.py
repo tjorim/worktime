@@ -911,6 +911,8 @@ async def test_set_work_location(
     )
     assert payload["country_code"] == "BE"
     assert payload["label"] == "HQ"
+    assert payload["date"] == "2026-05-01"
+    assert "id" not in payload
     assert payload["user_id"] == user.id
 
     # Idempotent: calling again overwrites
