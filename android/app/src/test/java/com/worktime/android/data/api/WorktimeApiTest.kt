@@ -149,6 +149,33 @@ class WorktimeApiTest {
     }
 
     @Test
+    fun workLocationResponsesUseDateWithOrWithoutLegacyId() = runTest {
+        val api = WorktimeApi.create(baseUrl = server.url("/").toString(), enableNetworkLogging = false)
+        val date = "2026-05-26"
+        val auth = "Bearer token-123"
+        for (legacyId in listOf("\"id\":42,", "")) {
+            val record =
+                """
+                {
+                    $legacyId
+                    "date":"$date", "country_code":"BE", "label":"Office",
+                    "created_at":"2026-05-26T12:00:00Z", "updated_at":"2026-05-26T12:00:00Z"
+                }
+                """.trimIndent()
+            server.enqueue(MockResponse.Builder().body(record).build())
+            server.enqueue(MockResponse.Builder().body("""{"items":[$record],"total":1}""").build())
+            server.enqueue(MockResponse.Builder().body(record).build())
+
+            val location = requireNotNull(api.getWorkLocation(auth, date).body())
+            assertEquals(date, location.date)
+            assertEquals("BE", location.countryCode)
+            assertEquals("Office", location.label)
+            assertEquals(location, api.listWorkLocations(auth).items.single())
+            assertEquals(location, api.upsertWorkLocation(auth, date, WorkLocationMutationRequest("BE", "Office")))
+        }
+    }
+
+    @Test
     fun upsertWorkLocationSendsDateInPathOnly() = runTest {
         server.enqueue(
             MockResponse.Builder()

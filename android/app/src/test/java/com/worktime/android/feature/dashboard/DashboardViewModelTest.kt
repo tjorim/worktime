@@ -792,7 +792,6 @@ class DashboardViewModelTest {
             label: String?
         ): MutationResult<WorkLocationRecord> = MutationResult.Success(
             WorkLocationRecord(
-                id = 1,
                 date = date.toString(),
                 countryCode = countryCode,
                 label = label,

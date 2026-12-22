@@ -492,7 +492,6 @@ internal class FakeApi(
         valueDate: String,
         payload: WorkLocationMutationRequest
     ): WorkLocationRecord = WorkLocationRecord(
-        id = 1,
         date = valueDate,
         countryCode = payload.countryCode.uppercase(),
         label = payload.label,
@@ -515,7 +514,6 @@ internal class FakeApi(
         }
         return Response.success(
             WorkLocationRecord(
-                id = 1,
                 date = valueDate,
                 countryCode = "BE",
                 label = null,
