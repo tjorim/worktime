@@ -121,9 +121,7 @@ def test_pebble_clock_in_ignores_labels_of_future_planned_tasks(
     now = datetime.now(UTC)
 
     def _label(name: str) -> str:
-        response = db_client.post(
-            "/api/time-tracking/labels", headers=owner_headers, json={"name": name, "color": "#112233"}
-        )
+        response = db_client.post("/api/labels", headers=owner_headers, json={"name": name, "color": "#112233"})
         assert response.status_code == 201, response.text
         return response.json()["id"]
 

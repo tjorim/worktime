@@ -1627,7 +1627,6 @@ describe("syncClient", () => {
   describe("fetchPreferences", () => {
     it("returns parsed preferences on success", async () => {
       const prefs = {
-        user_id: 1,
         data: { theme: "dark" },
         client_updated_at: "2026-01-01T00:00:00Z",
         created_at: "2026-01-01T00:00:00Z",
@@ -1823,7 +1822,6 @@ describe("syncClient", () => {
     const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === "PUT")
         server = {
-          user_id: 1,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
           ...JSON.parse(init.body as string),
@@ -1861,7 +1859,6 @@ describe("syncClient", () => {
           ok: true,
           json: async () =>
             jsonBody<PreferencesResponse>({
-              user_id: 1,
               created_at: "2026-01-01T00:00:00Z",
               updated_at: "2026-01-01T00:00:00Z",
               data: { hasCompletedOnboarding: true, scheduleType: "server" },
@@ -1901,7 +1898,6 @@ describe("syncClient", () => {
       ok: true,
       json: async () =>
         jsonBody<PreferencesResponse>({
-          user_id: 1,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
           data: { scheduleType: "3-shift" },

@@ -63,7 +63,7 @@ def test_non_admin_cannot_create_user(
 ) -> None:
     """Only admins should be able to create new users."""
     response = db_client.post(
-        "/api/users/",
+        "/api/users",
         json={
             "username": "non-admin-user",
             "display_name": "Non Admin",
@@ -80,7 +80,7 @@ def test_admin_can_create_user(
     """Admins should be able to create new users."""
     admin_headers = auth_headers(1, is_admin=True)
     response = db_client.post(
-        "/api/users/",
+        "/api/users",
         json={
             "username": "admin-created-user",
             "display_name": "Admin Created",

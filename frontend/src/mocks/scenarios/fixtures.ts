@@ -219,7 +219,6 @@ function createBaseFixture(id: MockScenarioId): MockScenarioFixture {
       statusCode: 200,
       items: [
         {
-          user_id: 1,
           date: "2026-05-18",
           country_code: "NL",
           label: "Home",
@@ -320,7 +319,6 @@ export const mockScenarioFixtures: Record<MockScenarioId, MockScenarioFixture> =
       items: [
         ...fixture.workLocations.items,
         {
-          user_id: 1,
           date: "2026-05-19",
           country_code: "BE",
           label: "Office",

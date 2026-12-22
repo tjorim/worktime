@@ -16,7 +16,7 @@ def test_unknown_label_field_does_not_create_a_row(
 ) -> None:
     user_id = create_user_factory(db_client, auth_headers(1, is_admin=True), "request-contracts")
     headers = auth_headers(user_id)
-    url = f"/api/time-tracking/labels?user_id={user_id}"
+    url = f"/api/labels?user_id={user_id}"
     response = db_client.post(url, headers=headers, json={"name": "Focus", "color": "#112233", "colour": "#445566"})
     assert response.status_code == 422
     assert db_client.get(url, headers=headers).json()["items"] == []

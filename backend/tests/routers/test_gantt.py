@@ -8,9 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 
-@pytest.mark.parametrize("method", ["PATCH", "PUT"])
 def test_gantt_task_crud_and_validation(
-    method: str,
     db_client: TestClient,
     auth_headers: Callable[..., dict[str, str]],
     create_user_factory: Callable[..., int],
@@ -64,14 +62,13 @@ def test_gantt_task_crud_and_validation(
     assert get_resp.json()["name"] == "Design phase"
 
     # Update → 200, fields changed
-    update_resp = db_client.request(
-        method,
+    update_resp = db_client.patch(
         f"/api/gantt-tasks/{task_id}?user_id={owner_id}",
         json={"name": "Design & prototyping", "progress": 50},
         headers=owner_headers,
     )
     assert update_resp.status_code == 200
-    assert ("user_id" in update_resp.json()) == (method == "PUT")
+    assert "user_id" not in update_resp.json()
     assert update_resp.json()["name"] == "Design & prototyping"
     assert update_resp.json()["progress"] == 50
     assert update_resp.json()["end_date"] == "2026-03-15"  # unchanged
@@ -79,8 +76,7 @@ def test_gantt_task_crud_and_validation(
     persisted_end_date = update_resp.json()["end_date"]
 
     # 400 for end_date < start_date on partial update against existing persisted dates
-    bad_update_resp = db_client.request(
-        method,
+    bad_update_resp = db_client.patch(
         f"/api/gantt-tasks/{task_id}?user_id={owner_id}",
         json={"start_date": "2026-03-20"},
         headers=owner_headers,
@@ -96,8 +92,7 @@ def test_gantt_task_crud_and_validation(
     assert after_bad_update_resp.json()["end_date"] == persisted_end_date
 
     # 422 for end_date < start_date when both dates are invalid in the request payload
-    bad_update_payload_resp = db_client.request(
-        method,
+    bad_update_payload_resp = db_client.patch(
         f"/api/gantt-tasks/{task_id}?user_id={owner_id}",
         json={"start_date": "2026-03-20", "end_date": "2026-03-10"},
         headers=owner_headers,
@@ -145,8 +140,7 @@ def test_gantt_task_crud_and_validation(
     )
     assert impersonate_resp.status_code == 403
 
-    impersonate_update_resp = db_client.request(
-        method,
+    impersonate_update_resp = db_client.patch(
         f"/api/gantt-tasks/{other_task_id}?user_id={other_id}",
         json={"name": "Hijacked"},
         headers=owner_headers,
@@ -203,7 +197,7 @@ def test_dependency_graph_validation_and_delete(db_client, auth_headers, create_
         return db_client.post("/api/gantt-tasks", headers=headers, json={**payload, **extra})
 
     def update(task_id, dependencies):
-        return db_client.put(f"/api/gantt-tasks/{task_id}", headers=headers, json={"dependencies": dependencies})
+        return db_client.patch(f"/api/gantt-tasks/{task_id}", headers=headers, json={"dependencies": dependencies})
 
     assert create(dependencies="missing").json()["code"] == "gantt_dependency_unknown"
     a = create().json()["id"]
@@ -327,7 +321,6 @@ async def test_concurrent_dependency_updates_cannot_create_cycle(db_session, tes
     import asyncio
     from datetime import date
 
-    import pytest
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from app.models import GanttTask

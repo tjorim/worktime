@@ -1255,7 +1255,6 @@ describe("SettingsPage Data Section", () => {
     // of leaving the device looking like it was never set up.
     mockAuthenticatedUser("Alice");
     syncStore.preferences = {
-      user_id: 1,
       data: { hasCompletedOnboarding: true, scheduleType: "9-5", myTeam: null },
       client_updated_at: "2026-01-01T00:00:00.000Z",
       created_at: "2026-01-01T00:00:00.000Z",

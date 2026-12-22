@@ -74,7 +74,6 @@ def _handle_error(error: Exception) -> None:
 
 
 @labels_router.post("", response_model=LabelRead, status_code=status.HTTP_201_CREATED)
-@router.post("/labels", response_model=LabelRead, status_code=status.HTTP_201_CREATED, deprecated=True)
 async def create_label_endpoint(
     payload: LabelCreate,
     user_id: int | None = Query(default=None, ge=1),
@@ -92,7 +91,6 @@ async def create_label_endpoint(
 
 
 @labels_router.get("", response_model=LabelListResponse)
-@router.get("/labels", response_model=LabelListResponse, deprecated=True)
 async def list_labels_endpoint(
     user_id: int | None = Query(default=None, ge=1),
     authenticated_user_id: int = Depends(get_authenticated_user_id),
@@ -118,7 +116,6 @@ async def list_labels_endpoint(
 
 
 @labels_router.get("/{label_id}", response_model=LabelRead)
-@router.get("/labels/{label_id}", response_model=LabelRead, deprecated=True)
 async def get_label_endpoint(
     label_id: str,
     user_id: int | None = Query(default=None, ge=1),
@@ -136,7 +133,6 @@ async def get_label_endpoint(
 
 
 @labels_router.patch("/{label_id}", response_model=LabelRead)
-@router.put("/labels/{label_id}", response_model=LabelRead, deprecated=True)
 async def update_label_endpoint(
     label_id: str,
     payload: LabelUpdate,
@@ -155,7 +151,6 @@ async def update_label_endpoint(
 
 
 @labels_router.delete("/{label_id}", status_code=status.HTTP_204_NO_CONTENT)
-@router.delete("/labels/{label_id}", status_code=status.HTTP_204_NO_CONTENT, deprecated=True)
 async def delete_label_endpoint(
     label_id: str,
     user_id: int | None = Query(default=None, ge=1),
@@ -270,7 +265,6 @@ async def get_task_endpoint(
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskRead)
-@router.put("/tasks/{task_id}", response_model=TaskRead, deprecated=True)
 async def update_task_endpoint(
     task_id: str,
     payload: TaskUpdate,
@@ -365,7 +359,6 @@ async def get_template_endpoint(
 
 
 @router.patch("/templates/{template_id}", response_model=TemplateRead)
-@router.put("/templates/{template_id}", response_model=TemplateRead, deprecated=True)
 async def update_template_endpoint(
     template_id: str,
     payload: TemplateUpdate,

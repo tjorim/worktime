@@ -41,7 +41,7 @@ def test_rest_validation_create_and_partial_update(
     created = db_client.post(url, json=labeled_payload(db_client, headers, task()), headers=headers)
     assert created.status_code == 201
     task_id = created.json()["id"]
-    response = db_client.put(f"{url}/{task_id}", json=changes, headers=headers)
+    response = db_client.patch(f"{url}/{task_id}", json=changes, headers=headers)
     assert response.status_code == 400
     assert response.json()["code"] == code
     assert db_client.get(f"{url}/{task_id}", headers=headers).json()["text"] == "Work"
@@ -56,7 +56,7 @@ def test_overlap_is_scoped_half_open_and_excludes_self(db_client, auth_headers, 
     assert rejected.status_code == 409
     assert rejected.json()["code"] == "task_overlap"
     assert rejected.json()["detail"]["conflicting_task_id"] == first["id"]
-    assert db_client.put(f"{url}/{first['id']}", json={"text": "Edited"}, headers=headers).status_code == 200
+    assert db_client.patch(f"{url}/{first['id']}", json={"text": "Edited"}, headers=headers).status_code == 200
     adjacent = db_client.post(
         url,
         json=labeled_payload(
@@ -65,7 +65,7 @@ def test_overlap_is_scoped_half_open_and_excludes_self(db_client, auth_headers, 
         headers=headers,
     )
     assert adjacent.status_code == 201
-    moved = db_client.put(
+    moved = db_client.patch(
         f"{url}/{adjacent.json()['id']}", json={"start_time": "2026-01-05T09:30:00Z"}, headers=headers
     )
     assert moved.status_code == 409
@@ -212,7 +212,7 @@ def test_rest_reopening_prioritizes_running_task_conflict(db_client, auth_header
         ).status_code
         == 201
     )
-    response = db_client.put(f"{url}/{completed['id']}", json={"stop_time": None}, headers=headers)
+    response = db_client.patch(f"{url}/{completed['id']}", json={"stop_time": None}, headers=headers)
     assert response.status_code == 409
     assert response.json()["code"] == "conflict"
     assert response.json()["detail"] == "only one running task is allowed per user"

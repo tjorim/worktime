@@ -4,21 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-import pytest
 from fastapi.testclient import TestClient
 
 
-@pytest.mark.parametrize("method, collection_path", [("PATCH", "/api/users"), ("PUT", "/api/users/")])
 def test_user_crud(
-    method: str,
-    collection_path: str,
     db_client: TestClient,
     auth_headers: Callable[..., dict[str, str]],
 ) -> None:
     admin_headers = auth_headers(1, is_admin=True)
 
     create_response = db_client.post(
-        collection_path,
+        "/api/users",
         follow_redirects=False,
         json={"username": "api-user", "display_name": "API User"},
         headers=admin_headers,
@@ -40,15 +36,14 @@ def test_user_crud(
     assert by_username_response.json()["id"] == user_id
 
     list_response = db_client.get(
-        f"{collection_path}?offset=0&limit=10",
+        "/api/users?offset=0&limit=10",
         follow_redirects=False,
         headers=admin_headers,
     )
     assert list_response.status_code == 200
     assert list_response.json()["total"] == 1
 
-    update_response = db_client.request(
-        method,
+    update_response = db_client.patch(
         f"/api/users/{user_id}",
         json={"display_name": "Updated"},
         headers=auth_headers(user_id),
@@ -71,14 +66,14 @@ def test_user_duplicate_and_not_found(
     admin_headers = auth_headers(1, is_admin=True)
 
     first_create = db_client.post(
-        "/api/users/",
+        "/api/users",
         json={"username": "duplicate", "display_name": "First"},
         headers=admin_headers,
     )
     assert first_create.status_code == 201
 
     duplicate_create = db_client.post(
-        "/api/users/",
+        "/api/users",
         json={"username": "duplicate", "display_name": "Second"},
         headers=admin_headers,
     )
@@ -89,7 +84,7 @@ def test_user_duplicate_and_not_found(
     assert missing_user_get.status_code == 404
     assert missing_user_get.json()["code"] == "user_not_found"
 
-    missing_user_update = db_client.put(
+    missing_user_update = db_client.patch(
         "/api/users/99999",
         json={"display_name": "Missing"},
         headers=admin_headers,
@@ -115,16 +110,16 @@ def test_admin_cannot_delete_own_account(
 def test_username_validation(db_client, auth_headers):
     admin = auth_headers(1, is_admin=True)
     for name in ["", "   ", "a b/../c", "<script>x</script>", "a" * 65, "é"]:
-        response = db_client.post("/api/users/", json={"username": name, "display_name": "Name"}, headers=admin)
+        response = db_client.post("/api/users", json={"username": name, "display_name": "Name"}, headers=admin)
         assert response.status_code == 400
         assert response.json()["code"] == "username_invalid"
-    response = db_client.post("/api/users/", json={"username": "x" * 64, "display_name": "x" * 151}, headers=admin)
+    response = db_client.post("/api/users", json={"username": "x" * 64, "display_name": "x" * 151}, headers=admin)
     assert response.status_code == 400
     assert response.json()["code"] == "display_name_invalid"
-    response = db_client.post("/api/users/", json={"username": "x" * 64, "display_name": "x" * 150}, headers=admin)
+    response = db_client.post("/api/users", json={"username": "x" * 64, "display_name": "x" * 150}, headers=admin)
     assert response.status_code == 201
     response = db_client.post(
-        "/api/users/", json={"username": "  valid.name_-9  ", "display_name": "Name"}, headers=admin
+        "/api/users", json={"username": "  valid.name_-9  ", "display_name": "Name"}, headers=admin
     )
     assert response.status_code == 201
     user = response.json()
@@ -135,17 +130,17 @@ def test_username_validation(db_client, auth_headers):
         ("a b", "username_invalid"),
         ("a" * 65, "username_invalid"),
     ]:
-        response = db_client.put(f"/api/users/{user['id']}", json={"username": name}, headers=admin)
+        response = db_client.patch(f"/api/users/{user['id']}", json={"username": name}, headers=admin)
         assert response.status_code == 400
         assert response.json()["code"] == code
-    response = db_client.put(f"/api/users/{user['id']}", json={"username": "admin"}, headers=admin)
+    response = db_client.patch(f"/api/users/{user['id']}", json={"username": "admin"}, headers=admin)
     assert response.status_code == 200
-    response = db_client.put(
+    response = db_client.patch(
         f"/api/users/{user['id']}", json={"display_name": "x" * 151}, headers=auth_headers(user["id"])
     )
     assert response.json()["code"] == "display_name_invalid"
     assert (
-        db_client.put(
+        db_client.patch(
             f"/api/users/{user['id']}",
             json={"username": "admin", "display_name": "x" * 150},
             headers=auth_headers(user["id"]),
@@ -154,8 +149,7 @@ def test_username_validation(db_client, auth_headers):
     )
 
 
-@pytest.mark.parametrize("method", ["PATCH", "PUT"])
-async def test_legacy_username_and_rename_audit(method, db_client, auth_headers, db_session):
+async def test_legacy_username_and_rename_audit(db_client, auth_headers, db_session):
     from sqlalchemy import select
 
     from app.models import AuditEntry, User
@@ -167,19 +161,18 @@ async def test_legacy_username_and_rename_audit(method, db_client, auth_headers,
     headers = auth_headers(user.id)
     assert db_client.get(f"/api/users/{user.id}", headers=headers).status_code == 200
     assert (
-        db_client.request(
-            method,
+        db_client.patch(
             f"/api/users/{user.id}",
             json={"username": user.username, "display_name": user.display_name},
             headers=headers,
         ).status_code
         == 200
     )
-    denied = db_client.request(method, f"/api/users/{user.id}", json={"username": "repaired"}, headers=headers)
+    denied = db_client.patch(f"/api/users/{user.id}", json={"username": "repaired"}, headers=headers)
     assert denied.status_code == 403
     assert denied.json()["code"] == "username_change_forbidden"
-    response = db_client.request(
-        method, f"/api/users/{user.id}", json={"username": " repaired "}, headers=auth_headers(user.id, is_admin=True)
+    response = db_client.patch(
+        f"/api/users/{user.id}", json={"username": " repaired "}, headers=auth_headers(user.id, is_admin=True)
     )
     assert response.status_code == 200
     entry = (await db_session.execute(select(AuditEntry).where(AuditEntry.action == "rename_user"))).scalar_one()

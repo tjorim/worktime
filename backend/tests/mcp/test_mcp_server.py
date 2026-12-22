@@ -622,7 +622,7 @@ async def test_start_and_stop_time_entry(
     )
     assert start_payload["text"] == "Working on feature"
     assert start_payload["stop_time"] is None
-    assert start_payload["user_id"] == user.id
+    assert "user_id" not in start_payload
 
     with pytest.raises(ToolError, match="label_id"):
         await backend.update_time_tracking_task(task_id=start_payload["id"], clear_label_id=True)
@@ -725,7 +725,7 @@ async def test_create_time_tracking_task(
     assert payload["text"] == "Completed task"
     assert payload["includes_break"] is True
     assert payload["stop_time"] is not None
-    assert payload["user_id"] == user.id
+    assert "user_id" not in payload
 
 
 async def test_update_time_tracking_task(
@@ -913,7 +913,7 @@ async def test_set_work_location(
     assert payload["label"] == "HQ"
     assert payload["date"] == "2026-05-01"
     assert "id" not in payload
-    assert payload["user_id"] == user.id
+    assert "user_id" not in payload
 
     # Idempotent: calling again overwrites
     payload2 = await backend.set_work_location(
@@ -1012,7 +1012,7 @@ async def test_create_update_delete_time_off_event(
         note="Summer holiday",
     )
     assert created["entry_type"] == "vacation"
-    assert created["user_id"] == user.id
+    assert "user_id" not in created
     entry_id = created["entry_id"]
 
     updated = await backend.update_time_off_event(
@@ -1118,7 +1118,7 @@ async def test_create_update_delete_gantt_task(
         progress=0,
     )
     assert created["name"] == "Sprint 1"
-    assert created["user_id"] == user.id
+    assert "user_id" not in created
     task_id = created["id"]
 
     updated = await backend.update_gantt_task(

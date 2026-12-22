@@ -18,8 +18,6 @@ import type { TimeOffEntryReadEntryType } from './timeOffEntryReadEntryType';
  */
 export type TimeOffEntryRead = {
   entry_id: string;
-  /** @deprecated */
-  user_id: number;
   entry_kind: TimeOffEntryReadEntryKind;
   date: string | null;
   start_date: string | null;

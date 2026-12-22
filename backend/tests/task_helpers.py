@@ -17,11 +17,11 @@ async def template_payload(session, user_id, **kwargs):
 
 
 def labeled_payload(client, headers, payload):
-    labels = client.get("/api/time-tracking/labels", headers=headers).json()["items"]
+    labels = client.get("/api/labels", headers=headers).json()["items"]
     label = (
         labels[0]
         if labels
-        else client.post("/api/time-tracking/labels", headers=headers, json={"name": "Work", "color": "#112233"}).json()
+        else client.post("/api/labels", headers=headers, json={"name": "Work", "color": "#112233"}).json()
     )
     return {"label_id": label["id"], **payload}
 

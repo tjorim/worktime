@@ -55,7 +55,6 @@ export async function mockAccount(context: BrowserContext) {
       const now = new Date().toISOString();
       await route.fulfill(
         routeJson<PreferencesResponse>({
-          user_id: 1,
           data: body.data ?? {},
           client_updated_at: body.client_updated_at ?? now,
           created_at: now,

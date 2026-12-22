@@ -37,16 +37,6 @@ from app.services.db_service import (
 router = APIRouter(prefix="/work-locations", tags=["Work Locations"])
 
 
-@router.post("", response_model=WorkLocationRead, status_code=status.HTTP_201_CREATED, deprecated=True)
-async def create_or_update_work_location_endpoint(
-    payload: WorkLocationCreate,
-    user_id: int | None = Query(default=None, ge=1),
-    principal: AuthenticatedPrincipal = Depends(get_authenticated_principal),
-    session: AsyncSession = Depends(get_session),
-) -> WorkLocationRead:
-    return await _write_work_location(payload, user_id, principal, session)
-
-
 @router.put("/{value_date}", response_model=WorkLocationRead)
 async def put_work_location_endpoint(
     value_date: date,
@@ -55,24 +45,13 @@ async def put_work_location_endpoint(
     principal: AuthenticatedPrincipal = Depends(get_authenticated_principal),
     session: AsyncSession = Depends(get_session),
 ) -> WorkLocationRead:
-    return await _write_work_location(
-        WorkLocationCreate(date=value_date, country_code=payload.country_code, label=payload.label),
-        user_id,
-        principal,
-        session,
-    )
-
-
-async def _write_work_location(
-    payload: WorkLocationCreate,
-    user_id: int | None,
-    principal: AuthenticatedPrincipal,
-    session: AsyncSession,
-) -> WorkLocationRead:
+    location_data = WorkLocationCreate(date=value_date, country_code=payload.country_code, label=payload.label)
     user_id = resolve_scoped_user_id(user_id, principal.user_id)
 
     try:
-        location = await create_or_update_work_location(session, user_id, payload, actor=audit_actor_for(principal))
+        location = await create_or_update_work_location(
+            session, user_id, location_data, actor=audit_actor_for(principal)
+        )
     except NotFoundError as error:
         raise api_error(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, str(error)) from error
     except ValidationError as error:
