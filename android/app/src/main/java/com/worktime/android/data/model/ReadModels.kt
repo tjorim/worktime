@@ -129,7 +129,6 @@ data class WorkLocationMutationRequest(@SerialName("country_code") val countryCo
 
 @Serializable
 data class WorkLocationRecord(
-    val id: Int,
     val date: String,
     @SerialName("country_code") val countryCode: String,
     val label: String? = null,
