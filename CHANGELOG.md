@@ -54,6 +54,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - Tighten account-owned database records and time-tracking labels, remove retired fields, and store Gantt dependencies as structured IDs. Sync responses use the date or entry ID for work locations and time off. Work-location REST and MCP responses now omit the deprecated record ID. Older Android builds that require it can no longer read work locations.
 - Cap the browser test job at 30 minutes and stop a pull request run after three failures, so an app that fails to load no longer occupies a runner for hours.
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
+- CI runs the backend tests with one worker per CPU (`pytest -n auto`), each worker on its own test database.
 - Write Paraglide messages as real files in both the dev server and the build, so a Vite build running beside the dev server no longer breaks it and the browser tests pass again.
 - Behind the proxy configured in `RATE_LIMIT_TRUSTED_PROXY_IP`, the backend takes the request scheme from `X-Forwarded-Proto`, so trailing-slash redirects use `https` instead of `http`.
 - The API rate limiter trusts `X-Real-IP` only from the proxy address in the new `RATE_LIMIT_TRUSTED_PROXY_IP` setting, and the backend image runs Uvicorn with `--no-proxy-headers`. A deployment behind a proxy must set it, or all visitors share one limit.

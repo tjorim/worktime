@@ -122,6 +122,7 @@ uv run uvicorn app.main:app --reload
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check .
+uv run pytest -n auto                 # one worker per CPU, each with its own test database (what CI does)
 uv run pytest --cov                   # the coverage floor (`fail_under` in pyproject.toml) is what CI enforces
 uv run alembic upgrade head
 uv run python -m app.openapi_export   # what `pnpm api:generate` runs: rewrite ../frontend/openapi.json
@@ -379,8 +380,8 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
 `CI gate` job that fails when any needed job failed or was cancelled; a job skipped because its paths did not
 change is fine. The component workflows are reusable (`workflow_call`) and can also be run by hand:
 
-- `backend-ci.yml` (shown as `Backend / Checks`): `uv sync --locked`, `ruff check`, `ruff format --check`, `ty check`, `pytest --cov`
-  against PostgreSQL (with the coverage floor) and `pytest` against SQLite, then `alembic upgrade head` and `alembic check`.
+- `backend-ci.yml` (shown as `Backend / Checks`): `uv sync --locked`, `ruff check`, `ruff format --check`, `ty check`, `pytest -n auto --cov`
+  against PostgreSQL (with the coverage floor) and `pytest -n auto` against SQLite, one worker per CPU with its own database each, then `alembic upgrade head` and `alembic check`.
 - `frontend-ci.yml` (shown as `Frontend / Checks`): `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `format:check`,
   `test --coverage`, `build`, `bundle:test` + `bundle:check`, `locale:audit`, `check-message-parity`, `ui:test` + `ui:check`;
   a separate `Frontend / E2E Tests (Chromium)` job runs Playwright. `ci.yml` also runs `format:repo:check`
