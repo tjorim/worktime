@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "./axe";
+import { reviewScreenshot } from "./review";
 
 async function expectUnclippedMenu(list: Locator) {
   await expect
@@ -33,7 +34,7 @@ for (const theme of ["light", "dark"]) {
         await expect(list).toBeVisible();
         await expectUnclippedMenu(list);
         await expectNoAccessibilityViolations(page, `${mode} open picker (${theme}, ${width})`);
-        await page.screenshot({ path: testInfo.outputPath("picker-open.png") });
+        await reviewScreenshot(page, { path: testInfo.outputPath("picker-open.png") });
         // A visible DOM node can still be clipped. Hit-test the lower option after scrolling.
         const last = page.getByRole("option", { name: "Label 20", exact: true });
         await last.scrollIntoViewIfNeeded();
@@ -76,7 +77,7 @@ for (const theme of ["light", "dark"]) {
       await country.fill("Belg");
       await expect(page.getByRole("option", { name: "Belgium", exact: true })).toBeVisible();
       await expectNoAccessibilityViolations(page, `welcome country (${theme}, ${width})`);
-      await page.screenshot({ path: testInfo.outputPath("country-open.png") });
+      await reviewScreenshot(page, { path: testInfo.outputPath("country-open.png") });
       await country.press("ArrowDown");
       await country.press("Enter");
       await expect(country).toHaveValue("Belgium");
@@ -102,7 +103,7 @@ for (const theme of ["light", "dark"]) {
       await expect(
         page.getByRole("button", { name: "Remove Label 19", exact: true }),
       ).toBeVisible();
-      await page.screenshot({ path: testInfo.outputPath("dependencies-selected.png") });
+      await reviewScreenshot(page, { path: testInfo.outputPath("dependencies-selected.png") });
       await page.getByRole("button", { name: "Remove Label 20", exact: true }).click();
       await expect(page.getByRole("button", { name: "Remove Label 20", exact: true })).toHaveCount(
         0,

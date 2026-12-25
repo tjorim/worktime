@@ -168,44 +168,4 @@ describe("App", () => {
       expect(layout).toContainElement(screen.getByRole("main"));
     });
   });
-
-  describe("Toast Provider Integration", () => {
-    it("provides toast context to child components without errors", () => {
-      // Test that the app renders without errors - indicates toast context is working
-      const { container } = render(<App />);
-      expect(container).toBeInTheDocument();
-
-      // Verify all major components receive toast context successfully
-      expect(screen.getByTestId("header")).toBeInTheDocument();
-      expect(screen.getByTestId("current-status")).toBeInTheDocument();
-      expect(screen.getByTestId("main-tabs")).toBeInTheDocument();
-    });
-
-    it("renders toast container in DOM structure", () => {
-      render(<App />);
-
-      // The ToastProvider should create the necessary DOM structure
-      // Even though we can't directly test toast context value without accessing internals,
-      // successful rendering indicates the provider is working correctly
-      expect(screen.getByTestId("current-status")).toBeInTheDocument();
-    });
-  });
-
-  describe("App Architecture", () => {
-    it("separates AppContent from App wrapper", () => {
-      render(<App />);
-
-      // Both App and AppContent should render successfully
-      expect(screen.getByTestId("current-status")).toBeInTheDocument();
-    });
-
-    it("integrates with realistic shift calculation data", () => {
-      render(<App />);
-
-      // Test that app handles realistic shift data without errors
-      // Mock data includes proper ShiftResult structure with dates, codes, and shift details
-      expect(screen.getByTestId("current-status")).toBeInTheDocument();
-      expect(screen.getByTestId("main-tabs")).toBeInTheDocument();
-    });
-  });
 });

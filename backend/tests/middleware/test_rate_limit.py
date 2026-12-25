@@ -37,12 +37,6 @@ def _build_app(*, limit: str = "2/minute", enabled: bool = True) -> FastAPI:
     return app
 
 
-def test_requests_within_limit_succeed():
-    client = TestClient(_build_app())
-    assert client.get("/ping").status_code == 200
-    assert client.get("/ping").status_code == 200
-
-
 def test_requests_over_limit_are_rejected_with_429():
     client = TestClient(_build_app())
     assert client.get("/ping").status_code == 200

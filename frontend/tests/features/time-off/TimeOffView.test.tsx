@@ -69,6 +69,16 @@ function findHdayChangedBanner() {
   return screen.findByText(m.timeoff_hday_changed_remotely(), {}, { timeout: 5000 });
 }
 
+/** Fakes only the timeouts, so a test can skip the 3 s auto-push debounce. */
+function setupWithAutoPushClock() {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+}
+
+async function passAutoPushDebounce() {
+  await act(() => vi.advanceTimersByTimeAsync(3500));
+}
+
 // Wrapper with all necessary providers
 const AllProviders = ({ children }: { children: React.ReactNode }) => (
   <ToastProvider>
@@ -108,7 +118,10 @@ describe("TimeOffView", () => {
   beforeEach(() => {
     localStorage.clear();
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   describe("Empty State", () => {
     it("hides the Team view until an .hday helper is configured", () => {
@@ -243,17 +256,6 @@ describe("TimeOffView", () => {
 
       expect(screen.getByText(/No time-off entries yet/i)).toBeInTheDocument();
       expect(screen.getByText(/Click "Add entry"/i)).toBeInTheDocument();
-    });
-
-    it("should show Add entry button in header", () => {
-      render(
-        <AllProviders>
-          <TimeOffView />
-        </AllProviders>,
-      );
-
-      const addButton = screen.getByRole("button", { name: /Add entry/i });
-      expect(addButton).toBeInTheDocument();
     });
 
     it("should show the Import button but not Export until an event exists", async () => {
@@ -727,16 +729,6 @@ describe("TimeOffView", () => {
   });
 
   describe("Export", () => {
-    it("hides the Export button when there are no events", () => {
-      render(
-        <AllProviders>
-          <TimeOffView />
-        </AllProviders>,
-      );
-
-      expect(screen.queryByRole("button", { name: /Export events/i })).not.toBeInTheDocument();
-    });
-
     it("should show error when exporting with no events via keyboard shortcut", () => {
       render(
         <AllProviders>
@@ -1045,6 +1037,7 @@ describe("TimeOffView", () => {
     });
 
     it("queues an edit that arrives mid-push instead of racing, and sends it with the latest etag once free", async () => {
+      const user = setupWithAutoPushClock();
       seedConnectedHelperWithUsername("jsmith");
       let resolveFirstPut!: (response: Response) => void;
       const firstPutResponse = new Promise<Response>((resolve) => {
@@ -1062,7 +1055,6 @@ describe("TimeOffView", () => {
         }),
       );
 
-      const user = userEvent.setup();
       render(
         <AllProviders>
           <TimeOffView />
@@ -1087,21 +1079,22 @@ describe("TimeOffView", () => {
       // Wait past the debounce while the first push is still deliberately
       // unresolved: the queued push must not fire as a second concurrent
       // request.
-      await new Promise((resolve) => setTimeout(resolve, 3500));
+      await passAutoPushDebounce();
       expect(callCount).toBe(1);
 
       await act(async () => {
         resolveFirstPut(uncheckedJson("hday-helper", { etag: "sha256:first" }));
       });
 
-      await waitFor(() => expect(callCount).toBe(2), { timeout: 5000 });
+      await waitFor(() => expect(callCount).toBe(2));
       expect(receivedBodies[1]).toMatchObject({
         etag: "sha256:first",
         raw: expect.stringContaining("2025/12/01"),
       });
-    }, 15000);
+    });
 
     it("does not race a push against an in-flight pull, and runs the queued push once the pull completes", async () => {
+      const user = setupWithAutoPushClock();
       seedConnectedHelperWithUsername("jsmith");
       let resolveGet!: (response: Response) => void;
       const pullResponse = new Promise<Response>((resolve) => {
@@ -1116,7 +1109,6 @@ describe("TimeOffView", () => {
         }),
       );
 
-      const user = userEvent.setup();
       render(
         <AllProviders>
           <TimeOffView />
@@ -1142,7 +1134,7 @@ describe("TimeOffView", () => {
       await user.type(startInput, "2025-10-15");
       await user.click(screen.getByRole("button", { name: /^Add$/i }));
 
-      await new Promise((resolve) => setTimeout(resolve, 3500)); // past the debounce
+      await passAutoPushDebounce();
       expect(putCallCount).toBe(0); // still queued behind the in-flight pull
 
       await act(async () => {
@@ -1159,12 +1151,13 @@ describe("TimeOffView", () => {
 
       // The queued push isn't stuck forever — it runs once the pull's lock
       // is released.
-      await waitFor(() => expect(putCallCount).toBe(1), { timeout: 5000 });
-    }, 15000);
+      await waitFor(() => expect(putCallCount).toBe(1));
+    });
   });
 
   describe("Auto-push on edit", () => {
     it("silently pushes after a debounced pause following a local edit", async () => {
+      const user = setupWithAutoPushClock();
       seedConnectedHelperWithUsername("jsmith");
       const receivedBodies: unknown[] = [];
       server.use(
@@ -1174,7 +1167,6 @@ describe("TimeOffView", () => {
         }),
       );
 
-      const user = userEvent.setup();
       render(
         <AllProviders>
           <TimeOffView />
@@ -1190,12 +1182,13 @@ describe("TimeOffView", () => {
 
       // Still debouncing immediately after the edit.
       expect(receivedBodies).toHaveLength(0);
+      await passAutoPushDebounce();
 
-      await waitFor(() => expect(receivedBodies).toHaveLength(1), { timeout: 5000 });
+      await waitFor(() => expect(receivedBodies).toHaveLength(1));
       expect(receivedBodies[0]).toMatchObject({ raw: expect.stringContaining("2025/08/01") });
       // Auto-push is silent on success — no toast, unlike a manual push.
       expect(screen.queryByText(m.timeoff_pushed({ username: "jsmith" }))).not.toBeInTheDocument();
-    }, 10000);
+    });
 
     it("the auto-push that follows a pull is an idempotent no-op, not a conflict", async () => {
       // The auto-push effect fires after any entries change, pulls included —
@@ -1204,6 +1197,7 @@ describe("TimeOffView", () => {
       // that flag went unconsumed. Sending the just-pulled content back with
       // the just-pulled etag is safe: the helper sees matching content and
       // etag, so it succeeds rather than conflicting.
+      const user = setupWithAutoPushClock();
       seedConnectedHelperWithUsername("jsmith");
       server.use(
         http.get("http://localhost:8080/hday/jsmith", () =>
@@ -1223,7 +1217,6 @@ describe("TimeOffView", () => {
         }),
       );
 
-      const user = userEvent.setup();
       render(
         <AllProviders>
           <TimeOffView />
@@ -1233,14 +1226,16 @@ describe("TimeOffView", () => {
       await user.click(await screen.findByRole("button", { name: m.timeoff_pull_events_aria() }));
       await screen.findByText(m.timeoff_pulled({ username: "jsmith" }));
 
-      await waitFor(() => expect(receivedBodies).toHaveLength(1), { timeout: 5000 });
+      await passAutoPushDebounce();
+      await waitFor(() => expect(receivedBodies).toHaveLength(1));
       expect(receivedBodies[0]).toMatchObject({ etag: "sha256:from-share" });
       // Silent: no push-success toast, and no conflict warning either.
       expect(screen.queryByText(m.timeoff_pushed({ username: "jsmith" }))).not.toBeInTheDocument();
       expect(screen.queryByText(m.timeoff_push_conflict())).not.toBeInTheDocument();
-    }, 10000);
+    });
 
     it("pushes a genuine edit that follows a pull, not just the pulled content", async () => {
+      const user = setupWithAutoPushClock();
       seedConnectedHelperWithUsername("jsmith");
       server.use(
         http.get("http://localhost:8080/hday/jsmith", () =>
@@ -1260,7 +1255,6 @@ describe("TimeOffView", () => {
         }),
       );
 
-      const user = userEvent.setup();
       render(
         <AllProviders>
           <TimeOffView />
@@ -1276,25 +1270,25 @@ describe("TimeOffView", () => {
       await user.type(startInput, "2025-10-10");
       await user.click(screen.getByRole("button", { name: /^Add$/i }));
 
+      await passAutoPushDebounce();
       // Both the post-pull no-op push and the push for the new edit land —
       // the important thing is the edit is never stranded.
-      await waitFor(
-        () =>
-          expect(
-            receivedBodies.some(
-              (body) =>
-                typeof body === "object" &&
-                body !== null &&
-                "raw" in body &&
-                typeof body.raw === "string" &&
-                body.raw.includes("2025/10/10"),
-            ),
-          ).toBe(true),
-        { timeout: 5000 },
+      await waitFor(() =>
+        expect(
+          receivedBodies.some(
+            (body) =>
+              typeof body === "object" &&
+              body !== null &&
+              "raw" in body &&
+              typeof body.raw === "string" &&
+              body.raw.includes("2025/10/10"),
+          ),
+        ).toBe(true),
       );
-    }, 10000);
+    });
 
     it("auto-pushes an edit made before the helper was connected, once it connects", async () => {
+      const user = setupWithAutoPushClock();
       // No helper URL configured yet — canUseHdayHelperSync starts false, so
       // the edit below must not be silently stranded once it does connect.
       localStorage.setItem(
@@ -1315,7 +1309,6 @@ describe("TimeOffView", () => {
         }),
       );
 
-      const user = userEvent.setup();
       render(
         <AllProviders>
           <HelperUrlSwitcher url="http://localhost:8080" />
@@ -1333,9 +1326,10 @@ describe("TimeOffView", () => {
 
       await user.click(screen.getByRole("button", { name: "switch helper" }));
 
-      await waitFor(() => expect(receivedBodies.length).toBeGreaterThan(0), { timeout: 5000 });
+      await passAutoPushDebounce();
+      await waitFor(() => expect(receivedBodies.length).toBeGreaterThan(0));
       expect(receivedBodies[0]).toMatchObject({ raw: expect.stringContaining("2025/11/01") });
-    }, 10000);
+    });
   });
 
   describe("Stale target guard", () => {

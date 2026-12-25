@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mockHolidays } from "./mockHolidays";
+import { behaviourThemes } from "./review";
 
 test.use({ serviceWorkers: "block" });
 
@@ -8,7 +9,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 // The Team view's feedback states, driven by a stubbed .hday helper.
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     test(`Team feedback states (${theme}, ${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

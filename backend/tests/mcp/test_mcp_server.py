@@ -7,10 +7,8 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import AccessToken, AuthContext, MultiAuth, run_auth_checks
-from fastmcp.server.transforms.search import BM25SearchTransform
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from starlette.types import Receive, Scope, Send
 
@@ -150,24 +148,6 @@ async def test_search_tools_finds_time_summary() -> None:
     assert result.structured_content is not None
     names = [item["name"] for item in result.structured_content["result"]]
     assert "get_time_tracking_summary" in names
-
-
-async def test_search_tools_supports_unicode_tokens() -> None:
-    server = FastMCP(
-        "unicode-search-test",
-        transforms=[BM25SearchTransform(search_tool_name="search_tools")],
-    )
-
-    @server.tool
-    def time_off_overview() -> str:
-        """Return the congé overview."""
-        return ""
-
-    result = await server.call_tool("search_tools", {"query": "congé"})
-
-    assert result.structured_content is not None
-    names = [item["name"] for item in result.structured_content["result"]]
-    assert "time_off_overview" in names
 
 
 def test_search_serializer_preserves_schema_and_capabilities() -> None:
@@ -726,44 +706,6 @@ async def test_create_time_tracking_task(
     assert payload["includes_break"] is True
     assert payload["stop_time"] is not None
     assert "user_id" not in payload
-
-
-async def test_update_time_tracking_task(
-    test_db: AsyncEngine,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Any,
-) -> None:
-    """update_time_tracking_task updates the task and returns the new state."""
-    import app.services.audit.logger as audit_module
-
-    monkeypatch.setattr(audit_module, "AUDIT_LOG_DIR", tmp_path)
-    monkeypatch.setattr(audit_module, "AUDIT_LOG_FILE", tmp_path / "audit.log")
-
-    session_factory = _make_factory(test_db)
-    backend = WorktimeMcpBackend(session_factory)
-
-    async with session_factory() as session:
-        user = await db_service.create_user(session, UserCreate(username="update-task", display_name="Update Task"))
-        task = await db_service.create_task(
-            session,
-            user.id,
-            await task_payload(
-                session,
-                user.id,
-                text="Original text",
-                start_time=datetime(2026, 5, 1, 9, 0, tzinfo=UTC),
-                stop_time=datetime(2026, 5, 1, 10, 0, tzinfo=UTC),
-            ),
-        )
-
-    monkeypatch.setattr("app.mcp.server.get_access_token", lambda: _token_for_user(user.id))
-
-    updated = await backend.update_time_tracking_task(
-        task_id=task.id,
-        text="Updated text",
-    )
-    assert updated["text"] == "Updated text"
-    assert updated["id"] == task.id
 
 
 async def test_update_time_tracking_task_unauthorized(

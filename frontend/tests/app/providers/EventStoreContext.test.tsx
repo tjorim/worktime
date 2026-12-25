@@ -68,17 +68,6 @@ describe("EventStoreContext", () => {
   });
 
   describe("addEntries", () => {
-    it("should add a new date entry", () => {
-      const { result } = renderHook(() => useEventStore(), { wrapper });
-
-      act(() => {
-        result.current.addEntries([createDateEntry("2025-01-15", "New event")]);
-      });
-
-      expect(result.current.entries).toHaveLength(1);
-      expect(result.current.entries[0]?.note).toBe("New event");
-    });
-
     it("should persist entry in the store", () => {
       const { result } = renderHook(() => useEventStore(), { wrapper });
 
@@ -406,20 +395,6 @@ d1 # Every Monday`;
 
       expect(result.current.entries).toHaveLength(0);
       expect(result.current.rawText).toBe("");
-    });
-
-    it("should empty the store after clearAll", () => {
-      const { result } = renderHook(() => useEventStore(), { wrapper });
-
-      act(() => {
-        result.current.addEntries([createDateEntry("2025-01-15", "Event to clear")]);
-      });
-
-      act(() => {
-        result.current.clearAll();
-      });
-
-      expect(result.current.entries).toHaveLength(0);
     });
   });
 

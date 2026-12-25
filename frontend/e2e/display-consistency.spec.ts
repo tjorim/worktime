@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { behaviourThemes, reviewing, reviewScreenshot } from "./review";
 
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     for (const lang of ["en", "nl"]) {
       test(`display consistency (${theme}, ${width}, ${lang})`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1000 });
         const capture = async (state: string) =>
-          page.screenshot({
+          reviewScreenshot(page, {
             path: `test-results/review-screenshots/1683/${lang}-${theme}-${width}-${state}.png`,
           });
 
@@ -45,7 +46,7 @@ for (const theme of ["light", "dark"]) {
   }
 }
 
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1366, 390]) {
     test(`time-off vocabulary (${theme}, ${width})`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: width === 1366 ? 768 : 844 });
@@ -74,10 +75,12 @@ for (const theme of ["light", "dark"]) {
           await expect(note).toHaveValue(mode === "add" ? "" : "Sick leave");
           await expect(dialog.getByRole("radio", { name: "Vacation" })).toBeVisible();
         }
-        const screenshotName = `${theme}-${width}-${mode}`;
-        const path = testInfo.outputPath(`${screenshotName}.png`);
-        await page.screenshot({ path });
-        await testInfo.attach(screenshotName, { path, contentType: "image/png" });
+        if (reviewing) {
+          const screenshotName = `${theme}-${width}-${mode}`;
+          const path = testInfo.outputPath(`${screenshotName}.png`);
+          await page.screenshot({ path });
+          await testInfo.attach(screenshotName, { path, contentType: "image/png" });
+        }
       }
     });
   }

@@ -1,7 +1,7 @@
 import { USER_STATE_STORAGE_KEY } from "@/config/storageKeys";
 import { expect, test } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "./axe";
-import { mkdirSync } from "node:fs";
+import { reviewScreenshot } from "./review";
 
 for (const theme of ["light", "dark"] as const) {
   test(`high contrast persists and fits without overflow (${theme})`, async ({ page }) => {
@@ -25,19 +25,18 @@ for (const theme of ["light", "dark"] as const) {
     await expectNoAccessibilityViolations(page, `high contrast ${theme}`);
     await page.reload();
     await expect(toggle).toBeChecked();
-    mkdirSync("test-results/review-screenshots/270", { recursive: true });
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
         .toBe(true);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/270/${theme}-contrast-${width}.png`,
         fullPage: true,
       });
       await toggle.click();
       await expect(page.locator("html")).toHaveAttribute("data-high-contrast", "false");
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/270/${theme}-normal-${width}.png`,
         fullPage: true,
       });

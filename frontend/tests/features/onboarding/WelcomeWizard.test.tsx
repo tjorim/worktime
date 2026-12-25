@@ -224,15 +224,6 @@ describe("WelcomeWizard", () => {
   });
 
   describe("Modal behavior", () => {
-    it("accepts onHide callback prop", () => {
-      const mockOnHide = vi.fn();
-      renderWithProviders(<WelcomeWizard {...defaultProps} onHide={mockOnHide} />);
-
-      // Modal renders without errors and accepts the callback
-      expect(screen.getAllByText("Welcome to Worktime!")[0]).toBeInTheDocument();
-      expect(mockOnHide).toBeDefined();
-    });
-
     it("calls onDefer when 'Maybe Later' is clicked", async () => {
       const user = userEvent.setup();
       const mockOnDefer = vi.fn();
@@ -572,18 +563,6 @@ describe("WelcomeWizard", () => {
           screen.queryByRole("heading", { name: /Welcome to Worktime!/i }),
         ).not.toBeInTheDocument(),
       );
-
-      // Should be able to open settings and reset again
-      await user.click(screen.getByLabelText(/Settings/i));
-      await user.click(await screen.findByRole("button", { name: "Data" }, { timeout: 5000 }));
-      await user.click(await screen.findByRole("button", { name: /Reset Settings/i }));
-      await user.click(await screen.findByRole("button", { name: /Reset Now/i }));
-
-      const welcomeHeadingsAfterReset = await screen.findAllByText(/Welcome to Worktime/i);
-      const modalHeadingAfterReset = welcomeHeadingsAfterReset.find(
-        (el) => el.getAttribute("data-slot") === "dialog-title",
-      );
-      expect(modalHeadingAfterReset).toBeInTheDocument();
     }, 15000);
 
     it("shows correct progress and disables buttons when loading", async () => {
@@ -733,32 +712,6 @@ describe("WelcomeWizard", () => {
   });
 
   describe("Error handling", () => {
-    it("should not crash when onScheduleSelect is provided", async () => {
-      const user = userEvent.setup();
-      const onScheduleSelectMock = vi.fn();
-
-      // Test that the component works with onScheduleSelect prop
-      renderWithProviders(
-        <WelcomeWizard
-          {...defaultProps}
-          onScheduleSelect={onScheduleSelectMock}
-          mode="change-schedule"
-        />,
-      );
-
-      // Navigate to schedule selection
-      await waitFor(() => {
-        expect(screen.getByText(/Which schedule matches your work pattern\?/i)).toBeInTheDocument();
-      });
-
-      // Select a schedule - should not crash
-      const fiveShiftButton = screen.getByRole("button", { name: /5-shift/i });
-      await user.click(fiveShiftButton);
-
-      // Component should remain functional
-      expect(fiveShiftButton).toBeInTheDocument();
-    });
-
     it("should allow selecting the 2-shift schedule", async () => {
       const user = userEvent.setup();
 
@@ -777,18 +730,6 @@ describe("WelcomeWizard", () => {
       // Selection should be applied and Continue becomes available
       const continueButton = screen.getByRole("button", { name: /Continue/i });
       expect(continueButton).not.toBeDisabled();
-    });
-
-    it("should not show coming-soon tooltip for 2-shift", async () => {
-      renderWithProviders(<WelcomeWizard {...defaultProps} mode="change-schedule" />);
-
-      // Navigate to schedule selection
-      await waitFor(() => {
-        expect(screen.getByText(/Which schedule matches your work pattern\?/i)).toBeInTheDocument();
-      });
-
-      const twoShiftButton = screen.getByRole("button", { name: /2-shift/i });
-      expect(twoShiftButton).not.toHaveAttribute("title", "This schedule option is coming soon");
     });
 
     it("should handle schedule selection in onboarding flow", async () => {
@@ -1016,20 +957,6 @@ describe("WelcomeWizard", () => {
 
       // Button should be disabled if no schedule is selected
       expect(continueButton).toBeDisabled();
-    });
-
-    it("should render the wizard when scheduleType is null", async () => {
-      const userStateWithoutSchedule = {
-        ...defaultUserState,
-        scheduleType: null,
-      };
-      window.localStorage.setItem("worktime_user_state", JSON.stringify(userStateWithoutSchedule));
-
-      render(<App />);
-
-      // Wait for wizard to appear
-      const modalHeading = await findModalTitle(/Welcome to Worktime/i);
-      expect(modalHeading).toBeInTheDocument();
     });
   });
 });

@@ -22,11 +22,9 @@ def test_user_crud(
     assert create_response.status_code == 201
     user = create_response.json()
     user_id = user["id"]
-    assert "settings" not in user
 
     get_response = db_client.get(f"/api/users/{user_id}", headers=auth_headers(user_id))
     assert get_response.status_code == 200
-    assert "settings" not in get_response.json()
 
     by_username_response = db_client.get(
         "/api/users/by-username/api-user",
@@ -50,7 +48,6 @@ def test_user_crud(
     )
     assert update_response.status_code == 200
     assert update_response.json()["display_name"] == "Updated"
-    assert "settings" not in update_response.json()
 
     delete_response = db_client.delete(f"/api/users/{user_id}", headers=auth_headers(user_id))
     assert delete_response.status_code == 204

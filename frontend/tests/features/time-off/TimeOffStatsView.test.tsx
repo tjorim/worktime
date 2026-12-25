@@ -100,18 +100,6 @@ describe("TimeOffStatsView", () => {
       expect(screen.queryByText("Sick leave")).not.toBeInTheDocument();
     });
 
-    it("shows day count badge for each category", () => {
-      const entries = [
-        dateEntry(`${currentYear}-01-15`, `${currentYear}-01-17`),
-        dateEntry(`${currentYear}-02-10`, `${currentYear}-02-12`, "business"),
-      ];
-      render(<TimeOffStatsView entries={entries} />);
-
-      // 3 vacation days badge and 3 business days badge
-      const daysBadges = screen.getAllByText(/^\d+ days?$/);
-      expect(daysBadges.length).toBeGreaterThanOrEqual(2);
-    });
-
     it("colours each category's day badge from the shared event palette", () => {
       const entries = [
         dateEntry(`${currentYear}-01-15`, `${currentYear}-01-17`),

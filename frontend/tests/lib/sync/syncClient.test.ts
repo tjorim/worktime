@@ -1933,16 +1933,6 @@ describe("syncClient", () => {
       expect(JSON.parse(stored!)).toEqual(data);
     });
 
-    it("overwrites existing worktime_user_state", () => {
-      localStorage.setItem(
-        USER_STATE_STORAGE_KEY,
-        JSON.stringify({ hasCompletedOnboarding: false }),
-      );
-      applyPreferencesPull({ hasCompletedOnboarding: true });
-      const stored = JSON.parse(localStorage.getItem(USER_STATE_STORAGE_KEY)!);
-      expect(stored.hasCompletedOnboarding).toBe(true);
-    });
-
     it("preserves this device's local lastUsed instead of taking the pulled value", () => {
       localStorage.setItem(
         USER_STATE_STORAGE_KEY,

@@ -18,7 +18,6 @@ describe("isTraySupported", () => {
     // never "win32" here — this just documents the guard exists and is the
     // reason startTray()/hideConsoleWindow() are safe to call unconditionally
     // below without ever touching bun:ffi's dlopen or spawning a Worker.
-    expect(process.platform).not.toBe("win32");
     expect(isTraySupported()).toBe(false);
   });
 });

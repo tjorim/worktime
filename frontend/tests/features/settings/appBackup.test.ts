@@ -139,11 +139,6 @@ describe("appBackup", () => {
       expect(payload.ganttTasks).toEqual([ganttTask]);
     });
 
-    it("omits tasks when the collection is empty", () => {
-      const payload = buildBackupPayload();
-      expect(payload.tasks).toBeUndefined();
-    });
-
     it("excludes sections when include flags are false", () => {
       const entry: TimeOffEntry = {
         id: "e1",

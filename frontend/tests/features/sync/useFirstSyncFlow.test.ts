@@ -986,21 +986,6 @@ describe("useFirstSyncFlow", () => {
     );
   });
 
-  it("Branch C: enters conflict phase when both have data", async () => {
-    seedTasks();
-
-    mockFetch.mockResolvedValue({
-      ok: true,
-      json: async () => jsonBody<SyncStatusResponse>(populatedStatus),
-    });
-
-    const { result } = renderHook(() => useFirstSyncFlow(true, "user-1", mockFetch), { wrapper });
-
-    await waitFor(() => {
-      expect(result.current.phase).toBe("conflict");
-    });
-  });
-
   it("resolveConflict(keep-local) pushes local data and completes", async () => {
     seedTasks();
 

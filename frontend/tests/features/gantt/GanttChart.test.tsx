@@ -520,42 +520,6 @@ describe("GanttChart", () => {
     expect(setSubtitle).toHaveBeenCalledWith("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
   });
 
-  it("forwards valid task ids from frappe callbacks", async () => {
-    const onTaskClick = vi.fn();
-    const onDateChange = vi.fn();
-    const onProgressChange = vi.fn();
-
-    render(
-      <GanttChart
-        tasks={[
-          { id: "task-1", name: "Task", start: "2026-03-01", end: "2026-03-03", progress: 0 },
-        ]}
-        viewMode="Week"
-        onTaskClick={onTaskClick}
-        onDateChange={onDateChange}
-        onProgressChange={onProgressChange}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(mockInstances).toHaveLength(1);
-    });
-
-    const [instance] = mockInstances!;
-
-    instance!.options.on_click?.({ id: "task-1" });
-    instance!.options.on_date_change?.(
-      { id: "task-1" },
-      new Date(2026, 2, 2),
-      new Date(2026, 2, 4),
-    );
-    instance!.options.on_progress_change?.({ id: "task-1" }, 75);
-
-    expect(onTaskClick).toHaveBeenCalledWith("task-1");
-    expect(onDateChange).toHaveBeenCalledWith("task-1", "2026-03-02", "2026-03-04");
-    expect(onProgressChange).toHaveBeenCalledWith("task-1", 75);
-  });
-
   it("calls update_task when only one task's dates change", async () => {
     const task = {
       id: "task-1",

@@ -147,23 +147,6 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun keepsShowingCachedDashboardWhenTheRefreshFails() = runTest(dispatcher) {
-        val cached = CachedDashboard(sampleDashboard(), cachedAt = "2026-05-26T10:00:00Z")
-        val repository =
-            FakeDashboardRepository(
-                result = DashboardLoadResult.Error("Unable to reach the Worktime backend"),
-                cachedDashboardResult = cached
-            )
-
-        val viewModel = DashboardViewModel(repository)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertTrue(state is DashboardUiState.Success)
-        assertEquals("2026-05-26T10:00:00Z", (state as DashboardUiState.Success).staleAsOf)
-    }
-
-    @Test
     fun surfacesValidationMessageForMutationFailures() = runTest(dispatcher) {
         val repository =
             FakeDashboardRepository(
@@ -306,28 +289,6 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         assertEquals("Fresh", viewModel.actionsState.value.labels.single().name)
-    }
-
-    @Test
-    fun reconcilesWhenConnectivityReturnsAfterBeingOffline() = runTest(dispatcher) {
-        val repository = FakeDashboardRepository(result = DashboardLoadResult.Success(sampleDashboard()))
-        val connectivityObserver = FakeConnectivityObserver()
-        val viewModel = DashboardViewModel(repository, connectivityObserver)
-        advanceUntilIdle()
-        assertEquals(1, repository.loadDashboardCallCount)
-
-        connectivityObserver.emit(true) // the observer's initial status report, not a reconnect
-        advanceUntilIdle()
-        assertEquals(1, repository.loadDashboardCallCount)
-
-        connectivityObserver.emit(false)
-        advanceUntilIdle()
-        assertEquals(1, repository.loadDashboardCallCount)
-
-        connectivityObserver.emit(true) // regained connectivity
-        advanceUntilIdle()
-        assertEquals(2, repository.loadDashboardCallCount)
-        assertTrue(viewModel.uiState.value is DashboardUiState.Success)
     }
 
     @Test

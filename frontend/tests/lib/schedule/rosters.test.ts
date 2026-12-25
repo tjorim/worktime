@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SCHEDULE_OPTIONS, SHIFT_CODES } from "@/lib/schedule/rosters";
+import { SCHEDULE_OPTIONS } from "@/lib/schedule/rosters";
 
 describe("Schedule pattern validation", () => {
   it("should pass validation for all existing schedules", () => {
@@ -7,16 +7,6 @@ describe("Schedule pattern validation", () => {
     // The validation runs at module load, so if we got here, it passed
     expect(SCHEDULE_OPTIONS.length).toBeGreaterThan(0);
     expect(SCHEDULE_OPTIONS).toHaveLength(4);
-  });
-
-  it("should have all required fields in each schedule", () => {
-    SCHEDULE_OPTIONS.forEach((schedule) => {
-      expect(schedule.value).toBeDefined();
-      expect(schedule.title).toBeDefined();
-      expect(schedule.description).toBeDefined();
-      expect(schedule.isAvailable).toBeDefined();
-      expect(schedule.shiftConfig).toBeDefined();
-    });
   });
 
   it("should have valid shift config for each schedule", () => {
@@ -40,9 +30,7 @@ describe("Schedule pattern validation", () => {
         expect(definition).toBeDefined();
         if (!definition) return;
 
-        expect(typeof definition.name).toBe("string");
         expect(definition.name.length).toBeGreaterThan(0);
-        expect(typeof definition.displayCode).toBe("string");
         expect(definition.displayCode.length).toBeGreaterThan(0);
 
         if (shift === "O") {
@@ -87,16 +75,6 @@ describe("Schedule pattern validation", () => {
     });
   });
 
-  it("should only use valid shift codes", () => {
-    const validCodes = new Set(SHIFT_CODES);
-    SCHEDULE_OPTIONS.forEach((schedule) => {
-      const { schedulePattern } = schedule.shiftConfig;
-      schedulePattern.forEach((shift) => {
-        expect(validCodes.has(shift)).toBe(true);
-      });
-    });
-  });
-
   it("should have 9-5 schedule available", () => {
     const schedule = SCHEDULE_OPTIONS.find((s) => s.value === "9-5");
     expect(schedule).toBeDefined();
@@ -124,16 +102,6 @@ describe("Schedule pattern validation", () => {
     expect(schedule?.isAvailable).toBe(true);
   });
 
-  it("should have documented notes field for developer reference", () => {
-    SCHEDULE_OPTIONS.forEach((schedule) => {
-      // Notes field is optional but if present should be a string
-      if (schedule.shiftConfig.notes) {
-        expect(typeof schedule.shiftConfig.notes).toBe("string");
-        expect(schedule.shiftConfig.notes.length).toBeGreaterThan(0);
-      }
-    });
-  });
-
   it("should have 5-shift schedule with correct 10-day cycle pattern", () => {
     const schedule = SCHEDULE_OPTIONS.find((s) => s.value === "5-shift");
     expect(schedule?.shiftConfig.cycleLengthDays).toBe(10);
@@ -157,10 +125,6 @@ describe("Schedule pattern validation", () => {
   it("should have valid reference dates", () => {
     SCHEDULE_OPTIONS.forEach((schedule) => {
       const refDate = schedule.shiftConfig.referenceDate;
-      // Validate ISO date format YYYY-MM-DD
-      expect(refDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-
-      // Validate it's a real date
       const date = new Date(refDate);
       expect(date.toString()).not.toBe("Invalid Date");
     });

@@ -29,22 +29,6 @@ describe("useTransferCalculations", () => {
       expect(result.current.availableOtherTeams).toEqual([1, 2, 3, 4, 5]);
       expect(result.current.transfers).toEqual([]);
     });
-
-    it("accepts initial custom date props and allows setting other team", () => {
-      const { result } = renderHook(
-        () =>
-          useTransferCalculations({
-            myTeam: 1,
-            customStartDate: "2025-01-01",
-            customEndDate: "2025-01-31",
-          }),
-        { wrapper },
-      );
-      act(() => {
-        result.current.setOtherTeam(3);
-      });
-      expect(result.current.otherTeam).toBe(3);
-    });
   });
 
   describe("State management", () => {
@@ -58,11 +42,6 @@ describe("useTransferCalculations", () => {
   });
 
   describe("Transfer calculations", () => {
-    it("returns empty transfers when no my team", () => {
-      const { result } = renderHook(() => useTransferCalculations({ myTeam: null }), { wrapper });
-      expect(result.current.transfers).toEqual([]);
-    });
-
     it("calculates transfers for valid teams and custom date range", () => {
       const { result } = renderHook(
         () =>
@@ -76,8 +55,19 @@ describe("useTransferCalculations", () => {
       act(() => {
         result.current.setOtherTeam(2);
       });
-      expect(result.current.transfers).toBeDefined();
-      expect(Array.isArray(result.current.transfers)).toBe(true);
+      expect(
+        result.current.transfers.map((t) => ({ ...t, date: t.date.format("YYYY-MM-DD") })),
+      ).toEqual(
+        // Team 2 runs two days behind team 1, so its late shift hands over to team 1's nights.
+        ["2025-01-01", "2025-01-02"].map((date) => ({
+          date,
+          fromTeam: 2,
+          toTeam: 1,
+          fromShiftType: "L",
+          toShiftType: "N",
+          type: "takeover",
+        })),
+      );
     });
 
     it("limits transfers to 20 maximum", () => {

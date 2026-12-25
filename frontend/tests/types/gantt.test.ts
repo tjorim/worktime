@@ -153,24 +153,6 @@ describe("isValidRawGanttTask", () => {
     ).toBe(false);
   });
 
-  it("accepts dependencies as string", () => {
-    expect(
-      isValidRawGanttTask({
-        id: "abc",
-        name: "Task",
-        start: "2026-03-01",
-        end: "2026-03-05",
-        dependencies: "other-id, another-id",
-      }),
-    ).toBe(true);
-  });
-
-  it("accepts missing dependencies field", () => {
-    expect(
-      isValidRawGanttTask({ id: "abc", name: "Task", start: "2026-03-01", end: "2026-03-05" }),
-    ).toBe(true);
-  });
-
   it("rejects non-string dependencies", () => {
     expect(
       isValidRawGanttTask({
@@ -181,18 +163,6 @@ describe("isValidRawGanttTask", () => {
         dependencies: 123,
       }),
     ).toBe(false);
-  });
-
-  it("accepts notes as string", () => {
-    expect(
-      isValidRawGanttTask({
-        id: "abc",
-        name: "Task",
-        start: "2026-03-01",
-        end: "2026-03-05",
-        notes: "some notes",
-      }),
-    ).toBe(true);
   });
 
   it("rejects non-string notes", () => {

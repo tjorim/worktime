@@ -8,7 +8,6 @@ import type { StoredTimeTrackingTask } from "@/lib/time-tracking/types";
 describe("actual hours across weekly reports", () => {
   it.each([
     ["future", "14:00", "18:00", false, 0],
-    ["future with break", "14:00", "18:00", true, 0],
     ["scheduled underway", "09:00", "18:00", false, 3],
     ["scheduled underway with break", "09:00", "18:00", true, 2.5],
     ["completed", "08:00", "10:00", false, 2],

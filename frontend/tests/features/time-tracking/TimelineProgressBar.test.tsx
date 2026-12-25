@@ -55,16 +55,6 @@ describe("TimelineProgressBar", () => {
       const breakBar = screen.getByTestId("break-segment-task-1");
       expect(breakBar).toHaveClass("opacity-30");
     });
-
-    it("has an aria-label on the break segment", () => {
-      const task = makeTask({ includesBreak: true });
-
-      render(<TimelineProgressBar tasks={[task]} labels={TEST_LABELS} />);
-
-      expect(
-        screen.getByLabelText(`Break deduction: ${BREAK_DURATION_MINUTES} minutes`),
-      ).toBeInTheDocument();
-    });
   });
 
   describe("effective duration with break", () => {

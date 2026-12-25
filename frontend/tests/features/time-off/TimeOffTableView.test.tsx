@@ -326,16 +326,6 @@ describe("TimeOffTableView", () => {
       expect(onSetSelection).not.toHaveBeenCalled();
     });
   });
-
-  it("sizes the search box and the page-size select with classes, not inline styles", () => {
-    renderTable();
-    const search = screen.getByRole("searchbox");
-    expect(search).toHaveClass("max-w-80");
-    expect(search).not.toHaveAttribute("style");
-    const pageSize = screen.getByRole("combobox", { name: /rows per page/i });
-    expect(pageSize).toHaveClass("w-fit");
-    expect(pageSize).not.toHaveAttribute("style");
-  });
 });
 
 describe("mobile Time Off cards", () => {

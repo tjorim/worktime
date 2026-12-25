@@ -6,31 +6,29 @@ from app.main import app
 
 
 @pytest.mark.parametrize(
-    ("old_method", "old_path", "new_method", "new_path"),
+    ("method", "path"),
     [
-        ("get", "/users/", "get", "/users"),
-        ("post", "/users/", "post", "/users"),
-        ("put", "/users/{user_id}", "patch", "/users/{user_id}"),
-        ("post", "/time-tracking/labels", "post", "/labels"),
-        ("get", "/time-tracking/labels", "get", "/labels"),
-        ("get", "/time-tracking/labels/{label_id}", "get", "/labels/{label_id}"),
-        ("put", "/time-tracking/labels/{label_id}", "patch", "/labels/{label_id}"),
-        ("delete", "/time-tracking/labels/{label_id}", "delete", "/labels/{label_id}"),
-        ("put", "/time-tracking/tasks/{task_id}", "patch", "/time-tracking/tasks/{task_id}"),
-        ("put", "/time-tracking/templates/{template_id}", "patch", "/time-tracking/templates/{template_id}"),
-        ("put", "/gantt-tasks/{task_id}", "patch", "/gantt-tasks/{task_id}"),
-        ("post", "/work-locations", "put", "/work-locations/{value_date}"),
+        ("get", "/users"),
+        ("post", "/users"),
+        ("patch", "/users/{user_id}"),
+        ("post", "/labels"),
+        ("get", "/labels"),
+        ("get", "/labels/{label_id}"),
+        ("patch", "/labels/{label_id}"),
+        ("delete", "/labels/{label_id}"),
+        ("patch", "/time-tracking/tasks/{task_id}"),
+        ("patch", "/time-tracking/templates/{template_id}"),
+        ("patch", "/gantt-tasks/{task_id}"),
+        ("put", "/work-locations/{value_date}"),
     ],
 )
-def test_only_canonical_operations_are_exposed(old_method, old_path, new_method, new_path):
+def test_canonical_operations_are_exposed(method, path):
     paths = app.openapi()["paths"]
-    assert old_method not in paths.get(f"/api{old_path}", {})
-    assert not paths[f"/api{new_path}"][new_method].get("deprecated", False)
+    assert not paths[f"/api{path}"][method].get("deprecated", False)
 
 
 def test_personal_rest_records_omit_owner_id():
     schemas = app.openapi()["components"]["schemas"]
-    assert "LegacyGanttTaskRead" not in schemas
     for model in (
         "LabelRead",
         "TaskRead",

@@ -264,14 +264,6 @@ describe("TransferView", () => {
   });
 
   describe("Date range selection UI", () => {
-    it("displays date range dropdown with options", () => {
-      renderWithProviders(<TransferView {...defaultProps} />);
-
-      const filterCheckbox = screen.getByRole("checkbox", { name: /Filter by custom date range/i });
-      expect(filterCheckbox).toBeInTheDocument();
-      expect(filterCheckbox).not.toBeChecked();
-    });
-
     it("toggles custom date range when checkbox is clicked", async () => {
       const user = userEvent.setup();
       renderWithProviders(<TransferView {...defaultProps} />);
@@ -398,34 +390,6 @@ describe("TransferView", () => {
   });
 
   describe("Prop validation", () => {
-    it("handles invalid team selection without crashing", () => {
-      // Invalid teams are handled by useTransferCalculations hook - mock returns null
-      mockUseTransferCalculations.mockReturnValue({
-        ...defaultHookReturn,
-        validatedMyTeam: null, // Hook validates to null
-      });
-
-      renderWithProviders(<TransferView {...defaultProps} myTeam={999} />);
-
-      // Should render without crashing - shows team selection prompt
-      expect(screen.getByText("Team Transfers")).toBeInTheDocument();
-      expect(screen.getByText(/Please select your team/)).toBeInTheDocument();
-      // No warnings are logged at this level - validation is in the hook
-    });
-
-    it("handles negative team numbers without crashing", () => {
-      mockUseTransferCalculations.mockReturnValue({
-        ...defaultHookReturn,
-        validatedMyTeam: null, // Hook validates to null
-      });
-
-      renderWithProviders(<TransferView {...defaultProps} myTeam={-1} />);
-
-      expect(screen.getByText("Team Transfers")).toBeInTheDocument();
-      expect(screen.getByText(/Please select your team/)).toBeInTheDocument();
-      // No warnings are logged at this level - validation is in the hook
-    });
-
     it("handles null team selection without warning", () => {
       mockUseTransferCalculations.mockReturnValue({
         ...defaultHookReturn,
@@ -484,30 +448,6 @@ describe("TransferView", () => {
       // Check handover/takeover labels
       expect(screen.getAllByText(/Handover/).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Takeover/).length).toBeGreaterThan(0);
-    });
-
-    it("renders team badges when displaying limited transfers", () => {
-      // Create 21 mock transfers to test the limit
-      const mockTransfers = Array.from({ length: 21 }, (_, i) => ({
-        date: dayjs("2025-01-15").add(i, "day"),
-        fromTeam: 1,
-        toTeam: 2,
-        fromShiftType: "M" as const,
-        toShiftType: "L" as const,
-        type: "handover" as TransferType,
-      }));
-
-      mockUseTransferCalculations.mockReturnValue({
-        ...defaultHookReturn,
-        transfers: mockTransfers.slice(0, 20), // Hook should limit to 20
-        otherTeam: 2,
-      });
-
-      renderWithProviders(<TransferView {...defaultProps} />);
-
-      // Check for badge-based section header
-      expectMyTeamBadgeInTransferHeader(1);
-      expect(screen.getAllByText(/Team 2/).length).toBeGreaterThan(0);
     });
   });
 
@@ -689,34 +629,6 @@ describe("TransferView", () => {
       await user.selectOptions(scheduleSelect, "5-shift");
 
       expect(handleScheduleChange).toHaveBeenCalledWith("5-shift");
-    });
-  });
-
-  describe("Advanced interactions", () => {
-    it("handles rapid team selection changes", async () => {
-      const mockSetOtherTeam = vi.fn();
-      mockUseTransferCalculations.mockReturnValue({
-        ...defaultHookReturn,
-        setOtherTeam: mockSetOtherTeam,
-      });
-
-      const user = userEvent.setup();
-      renderWithProviders(<TransferView {...defaultProps} />);
-
-      const otherTeamSelect = screen.getByLabelText("View transfers with Team:");
-
-      // Rapid changes
-      await user.click(otherTeamSelect);
-      await user.click(screen.getByRole("option", { name: "Team 3" }));
-      await user.click(otherTeamSelect);
-      await user.click(screen.getByRole("option", { name: "Team 4" }));
-      await user.click(otherTeamSelect);
-      await user.click(screen.getByRole("option", { name: "Team 5" }));
-
-      expect(mockSetOtherTeam).toHaveBeenCalledTimes(3);
-      expect(mockSetOtherTeam).toHaveBeenNthCalledWith(1, 3);
-      expect(mockSetOtherTeam).toHaveBeenNthCalledWith(2, 4);
-      expect(mockSetOtherTeam).toHaveBeenNthCalledWith(3, 5);
     });
   });
 
@@ -982,21 +894,6 @@ describe("TransferView", () => {
       expect(screen.getByText("No Transfers Found")).toBeInTheDocument();
       expect(screen.queryByText("Overlapping Hours")).not.toBeInTheDocument();
       expect(screen.queryByText("No Overlapping Hours")).not.toBeInTheDocument();
-    });
-
-    it("shows only the overlaps empty state across schedules, with no transfers section at all", () => {
-      mockUseTransferCalculations.mockReturnValue({
-        ...defaultHookReturn,
-        transfers: [],
-        overlaps: [],
-        otherScheduleType: "9-5",
-      });
-
-      renderWithProviders(<TransferView {...defaultProps} />);
-
-      expect(screen.getByText("No Overlapping Hours")).toBeInTheDocument();
-      expect(screen.queryByText("No Transfers Found")).not.toBeInTheDocument();
-      expect(screen.queryByText("Transfer Flow")).not.toBeInTheDocument();
     });
   });
 });

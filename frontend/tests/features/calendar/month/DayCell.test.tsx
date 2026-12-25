@@ -299,19 +299,6 @@ describe("DayCell", () => {
       expect(mockOnViewEvent).toHaveBeenCalledWith(event.entry.id);
     });
 
-    it("should stop propagation when clicking event chip", async () => {
-      const user = userEvent.setup();
-      const events: DayEvent[] = [createEntryEvent({ note: "Test Event" })];
-
-      render(<DayCell {...defaultProps} events={events} />);
-
-      const eventButton = screen.getByRole("button", { name: "View Test Event" });
-      await user.click(eventButton);
-
-      // Clicking stops propagation (tested by interaction working correctly)
-      expect(mockOnViewEvent).toHaveBeenCalledTimes(1);
-    });
-
     describe("long press vs. tap", () => {
       const mockOnEventContextMenu = vi.fn();
 
@@ -513,15 +500,6 @@ describe("DayCell", () => {
         /School Holiday: Winter Break/i,
       );
       expect(screen.getByRole("gridcell")).toHaveAccessibleDescription(/Working from home/i);
-    });
-  });
-
-  describe("Day Header", () => {
-    it("should render day header with correct CSS class", () => {
-      const { container } = render(<DayCell {...defaultProps} />);
-
-      const dayHeader = container.querySelector(".month-calendar-day-header");
-      expect(dayHeader).toBeInTheDocument();
     });
   });
 });

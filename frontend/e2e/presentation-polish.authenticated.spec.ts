@@ -1,15 +1,17 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { DEVICE_PREFERENCES_STORAGE_KEY, USER_STATE_STORAGE_KEY } from "@/config/storageKeys";
+import { behaviourThemes, reviewing } from "./review";
 
 test.use({ reducedMotion: "reduce" });
 
 async function capture(page: Page, info: TestInfo, state: string) {
+  if (!reviewing) return;
   const path = info.outputPath(`${state}.png`);
   await page.screenshot({ path });
   await info.attach(state, { path, contentType: "image/png" });
 }
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of behaviourThemes) {
   for (const width of [390, 1366]) {
     test(`presentation polish at ${width}px in ${theme} mode`, async ({ page }, info) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });

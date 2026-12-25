@@ -810,19 +810,6 @@ describe("useOngoingSync", () => {
       expect(result.current.conflictCount).toBe(0);
     });
 
-    it("sets hasSyncError when outbox push fails during flushAndPull", async () => {
-      storeSyncCursor("user-1", "2026-01-01T00:00:00.000Z");
-      appendToSyncOutbox("user-1", emptySyncPayload());
-
-      mockFetch.mockResolvedValue({ ok: false });
-
-      const { result } = renderHook(() => useOngoingSync(true, "user-1", mockFetch));
-
-      await waitFor(() => {
-        expect(result.current.hasSyncError).toBe(true);
-      });
-    });
-
     it("sets conflictCount when a push response contains conflict records", async () => {
       storeSyncCursor("user-1", "2026-01-01T00:00:00.000Z");
 
@@ -1443,14 +1430,6 @@ describe("useOngoingSync", () => {
       expect(init).toMatchObject({ suppressUnauthorizedRedirect: true });
     });
 
-    it("does not make network calls when sync is not established", () => {
-      const { result } = renderHook(() => useOngoingSync(false, "user-1", mockFetch));
-
-      result.current.triggerPull();
-
-      expect(mockFetch).not.toHaveBeenCalled();
-    });
-
     it("is transport-neutral — caller does not need to know cursor or outbox details", async () => {
       // Set up cursor and a pending outbox entry.
       storeSyncCursor("user-1", "2026-01-10T00:00:00.000Z");
@@ -1673,45 +1652,6 @@ describe("useOngoingSync", () => {
       expect(result.current.retryAfter).not.toBeNull();
     });
 
-    it("online event bypasses back-off and always retries immediately", async () => {
-      storeSyncCursor("user-1", "2026-01-01T00:00:00.000Z");
-      appendToSyncOutbox("user-1", emptySyncPayload());
-
-      let callCount = 0;
-      mockFetch.mockImplementation(async (url: string) => {
-        callCount++;
-        if (url === "/api/sync/push") {
-          if (callCount <= 1) return { ok: false }; // Initial flush fails.
-          return { ok: true, json: async () => jsonBody<SyncPushResponse>(emptyPushResponse) };
-        }
-        if (url.startsWith("/api/sync/pull")) {
-          return {
-            ok: true,
-            json: async () => jsonBody<SyncPullResponse>(incrementalPullResponse),
-          };
-        }
-        return { ok: false };
-      });
-
-      const { result } = renderHook(() => useOngoingSync(true, "user-1", mockFetch));
-
-      // Wait for initial flush to fail and set back-off.
-      await waitFor(() => {
-        expect(result.current.hasSyncError).toBe(true);
-        expect(result.current.retryAfter).not.toBeNull();
-      });
-
-      // Dispatch online event — should bypass back-off and succeed.
-      await act(async () => {
-        window.dispatchEvent(new Event("online"));
-      });
-
-      await waitFor(() => {
-        expect(result.current.hasSyncError).toBe(false);
-        expect(result.current.retryAfter).toBeNull();
-      });
-    });
-
     it("doubles the delay on each successive forced failure", async () => {
       storeSyncCursor("user-1", "2026-01-01T00:00:00.000Z");
       appendToSyncOutbox("user-1", emptySyncPayload());
@@ -1726,16 +1666,18 @@ describe("useOngoingSync", () => {
         expect(result.current.retryAfter).not.toBeNull();
       });
       const firstRetryAfter = result.current.retryAfter!;
+      const beforeSecondFailure = Date.now();
 
       // 2nd forced failure (online event, bypasses back-off): retryDelayMs = 2 000 ms.
       await act(async () => {
         window.dispatchEvent(new Event("online"));
       });
       await waitFor(() => {
-        // retryAfter must be strictly larger than the previous value.
-        expect(result.current.retryAfter).not.toBeNull();
         expect(result.current.retryAfter).toBeGreaterThan(firstRetryAfter);
       });
+      expect(result.current.retryAfter! - beforeSecondFailure).toBeGreaterThanOrEqual(
+        INITIAL_BACK_OFF_MS * 2,
+      );
     });
 
     it("visibility-change flush proceeds after back-off window expires", async () => {

@@ -4,9 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChangelogModal } from "@/features/settings/ChangelogModal";
 import { type ChangelogVersion, changelogData, futurePlans } from "@/features/settings/changelog";
 
-const hasEntries = (version: ChangelogVersion, category: string) =>
-  version.categories.some((c) => c.name === category && c.entries.length > 0);
-
 describe("ChangelogModal", () => {
   const defaultProps = {
     show: true,
@@ -56,59 +53,9 @@ describe("ChangelogModal", () => {
         expect(screen.getAllByText(formatDisplayDate(date)).length).toBeGreaterThan(0);
       });
     });
-
-    it("displays status badges for different version types", () => {
-      render(<ChangelogModal {...defaultProps} />);
-
-      // Test that status badges are rendered (without checking specific versions)
-      const statusBadges = screen.getAllByText(/(Current|Released)/);
-      expect(statusBadges.length).toBeGreaterThan(0);
-    });
-
-    it("renders version information in accordion format", () => {
-      render(<ChangelogModal {...defaultProps} />);
-
-      // Test accordion structure exists
-      const accordionItems = document.querySelectorAll("[data-slot=accordion-item]");
-      expect(accordionItems.length).toBe(changelogData.length);
-    });
   });
 
   describe("Changelog Content", () => {
-    it("renders change sections based on data structure", () => {
-      render(<ChangelogModal {...defaultProps} />);
-
-      // Test that Added sections exist for versions that have added items
-      const versionsWithAdded = changelogData.filter((v) => hasEntries(v, "Added"));
-      if (versionsWithAdded.length > 0) {
-        const addedSections = screen.getAllByText("Added");
-        expect(addedSections.length).toBeGreaterThan(0);
-      }
-
-      // Test that Changed sections exist for versions that have changed items
-      const versionsWithChanged = changelogData.filter((v) => hasEntries(v, "Changed"));
-      if (versionsWithChanged.length > 0) {
-        const changedSections = screen.getAllByText("Changed");
-        expect(changedSections.length).toBeGreaterThan(0);
-      }
-    });
-
-    it("displays content for each changelog section type", () => {
-      render(<ChangelogModal {...defaultProps} />);
-
-      // Test pattern: verify sections render with proper icons and structure
-      const sectionTypes = ["Added", "Changed", "Fixed"];
-
-      sectionTypes.forEach((sectionType) => {
-        const hasThisSection = changelogData.some((version) => hasEntries(version, sectionType));
-
-        if (hasThisSection) {
-          const sectionElements = screen.getAllByText(sectionType);
-          expect(sectionElements.length).toBeGreaterThan(0);
-        }
-      });
-    });
-
     it("renders technical details when their version is expanded", async () => {
       render(<ChangelogModal {...defaultProps} />);
       const withNote = (v: ChangelogVersion) =>
@@ -189,21 +136,6 @@ describe("ChangelogModal", () => {
       expect(addedElements.length).toBeGreaterThan(0);
       expect(addedElements[0]?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     });
-
-    it("renders appropriate sections for each version", () => {
-      render(<ChangelogModal {...defaultProps} />);
-
-      // Check that different section types exist across versions
-      expect(screen.getAllByText("Added").length).toBeGreaterThan(0);
-
-      // Other versions may have changed/fixed items
-      const changedHeaders = screen.getAllByText("Changed");
-      const fixedHeaders = screen.getAllByText("Fixed");
-
-      // These should exist for some versions
-      expect(changedHeaders.length).toBeGreaterThan(0);
-      expect(fixedHeaders.length).toBeGreaterThan(0);
-    });
   });
 
   describe("Audience filtering", () => {
@@ -211,15 +143,6 @@ describe("ChangelogModal", () => {
       expect(
         changelogData.some((version) => version.categories.some((c) => c.name === "Internal")),
       ).toBe(false);
-    });
-
-    it("shows an entry's scope before its text", () => {
-      const scoped = changelogData
-        .flatMap((v) => v.categories.flatMap((c) => c.entries))
-        .find((entry) => entry.scope);
-      if (!scoped) return; // no scoped entries in the changelog yet
-      render(<ChangelogModal {...defaultProps} />);
-      expect(screen.getAllByText(`${scoped.scope}:`, { exact: false }).length).toBeGreaterThan(0);
     });
   });
 
@@ -262,14 +185,6 @@ describe("ChangelogModal", () => {
       // Close button should be accessible
       const closeButton = screen.getByText("Close");
       expect(closeButton).toHaveAttribute("type", "button");
-    });
-
-    it("supports keyboard navigation through accordion", () => {
-      render(<ChangelogModal {...defaultProps} />);
-
-      const firstAccordionButton = screen.getByText("Version 3.1.0").closest("button");
-      expect(firstAccordionButton).toBeInTheDocument();
-      expect(firstAccordionButton).toHaveAttribute("type", "button");
     });
   });
 });

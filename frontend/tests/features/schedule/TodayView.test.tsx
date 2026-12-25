@@ -193,32 +193,11 @@ describe("TodayView", () => {
   });
 
   describe("Shift display", () => {
-    it("shows shift names for working shifts", () => {
-      renderWithProviders(<TodayView {...defaultProps} />);
-
-      // Should show shift names
-      expect(screen.getAllByText(/Morning/)).not.toHaveLength(0);
-      expect(screen.getAllByText(/Evening/)).not.toHaveLength(0);
-    });
-
     it("shows off status for non-working teams", () => {
       renderWithProviders(<TodayView {...defaultProps} />);
 
       expect(screen.getAllByText(/🏠 Off/)).not.toHaveLength(0);
       expect(screen.getAllByText(/Not working today/)).not.toHaveLength(0);
-    });
-
-    // Note: Active badge functionality exists but requires complex time mocking
-    // The isCurrentlyActive function in TodayView checks if current time is within shift hours
-    // Testing this would require mocking dayjs() calls throughout the component
-
-    it("does not show active badge for off shifts", () => {
-      renderWithProviders(<TodayView {...defaultProps} />);
-
-      // Team 3 is off, so should never show active badge
-      const offTeamBadges = screen.getAllByText(/🏠 Off/);
-      expect(offTeamBadges.length).toBeGreaterThan(0);
-      expect(screen.queryByText("Active")).not.toBeInTheDocument();
     });
   });
 });

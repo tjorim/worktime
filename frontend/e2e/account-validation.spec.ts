@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
-for (const theme of ["light", "dark"]) {
+import { behaviourThemes, reviewScreenshot } from "./review";
+
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     test(`display name validation (${theme}, ${width})`, async ({ page }) => {
       await page.addInitScript((theme) => {
@@ -40,9 +41,8 @@ for (const theme of ["light", "dark"]) {
       await expect(
         page.getByText("Use no more than 150 characters for the display name."),
       ).toBeVisible();
-      await mkdir("test-results/review-screenshots/1695", { recursive: true });
       await input.scrollIntoViewIfNeeded();
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1695/display-name-invalid-${theme}-${width}.png`,
       });
       await input.fill("Valid Name");

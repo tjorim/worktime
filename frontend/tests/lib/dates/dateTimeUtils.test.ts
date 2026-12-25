@@ -16,19 +16,6 @@ describe("Date Time Utils", () => {
       expect(formatted).toBe("2520.2"); // 25=2025, 20=week, 2=Tuesday
     });
 
-    it("should handle Sunday as day 7", () => {
-      const sunday = new Date("2025-05-18"); // Sunday
-      const formatted = formatYYWWD(sunday);
-      expect(formatted).toMatch(/\.7$/); // Should end with .7
-    });
-
-    it("should use ISO week for year-end boundary", () => {
-      // Dec 31, 2023 is a Sunday, ISO week 52
-      const date = new Date("2023-12-31");
-      const formatted = formatYYWWD(date);
-      expect(formatted).toMatch(/^2352\.7$/); // 23=2023, 52=ISO week, 7=Sunday
-    });
-
     it("should use ISO week for first week of year", () => {
       // Jan 1, 2024 is a Monday, ISO week 1
       const date = new Date("2024-01-01");

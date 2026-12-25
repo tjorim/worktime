@@ -7,10 +7,11 @@ import type {
 } from "@/api-types";
 import { routeJson, uncheckedBody } from "@/mocks/response";
 import { mockAccount } from "./mockAccount";
+import { behaviourThemes, reviewing } from "./review";
 
 test.use({ serviceWorkers: "block" });
 
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1366, 390]) {
     test(`username management (${theme}, ${width}px)`, async ({ page, context }, testInfo) => {
       const timestamp = "2026-11-23T09:00:00Z";
@@ -111,6 +112,7 @@ for (const theme of ["light", "dark"]) {
       }, theme);
 
       async function capture(state: string) {
+        if (!reviewing) return;
         const path = testInfo.outputPath(`${state}-${theme}-${width}.png`);
         await page.screenshot({ path, animations: "disabled" });
         await testInfo.attach(`${state}-${theme}-${width}`, { path, contentType: "image/png" });

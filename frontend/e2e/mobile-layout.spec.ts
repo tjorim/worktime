@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { USER_STATE_STORAGE_KEY } from "@/config/storageKeys";
 import { localStorageKey } from "@/paraglide/runtime.js";
 import { expectNoAccessibilityViolations } from "./axe";
+import { reviewScreenshot } from "./review";
 
 for (const lang of ["en", "nl"]) {
   for (const theme of ["light", "dark"] as const) {
@@ -9,7 +10,7 @@ for (const lang of ["en", "nl"]) {
       test(`mobile layout ${lang} ${theme} ${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1000 });
         const capture = (state: string) =>
-          page.screenshot({
+          reviewScreenshot(page, {
             path: `test-results/review-screenshots/1682/${lang}-${theme}-${width}-${state}.png`,
           });
         await page.addInitScript(
@@ -106,7 +107,7 @@ test.describe("touch button targets", () => {
       expect(box!.height).toBeGreaterThanOrEqual(44);
       expect(box!.width).toBeGreaterThanOrEqual(44);
     }
-    await page.screenshot({
+    await reviewScreenshot(page, {
       path: "test-results/review-screenshots/1682/en-light-390-touch.png",
       fullPage: true,
     });

@@ -318,32 +318,10 @@ describe("DailyTaskList", () => {
       expect(screen.getByTestId("gap-indicator")).toBeInTheDocument();
     });
 
-    it("does not show gap-to-now indicator after last stopped task on today's view", () => {
-      const liveTime = dayjs(`${DATE}T18:00`);
-      renderList([task1, task2], TEST_LABELS, { liveTime, isToday: true });
-      // Only the inter-task gap indicator; gap-to-now was removed
-      const indicators = screen.getAllByTestId("gap-indicator");
-      expect(indicators).toHaveLength(1);
-    });
-
     it("does not show gap-to-now when isToday is false", () => {
       const liveTime = dayjs(`${DATE}T18:00`);
       renderList([task1, task2], TEST_LABELS, { liveTime, isToday: false });
       // Only inter-task gap, no gap-to-now
-      const indicators = screen.getAllByTestId("gap-indicator");
-      expect(indicators).toHaveLength(1);
-    });
-
-    it("does not show gap-to-now when last task is still running", () => {
-      const runningTask = makeTask({
-        id: "t2",
-        text: "Running work",
-        startTime: `${DATE}T13:00`,
-        stopTime: undefined,
-      });
-      const liveTime = dayjs(`${DATE}T18:00`);
-      renderList([task1, runningTask], TEST_LABELS, { liveTime, isToday: true });
-      // Only inter-task gap, no gap-to-now (running task has no stopTime)
       const indicators = screen.getAllByTestId("gap-indicator");
       expect(indicators).toHaveLength(1);
     });

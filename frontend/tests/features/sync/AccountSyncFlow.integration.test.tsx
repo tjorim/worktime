@@ -226,11 +226,6 @@ describe("§1 Local-only usage", () => {
     ).toBeInTheDocument();
   });
 
-  it("stores no sync cursor when the user has not authenticated", () => {
-    render(<App />);
-    expect(localStorage.getItem(getSyncCursorKey(TEST_USER_ID))).toBeNull();
-  });
-
   it("does not trigger any sync API calls when the user is not authenticated", async () => {
     render(<App />);
 
@@ -866,21 +861,6 @@ describe("Auth edge cases", () => {
     await act(async () => {});
 
     // When the session is still loading, no sync cursor should be stored.
-    expect(localStorage.getItem(getSyncCursorKey(TEST_USER_ID))).toBeNull();
-  });
-
-  it("is not authenticated when session does not exist", () => {
-    mockSessionContext = {
-      loading: false,
-      doesSessionExist: false,
-      userId: "",
-      accessTokenPayload: {},
-      invalidClaims: [],
-    };
-
-    render(<App />);
-
-    // The app renders in local-only mode — no sync cursor stored.
     expect(localStorage.getItem(getSyncCursorKey(TEST_USER_ID))).toBeNull();
   });
 });

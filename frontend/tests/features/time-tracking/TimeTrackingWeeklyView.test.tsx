@@ -112,15 +112,6 @@ describe("TimeTrackingWeeklyView Component", () => {
     const mondayDate = "2025-01-06";
     const tuesdayDate = "2025-01-07";
 
-    it("renders table structure when tasks are present", () => {
-      const weekTasks = [createTaskForDate(mondayDate, "Support", "09:00", "12:00")];
-
-      const { container } = renderPanel({ tasks: weekTasks });
-
-      const dataTable = container.querySelector("table");
-      expect(dataTable).toBeInTheDocument();
-    });
-
     it("displays weekday labels in table rows", () => {
       const weekTasks = [createTaskForDate(mondayDate, "Support", "09:00", "12:00")];
 

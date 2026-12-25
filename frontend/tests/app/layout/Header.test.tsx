@@ -60,22 +60,6 @@ describe("Header", () => {
   });
 
   describe("About modal", () => {
-    it("opens About modal when accessed from Settings panel in full App", async () => {
-      const user = userEvent.setup();
-      render(<App />);
-
-      // Open Settings panel first
-      const settingsButton = await screen.findByLabelText("Settings");
-      await user.click(settingsButton);
-
-      await user.click(await screen.findByRole("button", { name: "About" }, { timeout: 5000 }));
-      const aboutHelpButton = await screen.findByText("About & Help");
-      await user.click(aboutHelpButton);
-
-      // Modal should be open
-      expect(screen.getByText("About Worktime")).toBeInTheDocument();
-    });
-
     it("closes About modal when Close button is clicked", async () => {
       const user = userEvent.setup();
       render(<App />);

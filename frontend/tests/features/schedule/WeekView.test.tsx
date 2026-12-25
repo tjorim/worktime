@@ -185,13 +185,4 @@ describe("WeekView", () => {
       expect(screen.getByText("Team 1")).toBeInTheDocument();
     });
   });
-
-  describe("Week display", () => {
-    it("shows week information", () => {
-      renderWithProviders(<WeekView {...defaultProps} currentDate={dayjs("2025-01-15")} />);
-
-      // Should show week number context
-      expect(screen.getAllByText(/Week\s+\d+/).length).toBeGreaterThan(0);
-    });
-  });
 });

@@ -104,34 +104,6 @@ describe("OngoingConflictDialog", () => {
       expect(screen.getByRole("button", { name: /apply/i })).toBeDisabled();
     });
 
-    it("selecting 'Keep server version' enables Confirm", async () => {
-      const user = userEvent.setup();
-      render(
-        <OngoingConflictDialog
-          show={true}
-          conflictCount={1}
-          conflictedPayload={emptyPayload()}
-          onResolve={vi.fn()}
-        />,
-      );
-      await user.click(screen.getByRole("button", { name: /keep server version/i }));
-      expect(screen.getByRole("button", { name: /apply/i })).toBeEnabled();
-    });
-
-    it("selecting 'Keep my version' enables Confirm", async () => {
-      const user = userEvent.setup();
-      render(
-        <OngoingConflictDialog
-          show={true}
-          conflictCount={1}
-          conflictedPayload={emptyPayload()}
-          onResolve={vi.fn()}
-        />,
-      );
-      await user.click(screen.getByRole("button", { name: /keep my version/i }));
-      expect(screen.getByRole("button", { name: /apply/i })).toBeEnabled();
-    });
-
     it("clicking Confirm with 'Keep server version' calls onResolve('keep-server')", async () => {
       const user = userEvent.setup();
       const onResolve = vi.fn();

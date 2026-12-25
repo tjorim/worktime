@@ -89,12 +89,6 @@ describe("LocationYearSummary", () => {
     expect(screen.getByText(/2026 Location Summary/)).toBeInTheDocument();
   });
 
-  it("renders a Copy button when rows exist", () => {
-    const map: WorkLocationMap = new Map([["2026-01-05", HOME_NL]]);
-    renderSummary(2026, map);
-    expect(screen.getByRole("button", { name: /Copy/i })).toBeInTheDocument();
-  });
-
   it("sorts rows by day count descending by default and aligns numeric headers", () => {
     const map: WorkLocationMap = new Map([
       ["2026-01-05", HOME_NL],

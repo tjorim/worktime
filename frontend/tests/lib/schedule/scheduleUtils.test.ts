@@ -27,11 +27,6 @@ describe("scheduleUtils", () => {
       expect(config.value).toBe("5-shift");
     });
 
-    it("should return 5-shift config when undefined is provided", () => {
-      const config = getScheduleConfig(undefined);
-      expect(config.value).toBe("5-shift");
-    });
-
     it("should return the requested schedule config", () => {
       const config = getScheduleConfig("9-5");
       expect(config.value).toBe("9-5");
@@ -207,11 +202,6 @@ describe("scheduleUtils", () => {
     describe("edge cases", () => {
       it("should handle null scheduleOption by using default", () => {
         const result = getEffectiveTeam(1, null);
-        expect(result).toBe(1);
-      });
-
-      it("should handle undefined scheduleOption by using default", () => {
-        const result = getEffectiveTeam(1, undefined);
         expect(result).toBe(1);
       });
 

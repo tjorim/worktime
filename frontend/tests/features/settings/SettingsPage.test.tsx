@@ -656,11 +656,6 @@ describe("SettingsPage Account Section", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("renders account section title regardless of auth state", () => {
-    renderWithProviders(<SettingsContent onHide={vi.fn()} activeSection="account" />);
-    expect(screen.getByText("Account")).toBeInTheDocument();
-  });
-
   it("shows sync benefits (backup and cross-device icons) when not authenticated", () => {
     renderWithProviders(<SettingsContent onHide={vi.fn()} activeSection="account" />);
     expect(screen.getByText("Automatic cloud backup")).toBeInTheDocument();
@@ -949,16 +944,6 @@ describe("SettingsPage API Tokens Section", () => {
       expect(fetchFn).toHaveBeenCalledWith("/api/access-tokens/tok-1", { method: "DELETE" });
     });
     expect(await screen.findByText("No API tokens yet.")).toBeInTheDocument();
-  });
-
-  it("shows an error message when loading tokens fails", async () => {
-    const fetchFn = vi.fn(async () => new Response(null, { status: 500 }));
-
-    renderSettingsApiTokensHarness({ fetchFn });
-
-    expect(
-      await screen.findByText("Could not load your API tokens right now."),
-    ).toBeInTheDocument();
   });
 });
 

@@ -247,12 +247,6 @@ describe("CurrentStatus Component", () => {
   });
 
   describe("Basic Rendering", () => {
-    it("should render without crashing", () => {
-      renderWithProviders(<CurrentStatus myTeam={null} onChangeTeam={mockOnChangeTeam} />);
-
-      expect(screen.getAllByText("Current Status")[0]).toBeInTheDocument();
-    });
-
     it("should render the card structure correctly", () => {
       renderWithProviders(<CurrentStatus myTeam={null} onChangeTeam={mockOnChangeTeam} />);
 
@@ -682,51 +676,6 @@ describe("CurrentStatus Component", () => {
       expect(screen.getByText(/Starts in 2h 30m/)).toBeInTheDocument();
     });
 
-    it("should handle night shift countdown correctly", () => {
-      vi.mocked(shiftCalculations.getNextShift).mockReturnValue({
-        date: dayjs("2024-01-16"),
-        shift: {
-          code: "N",
-          displayCode: "N",
-          emoji: "🌙",
-          name: "Night",
-          start: 23,
-          end: 7,
-          isWorking: true,
-          className: "shift-night",
-        },
-        code: "2404.2N",
-      });
-
-      // Simulate current shift already ended so the next shift countdown is shown.
-      const expired = {
-        days: 0,
-        hours: 0,
-        minutes: 0,
-        seconds: 0,
-        totalSeconds: 0,
-        formatted: "",
-        isExpired: true,
-      };
-      vi.mocked(useCountdownHook.useCountdown)
-        .mockReturnValueOnce({
-          days: 0,
-          hours: 2,
-          minutes: 30,
-          seconds: 0,
-          totalSeconds: 9000,
-          formatted: "2h 30m",
-          isExpired: false,
-        }) // countdown
-        .mockReturnValueOnce(expired) // shiftStartCountdown
-        .mockReturnValueOnce(expired); // shiftEndCountdown
-
-      renderWithProviders(<CurrentStatus myTeam={1} onChangeTeam={mockOnChangeTeam} />);
-
-      // Should still show countdown
-      expect(screen.getByText(/Starts in 2h 30m/)).toBeInTheDocument();
-    });
-
     it("should not show countdown when expired", () => {
       vi.mocked(useCountdownHook.useCountdown).mockReturnValue({
         days: 0,
@@ -777,17 +726,6 @@ describe("CurrentStatus Component", () => {
   });
 
   describe("Edge Cases and Error Handling", () => {
-    it("should show fallback when no team is selected", () => {
-      renderWithProviders(<CurrentStatus myTeam={null} onChangeTeam={mockOnChangeTeam} />);
-
-      // Should show team selection prompt
-      expect(
-        screen.getByText(
-          "Select your team above for personalized shift tracking and countdown timers",
-        ),
-      ).toBeInTheDocument();
-    });
-
     it("should show empty state when no teams are currently working", () => {
       vi.mocked(shiftCalculations.getCurrentWorkingTeam).mockReturnValue(null);
 

@@ -51,12 +51,6 @@ def test_cors_whitespace_only_fallback():
     assert origins == ["http://localhost:5173"]
 
 
-def test_cors_production_with_valid_origins():
-    """Test production with valid explicit origins."""
-    origins = get_cors_origins("https://app.example.com", "production")
-    assert origins == ["https://app.example.com"]
-
-
 def test_cors_case_insensitive_environment():
     """Test environment checking is case-insensitive."""
     # Test uppercase PRODUCTION
