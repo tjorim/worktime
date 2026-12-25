@@ -110,8 +110,16 @@ async def test_db(_schema_engine: AsyncEngine) -> AsyncGenerator[AsyncEngine]:
             for table in reversed(Base.metadata.sorted_tables):
                 await conn.execute(table.delete())
         else:
-            table_names = ", ".join(f'"{t.name}"' for t in reversed(Base.metadata.sorted_tables))
-            await conn.execute(sql_text(f"TRUNCATE {table_names} RESTART IDENTITY CASCADE"))
+            # TRUNCATE rewrites every table's files, even the empty ones; deleting a test's few rows is faster.
+            deletes = " ".join(f'DELETE FROM "{t.name}";' for t in reversed(Base.metadata.sorted_tables))
+            await conn.execute(
+                sql_text(f"""
+                    DO $$ DECLARE used regclass; BEGIN {deletes}
+                    FOR used IN SELECT format('%I.%I', schemaname, sequencename)::regclass
+                        FROM pg_sequences WHERE last_value IS NOT NULL
+                    LOOP PERFORM setval(used, 1, false); END LOOP; END $$
+                """)
+            )
 
 
 @pytest_asyncio.fixture()
