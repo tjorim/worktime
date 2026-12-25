@@ -3,9 +3,8 @@ import { mockAccount } from "./mockAccount";
 import { mockHolidays } from "./mockHolidays";
 
 /**
- * Settings is a code-split route (#1513). These run against the dev server, where
- * the route's module is served from /src/features/settings/SettingsPage.tsx; the production
- * chunk, service worker and offline behaviour are covered by pwa-offline.pwa.spec.ts.
+ * Settings is a code-split route (#1513). The service worker and offline behaviour are
+ * covered by pwa-offline.pwa.spec.ts.
  */
 // The header ("Back to app") and a `main` landmark also render around the route error page,
 // so only the section heading, which SettingsPage itself renders, proves Settings loaded.
@@ -44,7 +43,7 @@ test.describe("lazy settings route", () => {
   });
 
   test("a chunk that fails to load shows recovery and Reload Page loads it", async ({ page }) => {
-    const chunk = "**/src/features/settings/SettingsPage.tsx*";
+    const chunk = "**/assets/js/SettingsPage-*.js";
     await page.route(chunk, (route) => route.abort());
     await page.goto("/settings");
     await expect(

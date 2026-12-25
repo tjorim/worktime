@@ -122,6 +122,7 @@ uv run uvicorn app.main:app --reload
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check .
+uv run pytest -n auto                 # one worker per CPU, each with its own test database (what CI does)
 uv run pytest --cov                   # the coverage floor (`fail_under` in pyproject.toml) is what CI enforces
 uv run alembic upgrade head
 uv run python -m app.openapi_export   # what `pnpm api:generate` runs: rewrite ../frontend/openapi.json
@@ -363,6 +364,9 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
   `pnpm typecheck` type-checks them without running them.
 - Script tests (`pnpm bundle:test`, `pnpm ui:test`, `pnpm locale:audit`, `pnpm check-message-parity`) guard the tooling
   and the catalogues; `pnpm typecheck` also fails on a stale API schema or roster fixture.
+- A `.test.ts` file belongs to Vitest's `logic` project: plain Node, no simulated browser, no mock server, and files share a
+  worker, so it must leave no global state behind. A `.test.tsx` file belongs to `browser`. List a `.test.ts` file that needs the DOM,
+  the mocked API or its own globals in `browserTests` in `frontend/vitest.config.ts`. `pnpm test --project logic` takes seconds.
 - Backend tests are pytest (`uv run pytest`) in `backend/tests/`, running against SQLite by default and against
   PostgreSQL in CI (see the prerequisites in "Commands"). `test_openapi_snapshot` fails when
   `frontend/openapi.json` is stale. `test_error_contract.py` pins the error body shape and stable codes on the
@@ -379,11 +383,11 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
 `CI gate` job that fails when any needed job failed or was cancelled; a job skipped because its paths did not
 change is fine. The component workflows are reusable (`workflow_call`) and can also be run by hand:
 
-- `backend-ci.yml` (shown as `Backend / Checks`): `uv sync --locked`, `ruff check`, `ruff format --check`, `ty check`, `pytest --cov`
-  against PostgreSQL (with the coverage floor) and `pytest` against SQLite, then `alembic upgrade head` and `alembic check`.
+- `backend-ci.yml` (shown as `Backend / Checks`): `uv sync --locked`, `ruff check`, `ruff format --check`, `ty check`, `pytest -n auto --cov`
+  against PostgreSQL (with the coverage floor) and `pytest -n auto` against SQLite, one worker per CPU with its own database each, then `alembic upgrade head` and `alembic check`.
 - `frontend-ci.yml` (shown as `Frontend / Checks`): `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `format:check`,
   `test --coverage`, `build`, `bundle:test` + `bundle:check`, `locale:audit`, `check-message-parity`, `ui:test` + `ui:check`;
-  a separate `Frontend / E2E Tests (Chromium)` job runs Playwright. `ci.yml` also runs `format:repo:check`
+  a separate `Frontend / E2E Tests (Chromium)` job runs Playwright with four workers against builds of the app. `ci.yml` also runs `format:repo:check`
   (workflows, scripts, root JSON) and `release.mjs check`.
 - `android.yml`, `pebble.yml`, `hday-helper-ci.yml` and `pr-preview.yml` are component workflows with their own
   path filters. CodeQL runs through GitHub's default setup (repository settings), so there are no `codeql-*.yml` files here; do not add them while the default setup is on, because GitHub rejects advanced-workflow uploads in that case.

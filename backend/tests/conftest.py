@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import os
-import tempfile
 from collections.abc import AsyncGenerator, Callable, Generator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -24,42 +22,12 @@ from app.models import Base
 from app.routers.auth import AuthenticatedPrincipal, AuthType, get_bearer_principal, get_principal_shortlived
 from app.services.cache.store import get_cache
 
-_TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL",
-    # Default: a throwaway SQLite file, so the suite needs no container. CI also runs it
-    # against PostgreSQL (the production database) by setting TEST_DATABASE_URL, for example
-    # postgresql+asyncpg://worktime:worktime@localhost/worktime_test (a *separate* database
-    # from the dev one; create it with: psql -U worktime -c "CREATE DATABASE worktime_test;").
-    f"sqlite+aiosqlite:///{Path(tempfile.gettempdir()) / 'worktime_test.db'}",
-)
+_TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]  # set by backend/conftest.py
 
 
 def utc_timestamp_offset(offset_seconds: float = 0.0) -> str:
     """Return an ISO-8601 UTC timestamp offset from now by *offset_seconds*."""
     return (datetime.now(UTC) + timedelta(seconds=offset_seconds)).isoformat()
-
-
-def _assert_test_database_url(url: str) -> None:
-    """Raise RuntimeError if *url* does not look like a safe test database.
-
-    We require the database name to contain the word "test" OR the host to be
-    localhost/127.0.0.1 — as a last-resort guard against accidentally running
-    drop_all() against a production database.
-    """
-    from sqlalchemy.engine.url import make_url
-
-    parsed = make_url(url)
-    host = (parsed.host or "").lower()
-    dbname = (parsed.database or "").lower()
-
-    is_local = host in ("localhost", "127.0.0.1", "::1")
-    is_test_db = "test" in dbname
-    if not (is_local or is_test_db):
-        raise RuntimeError(
-            f"TEST_DATABASE_URL ({url!r}) does not appear to be a safe test database. "
-            "The host must be localhost or the database name must contain 'test'. "
-            "Refusing to run drop_all() to protect production data."
-        )
 
 
 @pytest.fixture(autouse=True)
@@ -96,7 +64,6 @@ def reset_rate_limiter() -> Generator[None]:
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
 async def _schema_engine() -> AsyncGenerator[AsyncEngine]:
     """Session-scoped engine: create schema once, drop it after all tests."""
-    _assert_test_database_url(_TEST_DATABASE_URL)
     engine = create_async_engine(_TEST_DATABASE_URL, poolclass=NullPool)
     if engine.dialect.name == "sqlite":
         sqlite.configure_engine(engine)
@@ -119,8 +86,16 @@ async def test_db(_schema_engine: AsyncEngine) -> AsyncGenerator[AsyncEngine]:
             for table in reversed(Base.metadata.sorted_tables):
                 await conn.execute(table.delete())
         else:
-            table_names = ", ".join(f'"{t.name}"' for t in reversed(Base.metadata.sorted_tables))
-            await conn.execute(sql_text(f"TRUNCATE {table_names} RESTART IDENTITY CASCADE"))
+            # TRUNCATE rewrites every table's files, even the empty ones; deleting a test's few rows is faster.
+            deletes = " ".join(f'DELETE FROM "{t.name}";' for t in reversed(Base.metadata.sorted_tables))
+            await conn.execute(
+                sql_text(f"""
+                    DO $$ DECLARE used regclass; BEGIN {deletes}
+                    FOR used IN SELECT format('%I.%I', schemaname, sequencename)::regclass
+                        FROM pg_sequences WHERE last_value IS NOT NULL
+                    LOOP PERFORM setval(used, 1, false); END LOOP; END $$
+                """)
+            )
 
 
 @pytest_asyncio.fixture()

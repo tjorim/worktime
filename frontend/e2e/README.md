@@ -1,8 +1,17 @@
 # E2E tests
 
-Playwright, config in `../playwright.config.ts`. Tests run against
-`pnpm exec vite --no-open` with `VITE_MSW=true` (mocked API responses via
-`src/mocks/`, no real backend needed).
+Playwright, config in `../playwright.config.ts`. `serve.mjs` builds the app twice, one
+build after the other, and serves both; no real backend is needed:
+
+- <http://localhost:8000>: the mock build (`VITE_MSW=true`), with the API mocked by
+  `src/mocks/`, the component fixtures in `fixtures/` and no app service worker. It is not
+  minified. Nearly every spec runs against it.
+- <http://localhost:4174>: the plain production build, for the `*.pwa.spec.ts` files.
+
+A build loads in a handful of static files where the dev server sends every module
+separately, so several workers can share one machine: CI runs four. Outside CI a server that
+already listens on port 4174 is reused, together with whatever serves port 8000; stop it to
+test new changes.
 
 ## Auth and onboarding
 
@@ -24,10 +33,9 @@ own recommended pattern instead — set up once, save the session, reuse it:
   `onboarding.spec.ts` needs to confirm the real first-run wizard still shows.
 
 - **Service worker and production-build specs**: name the file `*.pwa.spec.ts`. It
-  runs under the `chromium-pwa` project against `vite build` + `vite preview`
-  (second `webServer` in `playwright.config.ts`, built into
-  `node_modules/.e2e-pwa-dist` so it never overwrites `dist/`), because the dev
-  server keeps the service worker off. See `pwa-offline.pwa.spec.ts`: offline use of the
+  runs under the `chromium-pwa` project against the plain production build (in
+  `node_modules/.e2e-pwa-dist`, so it never overwrites `dist/`), because the mock build
+  leaves the service worker out. See `pwa-offline.pwa.spec.ts`: offline use of the
   code-split routes from the Workbox precache, and recovery when a route chunk
   fails to load. These specs have no MSW, so stick to public routes such as `/privacy`.
 
