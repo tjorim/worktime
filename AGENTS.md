@@ -363,6 +363,9 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
   `pnpm typecheck` type-checks them without running them.
 - Script tests (`pnpm bundle:test`, `pnpm ui:test`, `pnpm locale:audit`, `pnpm check-message-parity`) guard the tooling
   and the catalogues; `pnpm typecheck` also fails on a stale API schema or roster fixture.
+- A `.test.ts` file belongs to Vitest's `logic` project: plain Node, no simulated browser, no mock server, and files share a
+  worker, so it must leave no global state behind. A `.test.tsx` file belongs to `browser`. List a `.test.ts` file that needs the DOM,
+  the mocked API or its own globals in `browserTests` in `frontend/vitest.config.ts`. `pnpm test --project logic` takes seconds.
 - Backend tests are pytest (`uv run pytest`) in `backend/tests/`, running against SQLite by default and against
   PostgreSQL in CI (see the prerequisites in "Commands"). `test_openapi_snapshot` fails when
   `frontend/openapi.json` is stale. `test_error_contract.py` pins the error body shape and stable codes on the
