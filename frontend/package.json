@@ -68,7 +68,7 @@
     "@schedule-x/react": "^4.1.0",
     "@schedule-x/theme-default": "^4.9.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/charts": "^1.5.1",
+    "@tanstack/charts": "^1.6.1",
     "@tanstack/db": "1.0.0-rc.1.10",
     "@tanstack/query-db-collection": "^1.5.5",
     "@tanstack/react-db": "1.0.0-rc.1.10",
