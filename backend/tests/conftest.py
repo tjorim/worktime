@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import os
-import tempfile
 from collections.abc import AsyncGenerator, Callable, Generator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -24,14 +22,7 @@ from app.models import Base
 from app.routers.auth import AuthenticatedPrincipal, AuthType, get_bearer_principal, get_principal_shortlived
 from app.services.cache.store import get_cache
 
-_TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL",
-    # Default: a throwaway SQLite file, so the suite needs no container. CI also runs it
-    # against PostgreSQL (the production database) by setting TEST_DATABASE_URL, for example
-    # postgresql+asyncpg://worktime:worktime@localhost/worktime_test (a *separate* database
-    # from the dev one; create it with: psql -U worktime -c "CREATE DATABASE worktime_test;").
-    f"sqlite+aiosqlite:///{Path(tempfile.gettempdir()) / 'worktime_test.db'}",
-)
+_TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]  # set by backend/conftest.py
 
 
 def utc_timestamp_offset(offset_seconds: float = 0.0) -> str:
