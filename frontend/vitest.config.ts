@@ -56,6 +56,10 @@ const browserTests = [
   "tests/mocks/scenarioHandlers.test.ts",
 ];
 
+// Vitest gets a copy of its own: it empties the directory it compiles to, which broke a type check, build or browser test
+// that used `src/paraglide` at the same time or after it.
+const paraglideTestDir = resolve(import.meta.dirname, ".vitest/paraglide");
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
@@ -65,20 +69,27 @@ export default defineConfig({
     // oxlint-disable-next-line @typescript-eslint/no-explicit-any -- paraglide plugin types don't match vitest's plugin type
     paraglideVitePlugin({
       project: "./project.inlang",
-      outdir: "./src/paraglide",
+      outdir: paraglideTestDir,
       strategy: ["localStorage", "preferredLanguage", "baseLocale"],
     }) as any,
     reactPlugin() as ReturnType<typeof reactPlugin>,
   ],
   resolve: {
-    alias: {
-      "@tests": resolve(import.meta.dirname, "tests"),
-      "@": resolve(import.meta.dirname, "src"),
-      "frappe-gantt": fileURLToPath(new URL("tests/__mocks__/frappe-gantt.ts", import.meta.url)),
-      "virtual:pwa-register/react": fileURLToPath(
-        new URL("tests/__mocks__/virtual-pwa-register-react.ts", import.meta.url),
-      ),
-    },
+    alias: [
+      { find: /^@\/paraglide(\/|$)/, replacement: `${paraglideTestDir}$1` },
+      { find: "@tests", replacement: resolve(import.meta.dirname, "tests") },
+      { find: "@", replacement: resolve(import.meta.dirname, "src") },
+      {
+        find: "frappe-gantt",
+        replacement: fileURLToPath(new URL("tests/__mocks__/frappe-gantt.ts", import.meta.url)),
+      },
+      {
+        find: "virtual:pwa-register/react",
+        replacement: fileURLToPath(
+          new URL("tests/__mocks__/virtual-pwa-register-react.ts", import.meta.url),
+        ),
+      },
+    ],
   },
   test: {
     globals: true,

@@ -49,6 +49,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- Unit tests compile the translations to a directory of their own, so running them no longer breaks a type check, build or browser test in the same checkout.
 - `uv run pytest` runs the full backend suite in parallel, as CI already did; a selection of tests still runs serially.
 - Every backend test run gets a SQLite file of its own, so runs in two worktrees at the same time no longer share one.
 - Browser tests get a port of their own per checkout and always start their own server, so a local run no longer tests the app of another worktree.
