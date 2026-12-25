@@ -41,7 +41,10 @@ const browserTests = [
   "tests/hooks/useTimeTrackingStorage.test.ts",
   "tests/lib/api/apiClient.test.ts",
   "tests/lib/dates/displayConsistency.test.ts",
+  "tests/lib/db/collectionsMutationCommit.test.ts",
+  "tests/lib/db/collectionsReplace.test.ts",
   "tests/lib/db/collectionsTriggerPull.test.ts",
+  "tests/lib/db/reassignLabel.test.ts",
   "tests/lib/db/settingsReplacement.test.ts",
   "tests/lib/db/timeOffImport.test.ts",
   "tests/lib/hday-helper/hdayHelper.test.ts",
@@ -49,6 +52,7 @@ const browserTests = [
   "tests/lib/push/pushNotifications.test.ts",
   "tests/lib/storage/preferenceStorage.test.ts",
   "tests/lib/sync/syncClient.test.ts",
+  "tests/lib/sync/syncDatasetsMatch.test.ts",
   "tests/mocks/scenarioHandlers.test.ts",
 ];
 
