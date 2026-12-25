@@ -3,6 +3,7 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
 import reactPlugin from "@vitejs/plugin-react";
 import { msw } from "msw/vite";
+import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -11,6 +12,10 @@ import { changelogPlugin } from "./vite-plugin-changelog.ts";
 
 // Read version from package.json for injection
 import packageJson from "./package.json" with { type: "json" };
+
+// Builds with the mock API inside: what the browser tests run against (see e2e/serve.mjs).
+const isMockBuild = process.env.VITE_MSW === "true";
+const fixtures = resolve(import.meta.dirname, "e2e/fixtures");
 
 export default defineConfig(({ command }) => ({
   resolve: {
@@ -41,10 +46,12 @@ export default defineConfig(({ command }) => ({
     }),
     reactPlugin(),
     // Serves /mockServiceWorker.js from the msw package in dev. Nothing imports `virtual:msw`,
-    // so the worker script is never emitted into dist.
-    msw(),
+    // so the worker script is never emitted into dist, except in a mock build.
+    msw({ mode: isMockBuild ? "worker-only" : "auto" }),
     tailwindcss(),
     VitePWA({
+      // MSW registers its own worker at the same "/" scope, so a mock build has no app worker.
+      disable: command === "build" && isMockBuild,
       // "prompt" (not "autoUpdate") so the app controls when the new SW activates,
       // via the "new version available" toast (see src/app/pwa/PwaUpdateToast.tsx).
       registerType: "prompt",
@@ -132,7 +139,7 @@ export default defineConfig(({ command }) => ({
     // different paths (network vs. SW-served cache).
     modulePreload: false,
     sourcemap: false,
-    minify: "terser",
+    minify: isMockBuild ? false : "terser",
     cssMinify: "lightningcss",
     terserOptions: {
       compress: {
@@ -145,6 +152,15 @@ export default defineConfig(({ command }) => ({
       },
     },
     rollupOptions: {
+      // A mock build also holds the component fixtures, at the path they have in the repository.
+      input: [
+        resolve(import.meta.dirname, "index.html"),
+        ...(isMockBuild
+          ? readdirSync(fixtures)
+              .filter((name) => name.endsWith(".html"))
+              .map((name) => resolve(fixtures, name))
+          : []),
+      ],
       output: {
         chunkFileNames: "assets/js/[name]-[hash].js",
         entryFileNames: "assets/js/[name]-[hash].js",

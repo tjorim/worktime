@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // Stop repeated matrix failures early on PRs; main/manual runs retain full diagnostics.
   maxFailures: process.env.CI && process.env.GITHUB_EVENT_NAME === "pull_request" ? 3 : undefined,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://localhost:8000",
@@ -32,32 +32,19 @@ export default defineConfig({
       testMatch: /\.authenticated\.spec\.ts/,
       dependencies: ["setup"],
     },
-    // Specs matching *.pwa.spec.ts need the real service worker, which the dev server
-    // keeps off, so they run against a production build served by `vite preview`.
+    // Specs matching *.pwa.spec.ts need the real service worker, which the mock build
+    // leaves out, so they run against the production build.
     {
       name: "chromium-pwa",
       use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4174" },
       testMatch: /\.pwa\.spec\.ts/,
     },
   ],
-  webServer: [
-    {
-      command: "pnpm exec vite --no-open --port 8000",
-      url: "http://localhost:8000",
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-      env: {
-        VITE_MSW: "true",
-      },
-    },
-    {
-      // Built outside dist/ so running the suite never clobbers a local build.
-      command:
-        "pnpm exec vite build --outDir node_modules/.e2e-pwa-dist --emptyOutDir && " +
-        "pnpm exec vite preview --outDir node_modules/.e2e-pwa-dist --port 4174 --strictPort",
-      url: "http://localhost:4174",
-      reuseExistingServer: !process.env.CI,
-      timeout: 240_000,
-    },
-  ],
+  // Both variants are built one after the other and then served by one process.
+  webServer: {
+    command: "node e2e/serve.mjs",
+    url: "http://localhost:4174",
+    reuseExistingServer: !process.env.CI,
+    timeout: 240_000,
+  },
 });

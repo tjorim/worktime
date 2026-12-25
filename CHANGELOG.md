@@ -50,6 +50,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 ### Internal
 
 - Remove 12 deprecated REST operations and seven deprecated `user_id` fields from REST and shared MCP records. Clients should use the current routes in the backend guide. Sync records are unchanged.
+- The Playwright suite runs against builds of the app instead of the dev server, with four workers in CI. The two servers it starts no longer write the Paraglide messages at the same time, which used to fail whole runs.
 - **Android:** Work locations now use the date as their identifier and accept responses with or without the deprecated ID.
 - Tighten account-owned database records and time-tracking labels, remove retired fields, and store Gantt dependencies as structured IDs. Sync responses use the date or entry ID for work locations and time off. Work-location REST and MCP responses now omit the deprecated record ID. Older Android builds that require it can no longer read work locations.
 - Cap the browser test job at 30 minutes and stop a pull request run after three failures, so an app that fails to load no longer occupies a runner for hours.
