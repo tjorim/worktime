@@ -3,7 +3,6 @@ package com.worktime.android.feature.dashboard
 import android.content.Intent
 import app.cash.turbine.test
 import com.worktime.android.core.auth.SessionState
-import com.worktime.android.core.network.ConnectivityObserver
 import com.worktime.android.core.sync.SyncSignalTransport
 import com.worktime.android.data.model.CurrentStatus
 import com.worktime.android.data.model.DashboardResponse
@@ -30,8 +29,6 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -802,15 +799,6 @@ class DashboardViewModelTest {
 
         fun release() {
             continuation?.resume(Unit)
-        }
-    }
-
-    private class FakeConnectivityObserver : ConnectivityObserver {
-        private val flow = MutableSharedFlow<Boolean>(replay = 1, extraBufferCapacity = 8)
-        override val isOnline: Flow<Boolean> = flow
-
-        fun emit(online: Boolean) {
-            flow.tryEmit(online)
         }
     }
 
