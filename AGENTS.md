@@ -383,7 +383,7 @@ change is fine. The component workflows are reusable (`workflow_call`) and can a
   against PostgreSQL (with the coverage floor) and `pytest` against SQLite, then `alembic upgrade head` and `alembic check`.
 - `frontend-ci.yml` (shown as `Frontend / Checks`): `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `format:check`,
   `test --coverage`, `build`, `bundle:test` + `bundle:check`, `locale:audit`, `check-message-parity`, `ui:test` + `ui:check`;
-  a separate `Frontend / E2E Tests (Chromium)` job runs Playwright. `ci.yml` also runs `format:repo:check`
+  a separate `Frontend / E2E Tests (Chromium)` job runs Playwright with four workers against builds of the app. `ci.yml` also runs `format:repo:check`
   (workflows, scripts, root JSON) and `release.mjs check`.
 - `android.yml`, `pebble.yml`, `hday-helper-ci.yml` and `pr-preview.yml` are component workflows with their own
   path filters. CodeQL runs through GitHub's default setup (repository settings), so there are no `codeql-*.yml` files here; do not add them while the default setup is on, because GitHub rejects advanced-workflow uploads in that case.

@@ -93,12 +93,30 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Compile Paraglide messages
-        run: pnpm run paraglide:compile
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install chromium --with-deps
+      # The suite runs headless, so the headless shell is the only browser it needs.
+      - name: Cache Playwright headless shell
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-shell-${{ steps.playwright.outputs.version }}
 
+      - name: Install Chromium headless shell
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --only-shell chromium
+
+      # The runner image has these libraries already; apt only runs once one goes missing.
+      - name: Install missing Chromium system dependencies
+        run: |
+          browser=$(find ~/.cache/ms-playwright -name chrome-headless-shell -type f -print -quit)
+          test -n "$browser"
+          if ldd "$browser" | grep 'not found'; then pnpm exec playwright install-deps chromium; fi
+
+      # Builds the app twice (with and without the mock API) and runs four workers against it.
       - name: Run E2E tests
         run: pnpm run test:e2e
 
