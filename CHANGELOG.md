@@ -49,6 +49,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- Browser tests get a port of their own per checkout and always start their own server, so a local run no longer tests the app of another worktree.
 - Remove 12 deprecated REST operations and seven deprecated `user_id` fields from REST and shared MCP records. Clients should use the current routes in the backend guide. Sync records are unchanged.
 - The Playwright suite runs against builds of the app instead of the dev server, with four workers in CI. The two servers it starts no longer write the Paraglide messages at the same time, which used to fail whole runs.
 - **Android:** Work locations now use the date as their identifier and accept responses with or without the deprecated ID.
