@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import base from "./playwright.config";
+import base, { pwaURL } from "./playwright.config";
 export default defineConfig({
   ...base,
   workers: 1,
@@ -26,7 +26,7 @@ export default defineConfig({
       {
         name: browser + "-pwa",
         testMatch: "**/pwa-offline.pwa.spec.ts",
-        use: { ...use, baseURL: "http://localhost:4174" },
+        use: { ...use, baseURL: pwaURL },
       },
     ];
   }),
