@@ -1,17 +1,20 @@
 # E2E tests
 
 Playwright, config in `../playwright.config.ts`. `serve.mjs` builds the app twice, one
-build after the other, and serves both; no real backend is needed:
+build after the other, and serves both on two neighboring ports; no real backend is needed:
 
-- <http://localhost:8000>: the mock build (`VITE_MSW=true`), with the API mocked by
+- The mock build (`VITE_MSW=true`), with the API mocked by
   `src/mocks/`, the component fixtures in `fixtures/` and no app service worker. It is not
   minified. Nearly every spec runs against it.
-- <http://localhost:4174>: the plain production build, for the `*.pwa.spec.ts` files.
+- The plain production build, for the `*.pwa.spec.ts` files.
 
 A build loads in a handful of static files where the dev server sends every module
-separately, so several workers can share one machine: CI runs four. Outside CI a server that
-already listens on port 4174 is reused, together with whatever serves port 8000; stop it to
-test new changes.
+separately, so several workers can share one machine: CI runs four.
+
+Every checkout gets its own pair of ports, derived from its path, and a run always builds and
+starts its own server. Worktrees can therefore run the suite side by side without testing each
+other's code. `PLAYWRIGHT_PORT` overrides the first port. `node e2e/serve.mjs` by hand serves
+the mock build on port 8000 and the production build on 4174.
 
 ## Auth and onboarding
 

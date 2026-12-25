@@ -1,4 +1,17 @@
+import { createHash } from "node:crypto";
+
 import { defineConfig, devices } from "@playwright/test";
+
+// Every checkout has its own pair of ports (20000-29999, the same on each run), so a run never tests another worktree's app and
+// worktrees can run browser tests side by side. PLAYWRIGHT_PORT overrides
+// the first; the second is the next one up.
+const checkout = createHash("sha256")
+  .update(import.meta.dirname)
+  .digest()
+  .readUInt32BE(0);
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 20_000 + (checkout % 5_000) * 2);
+const baseURL = `http://localhost:${port}`;
+export const pwaURL = `http://localhost:${port + 1}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -10,7 +23,7 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://localhost:8000",
+    baseURL,
     trace: "on-first-retry",
   },
   projects: [
@@ -36,15 +49,15 @@ export default defineConfig({
     // leaves out, so they run against the production build.
     {
       name: "chromium-pwa",
-      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4174" },
+      use: { ...devices["Desktop Chrome"], baseURL: pwaURL },
       testMatch: /\.pwa\.spec\.ts/,
     },
   ],
   // Both variants are built one after the other and then served by one process.
   webServer: {
     command: "node e2e/serve.mjs",
-    url: "http://localhost:4174",
-    reuseExistingServer: !process.env.CI,
+    env: { E2E_MOCK_PORT: String(port), E2E_PWA_PORT: String(port + 1) },
+    url: pwaURL,
     timeout: 240_000,
   },
 });
