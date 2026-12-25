@@ -5,17 +5,25 @@ PostgreSQL (the production database) by setting ``TEST_DATABASE_URL``, for examp
 ``postgresql+asyncpg://worktime:worktime@localhost/worktime_test``, a *separate* database from the
 dev one. Create it once with: ``psql -U worktime -c "CREATE DATABASE worktime_test;"``.
 
-With pytest-xdist (``uv run pytest -n auto``, as CI does) every worker gets a database of its own:
+With pytest-xdist (the default for the full suite) every worker gets a database of its own:
 the name of the database above plus ``_gw0``, ``_gw1`` and so on, recreated at the start of each run.
 """
 
 from __future__ import annotations
 
+import atexit
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
-os.environ.setdefault("TEST_DATABASE_URL", f"sqlite+aiosqlite:///{Path(tempfile.gettempdir()) / 'worktime_test.db'}")
+import pytest
+
+if "TEST_DATABASE_URL" not in os.environ:
+    # A directory per run: runs in two worktrees at once must not share a file. xdist workers inherit the variable.
+    _directory = tempfile.mkdtemp(prefix="worktime_test_")
+    atexit.register(shutil.rmtree, _directory, ignore_errors=True)
+    os.environ["TEST_DATABASE_URL"] = f"sqlite+aiosqlite:///{Path(_directory) / 'worktime_test.db'}"
 
 
 def _assert_test_database_url(url: str) -> None:
@@ -70,3 +78,17 @@ if _worker:
     os.environ["TEST_DATABASE_URL"] = _worker_database_url(_shared, _worker)
     if os.environ.get("DATABASE_URL") == _shared:  # as in CI: the application's own engine follows
         os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+
+
+def pytest_xdist_auto_num_workers(config: pytest.Config) -> int | None:
+    """One worker per CPU for the full suite, none for a selection: starting the workers takes longer than a few tests.
+
+    An `-n` on the command line decides for itself.
+    """
+    arguments = config.invocation_params.args
+    if any(str(argument).startswith(("-n", "--numprocesses")) for argument in arguments):
+        return None
+    options = config.option
+    selection = options.keyword or options.markexpr or options.lf or options.collectonly
+    full = config.args_source is pytest.Config.ArgsSource.TESTPATHS and not selection
+    return None if full else 0

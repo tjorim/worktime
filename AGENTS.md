@@ -122,7 +122,7 @@ uv run uvicorn app.main:app --reload
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check .
-uv run pytest -n auto                 # one worker per CPU, each with its own test database (what CI does)
+uv run pytest                         # the full suite runs a worker per CPU, a selection runs serially (`-n` overrides)
 uv run pytest --cov                   # the coverage floor (`fail_under` in pyproject.toml) is what CI enforces
 uv run alembic upgrade head
 uv run python -m app.openapi_export   # what `pnpm api:generate` runs: rewrite ../frontend/openapi.json

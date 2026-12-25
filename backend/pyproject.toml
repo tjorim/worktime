@@ -51,7 +51,8 @@ packages = ["app"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-p no:anyio"
+# `-n auto` runs the full suite in parallel; `conftest.py` keeps targeted runs serial.
+addopts = "-p no:anyio -n auto"
 markers = ["anyio: marks tests as anyio-compatible (no-op under asyncio_mode=auto)"]
 testpaths = ["tests"]
 # Third-party deprecations we cannot fix here; each entry is scoped to the emitting
