@@ -35,17 +35,10 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Static analysis
-        run: ./gradlew ktlintCheck detekt
-
-      - name: Run Android unit tests
-        run: ./gradlew testDebugUnitTest
-
-      - name: Run Android lint
-        run: ./gradlew lintDebug
-
-      - name: Build Android debug app
-        run: ./gradlew assembleDebug
+      # One invocation, so Gradle starts once, runs independent tasks side by side and compiles shared inputs once.
+      # `--continue` still reports every failing check.
+      - name: Static analysis, unit tests, lint and debug build
+        run: ./gradlew --continue ktlintCheck detekt testDebugUnitTest lintDebug assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -113,6 +106,15 @@ jobs:
           working-directory: android
           script: echo "Generated AVD snapshot for caching."
 
+      # Compiles while the next step downloads the system image and boots the emulator.
+      - name: Start building the app and test APKs
+        run: |
+          (
+            code=0
+            ./gradlew assembleDebug assembleDebugAndroidTest || code=$?
+            echo "$code" > "$RUNNER_TEMP/apks.status"
+          ) > "$RUNNER_TEMP/apks.log" 2>&1 < /dev/null &
+
       - name: Run Compose UI / instrumented tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -123,7 +125,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest
+          # The action runs every line in a shell of its own.
+          script: |
+            until [ -s "$RUNNER_TEMP/apks.status" ]; do sleep 1; done; cat "$RUNNER_TEMP/apks.log"; exit "$(cat "$RUNNER_TEMP/apks.status")"
+            ./gradlew connectedDebugAndroidTest
 
       - name: Upload instrumented test report
         if: always()
