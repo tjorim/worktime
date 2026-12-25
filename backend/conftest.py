@@ -42,6 +42,7 @@ def _worker_database_url(url: str, worker: str) -> str:
 
 _worker = os.environ.get("PYTEST_XDIST_WORKER")
 if _worker:
-    os.environ["TEST_DATABASE_URL"] = _worker_database_url(os.environ["TEST_DATABASE_URL"], _worker)
-    # The application's own engine must not reach a database another worker uses.
-    os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+    _shared = os.environ["TEST_DATABASE_URL"]
+    os.environ["TEST_DATABASE_URL"] = _worker_database_url(_shared, _worker)
+    if os.environ.get("DATABASE_URL") == _shared:  # as in CI: the application's own engine follows
+        os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
