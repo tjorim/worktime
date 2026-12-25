@@ -1,7 +1,7 @@
 import type { AuditEntryListResponse, IcalFeedStatus } from "@/api-types";
 import { expect, test, type Page } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 import { expectNoAccessibilityViolations } from "./axe";
+import { reviewing, reviewScreenshot } from "./review";
 
 const SHOTS = "test-results/review-screenshots/1684";
 
@@ -46,9 +46,9 @@ for (const theme of ["light", "dark"] as const) {
       test.setTimeout(90_000);
 
       test("account, connections, activity and exports", async ({ page }, testInfo) => {
-        await mkdir(SHOTS, { recursive: true });
         await seed(page, theme);
         const capture = async (section: string) => {
+          if (!reviewing) return;
           const path = testInfo.outputPath(`${section}-${label}.png`);
           await page.screenshot({ path, fullPage: true, animations: "disabled" });
           await testInfo.attach(`${section}-${label}`, { path, contentType: "image/png" });
@@ -135,7 +135,7 @@ for (const theme of ["light", "dark"] as const) {
         );
         await expect(tokenName).toHaveAttribute("maxlength", "100");
         await tokenName.scrollIntoViewIfNeeded();
-        await page.screenshot({ path: `${SHOTS}/token-form-${label}.png` });
+        await reviewScreenshot(page, { path: `${SHOTS}/token-form-${label}.png` });
 
         // Integration client scopes are described.
         const clientName = page.getByLabel("Client name");
@@ -143,7 +143,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(
           page.getByRole("checkbox", { name: "worktime:mcp" }),
         ).toHaveAccessibleDescription(/MCP assistants and scripts/);
-        await page.screenshot({ path: `${SHOTS}/integration-form-${label}.png` });
+        await reviewScreenshot(page, { path: `${SHOTS}/integration-form-${label}.png` });
 
         // Revoking the calendar link asks first.
         const revoke = page.getByRole("button", { name: "Revoke", exact: true });
@@ -151,7 +151,7 @@ for (const theme of ["light", "dark"] as const) {
         await revoke.click();
         const dialog = page.getByRole("alertdialog");
         await expect(dialog).toContainText("Revoke the calendar link?");
-        await page.screenshot({ path: `${SHOTS}/calendar-revoke-confirm-${label}.png` });
+        await reviewScreenshot(page, { path: `${SHOTS}/calendar-revoke-confirm-${label}.png` });
         await expectNoAccessibilityViolations(page, `revoke confirmation (${label})`);
         await dialog.getByRole("button", { name: "Cancel" }).click();
 
@@ -171,18 +171,16 @@ for (const theme of ["light", "dark"] as const) {
       });
 
       test("time tracking Add Task prints why it is disabled", async ({ page }) => {
-        await mkdir(SHOTS, { recursive: true });
         await seed(page, theme, { activeTab: "timetracking", timeTrackingView: "daily" });
         await page.goto("/");
         const add = page.getByRole("button", { name: "Add Task", exact: true });
         await expect(add).toBeDisabled({ timeout: 30_000 });
         await expect(page.getByText("Enter a task name first.")).toBeVisible();
-        await page.screenshot({ path: `${SHOTS}/add-task-reason-${label}.png` });
+        await reviewScreenshot(page, { path: `${SHOTS}/add-task-reason-${label}.png` });
         await expectNoAccessibilityViolations(page, `add task reason (${label})`);
       });
 
       test("wizard keeps the same step total after picking a team schedule", async ({ page }) => {
-        await mkdir(SHOTS, { recursive: true });
         await page.addInitScript((theme) => {
           localStorage.setItem("worktime_user_state", JSON.stringify({ settings: { theme } }));
         }, theme);
@@ -193,10 +191,10 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.getByText("Step 3 of 8")).toBeVisible();
         await page.getByRole("button", { name: /5-shift/ }).click();
         await expect(page.getByText("Step 3 of 8")).toBeVisible();
-        await page.screenshot({ path: `${SHOTS}/wizard-schedule-${label}.png` });
+        await reviewScreenshot(page, { path: `${SHOTS}/wizard-schedule-${label}.png` });
         await page.getByRole("button", { name: /Continue/ }).click();
         await expect(page.getByText("Step 3 of 8")).toBeVisible();
-        await page.screenshot({ path: `${SHOTS}/wizard-team-${label}.png` });
+        await reviewScreenshot(page, { path: `${SHOTS}/wizard-team-${label}.png` });
       });
     });
   }

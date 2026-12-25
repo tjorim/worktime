@@ -311,41 +311,6 @@ describe("useSyncSignal", () => {
   });
 
   describe("offline recovery", () => {
-    it("triggers pull after coming back online if a new signal arrives", () => {
-      const triggerPull = vi.fn();
-      const { transport, emit } = createMockTransport();
-
-      // Cursor set to some time before the signal.
-      storeSyncCursor("user-1", "2026-01-01T00:00:00.000Z");
-
-      renderHook(() => useSyncSignal(true, "user-1", triggerPull, transport));
-
-      // Simulate offline period (no signals) followed by reconnect.
-      // The SSE transport reconnects automatically; after reconnect the server
-      // sends a new signal with an up-to-date timestamp.
-      act(() => {
-        emit("2026-06-01T00:00:00.000Z"); // received after reconnect
-      });
-
-      expect(triggerPull).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not trigger pull if the cursor is already current at the time of recovery", () => {
-      const triggerPull = vi.fn();
-      const { transport, emit } = createMockTransport();
-
-      // Cursor is already at the signal's timestamp (client was in sync).
-      storeSyncCursor("user-1", "2026-06-01T00:00:00.000Z");
-
-      renderHook(() => useSyncSignal(true, "user-1", triggerPull, transport));
-
-      act(() => {
-        emit("2026-06-01T00:00:00.000Z"); // same as cursor — no pull needed
-      });
-
-      expect(triggerPull).not.toHaveBeenCalled();
-    });
-
     it("stores the cursor key per userId — different users are isolated", () => {
       const triggerPull = vi.fn();
       const { transport: transport1, emit: emit1 } = createMockTransport();

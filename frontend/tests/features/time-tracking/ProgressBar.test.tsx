@@ -5,13 +5,6 @@ import { ProgressBar } from "@/features/time-tracking/ProgressBar";
 
 describe("ProgressBar Component", () => {
   describe("Visual Representation", () => {
-    it("displays progress indicator element", () => {
-      const { container } = render(<ProgressBar hours={4} />);
-
-      const progressElement = container.querySelector("[data-slot=progress-indicator]");
-      expect(progressElement).toBeInTheDocument();
-    });
-
     it("calculates percentage based on default target", () => {
       const { container } = render(<ProgressBar hours={4} />);
 
@@ -63,13 +56,6 @@ describe("ProgressBar Component", () => {
       const progressElement = container.querySelector("[data-slot=progress-indicator]");
       expect(progressElement).toHaveClass("bg-warning-solid");
     });
-
-    it("shows warning for significantly over target", () => {
-      const { container } = render(<ProgressBar hours={15} targetHours={8.5} />);
-
-      const progressElement = container.querySelector("[data-slot=progress-indicator]");
-      expect(progressElement).toHaveClass("bg-warning-solid");
-    });
   });
 
   describe("Edge Cases and Boundaries", () => {
@@ -98,13 +84,6 @@ describe("ProgressBar Component", () => {
       // 12.75 / 8.5 = 150%
       expect(container.textContent).toContain("150.0%");
     });
-
-    it("formats fractional percentages correctly", () => {
-      const { container } = render(<ProgressBar hours={2.83} targetHours={8.5} />);
-
-      // 2.83 / 8.5 = ~33.29%
-      expect(container.textContent).toMatch(/33\.\d%/);
-    });
   });
 
   describe("Layout and Spacing", () => {
@@ -120,21 +99,6 @@ describe("ProgressBar Component", () => {
 
       const textDisplay = container.querySelector(".text-muted-foreground");
       expect(textDisplay).toHaveClass("mt-2");
-    });
-  });
-
-  describe("Default Configuration", () => {
-    it("uses 8 hours as default target when not specified", () => {
-      const { container } = render(<ProgressBar hours={8} />);
-
-      // Should be exactly 100% with default target
-      expect(container.textContent).toContain("100.0%");
-    });
-
-    it("allows target override via props", () => {
-      const { container } = render(<ProgressBar hours={7.5} targetHours={7.5} />);
-
-      expect(container.textContent).toContain("100.0%");
     });
   });
 

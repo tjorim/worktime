@@ -167,14 +167,6 @@ class TestCalculateStats:
         assert result["avg"] == 50.5
         assert result["p95"] == pytest.approx(95.0, rel=0.01)
 
-    def test_returns_dict(self):
-        """Test that function returns a dictionary."""
-        measurements = [10.0, 20.0, 30.0]
-        result = calculate_stats(measurements)
-
-        assert isinstance(result, dict)
-        assert len(result) == 2
-
     def test_single_value(self):
         """Test that a single value raises StatisticsError for p95."""
         measurements = [42.0]

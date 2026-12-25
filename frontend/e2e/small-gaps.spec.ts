@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 import { accessibilityContexts, expectNoAccessibilityViolations } from "./axe";
+import { reviewScreenshot } from "./review";
 
 const contexts = [
   ...accessibilityContexts,
@@ -21,13 +21,12 @@ for (const context of contexts) {
           }),
         );
       });
-      await mkdir("test-results/review-screenshots/1686", { recursive: true });
     });
     test("unknown routes offer a working link home", async ({ page }) => {
       await page.goto("/this-page-does-not-exist");
       await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
       await expectNoAccessibilityViolations(page, `404 ${context.name}`);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1686/not-found-${context.name}.png`,
       });
       await page.getByRole("link", { name: "Back to Worktime" }).click();
@@ -41,7 +40,7 @@ for (const context of contexts) {
       await expect(page.getByRole("button", { name: "Try signing in again" })).toBeVisible();
       await expect(page.getByRole("main")).not.toContainText("private-provider-diagnostic");
       await expectNoAccessibilityViolations(page, `sign-in failure ${context.name}`);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1686/sign-in-failed-${context.name}.png`,
       });
     });
@@ -52,14 +51,14 @@ for (const context of contexts) {
       if (await expand.isVisible()) await expand.click();
       const trigger = page.getByRole("button", { name: /^Date code:/ });
       await expect(trigger).toBeVisible();
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1686/header-date-code-${context.name}.png`,
       });
       await trigger.focus();
       await page.keyboard.press("Enter");
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectNoAccessibilityViolations(page, `date code ${context.name}`);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1686/date-code-help-${context.name}.png`,
       });
       await page.keyboard.press("Escape");

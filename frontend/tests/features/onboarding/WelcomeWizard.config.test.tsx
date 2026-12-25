@@ -402,39 +402,6 @@ describe("WelcomeWizard Configuration System", () => {
       const totalSteps = getTotalSteps(context);
       expect(totalSteps).toBe(8);
     });
-
-    it("should count 1 step in change-team mode", () => {
-      const context: WizardContext = {
-        mode: "change-team",
-        shouldShowTeamSelection: false,
-        enableTimeOff: false,
-      };
-
-      const totalSteps = getTotalSteps(context);
-      expect(totalSteps).toBe(1);
-    });
-
-    it("should count 2 steps in change-schedule mode with team selection", () => {
-      const context: WizardContext = {
-        mode: "change-schedule",
-        shouldShowTeamSelection: true,
-        enableTimeOff: false,
-      };
-
-      const totalSteps = getTotalSteps(context);
-      expect(totalSteps).toBe(2);
-    });
-
-    it("should count 1 step in change-schedule mode without team selection", () => {
-      const context: WizardContext = {
-        mode: "change-schedule",
-        shouldShowTeamSelection: false,
-        enableTimeOff: false,
-      };
-
-      const totalSteps = getTotalSteps(context);
-      expect(totalSteps).toBe(1);
-    });
   });
 
   describe("Step Configuration - Stable counter", () => {

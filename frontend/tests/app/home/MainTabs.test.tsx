@@ -89,11 +89,6 @@ describe("MainTabs", () => {
       renderWithProviders(<MainTabs {...defaultProps} />);
       expect(screen.getByTestId("schedule-tab-view")).toBeInTheDocument();
     });
-
-    it("shows correct tab content based on activeTab prop", () => {
-      renderWithProviders(<MainTabs {...defaultProps} activeTab="schedule" />);
-      expect(screen.getByTestId("schedule-tab-view")).toBeInTheDocument();
-    });
   });
 
   describe("Tab navigation", () => {

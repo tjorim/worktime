@@ -81,16 +81,6 @@ describe("TeamScheduleView", () => {
     );
   });
 
-  it("guards direct rendering when no helper is configured", () => {
-    render(
-      <TestProviders>
-        <TeamScheduleView />
-      </TestProviders>,
-    );
-
-    expect(screen.getByText(m.team_helper_required_heading())).toBeInTheDocument();
-  });
-
   it("requires a configured helper and never falls back to the app's own origin", async () => {
     seedHelperUrl(null);
     // No handler for */api/team/*hday is registered — MSW's onUnhandledFrame: "error"

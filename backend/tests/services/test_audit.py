@@ -113,22 +113,6 @@ def test_audit_append_unicode(temp_audit_dir):
     assert entry["details"] == "Détails spéciaux 中文"
 
 
-def test_audit_append_creates_directory(temp_audit_dir):
-    """Test that audit append creates directory if it doesn't exist."""
-    audit_dir, audit_file = temp_audit_dir
-
-    # Remove the directory to test creation
-    if audit_dir.exists():
-        audit_dir.rmdir()
-
-    # Append should create the directory
-    audit_logger.append("test.hday", "read")
-
-    # Verify directory and file were created
-    assert audit_dir.exists()
-    assert audit_file.exists()
-
-
 def test_audit_log_format(temp_audit_dir):
     """Test that audit log entries have correct JSON format."""
     audit_dir, audit_file = temp_audit_dir

@@ -82,13 +82,6 @@ class TestTimingContextManager:
 class TestTimingMiddleware:
     """Tests for the TimingMiddleware."""
 
-    def test_timing_header_present(self, client):
-        """Test that X-Total-Ms header is added to responses."""
-        response = client.get("/")
-
-        assert response.status_code == 200
-        assert "X-Total-Ms" in response.headers
-
     def test_timing_header_format(self, client):
         """Test that X-Total-Ms header has correct format."""
         response = client.get("/")
@@ -119,15 +112,3 @@ class TestTimingMiddleware:
         assert "X-Total-Ms" in response.headers
         timing_value = float(response.headers["X-Total-Ms"])
         assert timing_value >= 0
-
-    def test_timing_consistent_across_requests(self, client):
-        """Test that each request gets its own timing."""
-        response1 = client.get("/")
-        response2 = client.get("/")
-
-        timing1 = float(response1.headers["X-Total-Ms"])
-        timing2 = float(response2.headers["X-Total-Ms"])
-
-        # Both should be valid timings (but not necessarily equal)
-        assert timing1 >= 0
-        assert timing2 >= 0

@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { behaviourThemes, reviewing } from "./review";
 
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1366, 390]) {
     test(`overlap warnings show the collision (${theme}, ${width})`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
       const fixture = `/e2e/fixtures/timeoff-overlap.html?theme=${theme}`;
       const capture = async (state: string) => {
+        if (!reviewing) return;
         const path = testInfo.outputPath(`${theme}-${width}-${state}.png`);
         await page.screenshot({ path, fullPage: true });
         await testInfo.attach(state, { path, contentType: "image/png" });

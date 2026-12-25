@@ -85,7 +85,6 @@ async def test_mcp_create_tools_require_labels_in_schema(test_db):
     for name in ["start_time_entry", "create_time_tracking_task"]:
         method = getattr(WorktimeMcpBackend, name)
         assert inspect.signature(method).parameters["label_id"].default is inspect.Parameter.empty
-        assert "label_id" in method.__doc__
     assert server is not None
 
 

@@ -126,13 +126,6 @@ describe("useCountdown", () => {
 
       expect(result.current.formatted).toBe("1h 1m");
     });
-
-    it("should return empty string when expired", () => {
-      const pastDate = dayjs().subtract(10, "seconds");
-      const { result } = renderHook(() => useCountdown(pastDate));
-
-      expect(result.current.formatted).toBe("");
-    });
   });
 
   describe("real-time updates", () => {

@@ -107,11 +107,4 @@ describe("AdminUsersTable", () => {
     await user.click(screen.getByRole("button", { name: "Delete Adam Member" }));
     expect(onRequestDelete).toHaveBeenCalledWith(2);
   });
-
-  it("sizes the search box with a class, not an inline style", () => {
-    renderTable();
-    const search = screen.getByRole("searchbox", { name: "Search users" });
-    expect(search).toHaveClass("max-w-80");
-    expect(search).not.toHaveAttribute("style");
-  });
 });

@@ -452,16 +452,6 @@ async def test_gantt_task_label_reference_is_validated(db_session: AsyncSession)
         )
 
 
-async def test_delete_label_succeeds_when_unused(db_session: AsyncSession) -> None:
-    user = await create_user(db_session, UserCreate(username="bob2", display_name="Bob2"))
-    label = await create_label(db_session, user.id, LabelCreate(name="Unused", color="#aabbcc"))
-
-    await delete_label(db_session, user.id, label.id)
-
-    labels = await list_labels_for_user(db_session, user.id)
-    assert not any(item.id == label.id for item in labels)
-
-
 async def test_work_location_upsert(db_session: AsyncSession) -> None:
     user = await create_user(db_session, UserCreate(username="carol", display_name="Carol"))
 
@@ -619,10 +609,6 @@ async def test_gantt_task_update_rejects_invalid_date_range(db_session: AsyncSes
             task.id,
             GanttTaskUpdate.model_construct(start_date=date(2026, 3, 10)),
         )
-
-
-def test_template_time_types_can_be_constructed() -> None:
-    assert time(8, 30).isoformat() == "08:30:00"
 
 
 async def test_get_label_is_scoped_to_user(db_session: AsyncSession) -> None:

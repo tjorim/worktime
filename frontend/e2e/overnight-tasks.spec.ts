@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-for (const theme of ["light", "dark"]) {
+import { behaviourThemes, reviewScreenshot } from "./review";
+
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     test(`overnight entry (${theme}, ${width})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -9,13 +11,13 @@ for (const theme of ["light", "dark"]) {
       await page.getByLabel("Stop", { exact: true }).fill("06:30");
       await expect(page.getByText(/An earlier stop time means/)).toBeVisible();
       await page.mouse.move(0, 0);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1700/${theme}-${width}-form.png`,
       });
       await page.getByRole("button", { name: "Add Task", exact: true }).click();
       await expect(page.getByText(/Stop: 06:30 \(5 Jan 2026\)/)).toBeVisible();
       await page.mouse.move(0, 0);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1700/${theme}-${width}-saved.png`,
         fullPage: true,
       });
@@ -29,7 +31,7 @@ for (const theme of ["light", "dark"]) {
       await expect(dialog.getByText(/An earlier stop time means/)).toBeVisible();
       await dialog.getByLabel("Stop", { exact: true }).fill("07:00");
       await page.mouse.move(0, 0);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1700/${theme}-${width}-edit.png`,
       });
       await dialog.getByRole("button", { name: "Save Changes", exact: true }).click();
@@ -39,7 +41,7 @@ for (const theme of ["light", "dark"]) {
       await page.getByLabel("Stop", { exact: true }).fill("06:30");
       await expect(page.getByText(/An earlier stop time means/)).toBeVisible();
       await page.mouse.move(0, 0);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1700/${theme}-${width}-template.png`,
       });
     });

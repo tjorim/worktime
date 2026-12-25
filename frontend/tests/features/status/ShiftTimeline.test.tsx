@@ -97,14 +97,6 @@ describe("ShiftTimeline", () => {
     expect(currentBadge?.textContent).toBe("T3");
   });
 
-  it("identifies the current team badge to current team", () => {
-    const currentWorkingTeam = createMockShiftResult(2, "N", today);
-    renderWithProviders(<ShiftTimeline currentWorkingTeam={currentWorkingTeam} />);
-    const currentBadge = document.querySelector("[data-current-team]");
-    expect(currentBadge).toBeInTheDocument();
-    expect(currentBadge).toHaveTextContent("T2");
-  });
-
   it("applies correct shift styling classes", () => {
     const morningTeam = createMockShiftResult(1, "M", today);
     renderWithProviders(<ShiftTimeline currentWorkingTeam={morningTeam} />);
@@ -120,15 +112,6 @@ describe("ShiftTimeline", () => {
     );
     expect(container.querySelector("[data-timeline-flow]")).toBeInTheDocument();
     expect(container.querySelector("[data-timeline-team]")).toBeInTheDocument();
-  });
-
-  it("handles different shift codes correctly", () => {
-    const nightTeam = createMockShiftResult(5, "N", today);
-    const { container } = renderWithProviders(<ShiftTimeline currentWorkingTeam={nightTeam} />);
-    expect(screen.getByText("T5")).toBeInTheDocument();
-    const currentBadge = container.querySelector("[data-current-team]");
-    expect(currentBadge).toBeInTheDocument();
-    expect(currentBadge?.textContent).toBe("T5");
   });
 
   // Tests for single-team and parallel shift scenarios (#119)

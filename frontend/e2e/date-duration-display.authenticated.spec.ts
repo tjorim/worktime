@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { behaviourThemes, reviewing } from "./review";
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of behaviourThemes) {
   for (const width of [1366, 390]) {
     test.describe(`date and duration display (${theme}, ${width}px)`, () => {
       test.use({ colorScheme: theme, viewport: { width, height: width === 390 ? 844 : 768 } });
 
       test("localises dates and durations across the app", async ({ page }, testInfo) => {
         const capture = async (screen: string) => {
+          if (!reviewing) return;
           await testInfo.attach(`${screen}-${theme}-${width}`, {
             body: await page.screenshot({ animations: "disabled" }),
             contentType: "image/png",

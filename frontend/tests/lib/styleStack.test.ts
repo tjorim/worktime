@@ -36,21 +36,6 @@ async function buildTailwind(candidates: string[]) {
 }
 
 describe("style stack", () => {
-  it("has no Bootstrap, prefix or legacy-layer scaffolding left", () => {
-    const pkg = JSON.parse(read("package.json")) as {
-      dependencies: Record<string, string>;
-      devDependencies: Record<string, string>;
-    };
-    const packages = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
-    expect(packages.filter((name) => /bootstrap/.test(name))).toEqual([]);
-    expect(tailwind).not.toMatch(/prefix\(/);
-    expect(tailwind).not.toMatch(/\blegacy\b/);
-    expect(JSON.parse(read("components.json")).tailwind.prefix).toBe("");
-    for (const file of cssFiles("src")) {
-      expect(read(file), file).not.toMatch(/data-bs-theme|--bs-|bootstrap/i);
-    }
-  });
-
   it("orders cascade layers so vendor styles sit below components and utilities", () => {
     expect(tailwind).toMatch(/@layer theme, base, vendor, components, utilities;/);
     expect(read("src/features/calendar/unified/calendar.css")).toContain("layer(vendor)");

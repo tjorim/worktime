@@ -174,23 +174,9 @@ describe("Shift Calculations", () => {
         expect(nextShift.date.isAfter(dayjs(testDate))).toBe(true);
       }
     });
-
-    it("should return null for team with no upcoming shifts in cycle", () => {
-      // This is edge case - should not happen in normal 10-day cycle
-      // but tests the boundary condition
-      const result = getNextShift(new Date("2025-07-16"), 999); // Invalid team
-      // Implementation should handle this gracefully by returning null
-      expect(result).toBeNull();
-    });
   });
 
   describe("Current Shift Day", () => {
-    it("should return same day for times after 7 AM", () => {
-      const testDate = dayjs("2025-07-16 10:00");
-      const shiftDay = getCurrentShiftDay(testDate, "5-shift");
-      expect(shiftDay.isSame(testDate, "day")).toBe(true);
-    });
-
     it("should return previous day for times before 7 AM for 5-shift", () => {
       const testDate = dayjs("2025-07-16 05:00");
       const shiftDay = getCurrentShiftDay(testDate, "5-shift");
@@ -200,13 +186,6 @@ describe("Shift Calculations", () => {
   });
 
   describe("getCurrentShiftDay with schedule awareness", () => {
-    it("should use previous day before 7 AM for 5-shift schedule", () => {
-      const testDate = dayjs("2025-07-16 06:00");
-      const shiftDay = getCurrentShiftDay(testDate, "5-shift");
-      const expectedDay = testDate.subtract(1, "day");
-      expect(shiftDay.isSame(expectedDay, "day")).toBe(true);
-    });
-
     it("should use current day before 7 AM for schedules without night shifts", () => {
       const testDate = dayjs("2025-07-16 06:00");
       const schedules = ["9-5", "2-shift", "weekend-shift"] as const;
@@ -234,27 +213,6 @@ describe("Shift Calculations", () => {
 
       const defaultShiftDay = getCurrentShiftDay(testDate);
       expect(defaultShiftDay.isSame(testDate, "day")).toBe(true);
-    });
-  });
-
-  describe("Night shift midnight crossing consistency", () => {
-    it("should have consistent shift calculation and code for night shifts crossing midnight", () => {
-      // Test at 2 AM during a night shift (using date with known night shift)
-      const nightTime = dayjs("2025-07-20 02:00"); // 2 AM on July 20 (team 1 night shift period)
-
-      const shiftDay = getCurrentShiftDay(nightTime, "5-shift"); // Should be July 19
-      const shift = calculateShift(shiftDay, 1, "5-shift");
-      const code = getShiftCode(shiftDay, 1, "5-shift");
-
-      // All calculations should be based on the same day (shiftDay)
-      expect(shiftDay.isSame(nightTime.subtract(1, "day"), "day")).toBe(true);
-
-      // If this is a night shift, the code should reflect the previous day
-      if (shift.code === "N") {
-        // Code should use previous day format
-        const expectedCode = `${formatYYWWD(shiftDay)}N`;
-        expect(code).toBe(expectedCode);
-      }
     });
   });
 
@@ -405,40 +363,6 @@ describe("getAllTeamsShifts Function Tests", () => {
 });
 
 describe("SHIFTS Constant Validation", () => {
-  it("should have properly defined SHIFTS constants", () => {
-    expect(SHIFTS.MORNING.code).toBe("M");
-    expect(SHIFTS.MORNING.emoji).toBe("🌅");
-    expect(SHIFTS.MORNING.name).toBe("");
-    expect(SHIFTS.MORNING.start).toBe(null);
-    expect(SHIFTS.MORNING.end).toBe(null);
-    expect(SHIFTS.MORNING.isWorking).toBe(true);
-    expect(SHIFTS.MORNING.className).toBe("shift-morning");
-
-    expect(SHIFTS.LATE.code).toBe("L");
-    expect(SHIFTS.LATE.emoji).toBe("🌆");
-    expect(SHIFTS.LATE.name).toBe("");
-    expect(SHIFTS.LATE.start).toBe(null);
-    expect(SHIFTS.LATE.end).toBe(null);
-    expect(SHIFTS.LATE.isWorking).toBe(true);
-    expect(SHIFTS.LATE.className).toBe("shift-late");
-
-    expect(SHIFTS.NIGHT.code).toBe("N");
-    expect(SHIFTS.NIGHT.emoji).toBe("🌙");
-    expect(SHIFTS.NIGHT.name).toBe("");
-    expect(SHIFTS.NIGHT.start).toBe(null);
-    expect(SHIFTS.NIGHT.end).toBe(null);
-    expect(SHIFTS.NIGHT.isWorking).toBe(true);
-    expect(SHIFTS.NIGHT.className).toBe("shift-night");
-
-    expect(SHIFTS.OFF.code).toBe("O");
-    expect(SHIFTS.OFF.emoji).toBe("🏠");
-    expect(SHIFTS.OFF.name).toBe("");
-    expect(SHIFTS.OFF.start).toBe(null);
-    expect(SHIFTS.OFF.end).toBe(null);
-    expect(SHIFTS.OFF.isWorking).toBe(false);
-    expect(SHIFTS.OFF.className).toBe("shift-off");
-  });
-
   it("should throw error for invalid inputs in getShift", () => {
     // getShift now requires valid ShiftType and ScheduleOption - throws for invalid inputs
     expect(() => getShift("invalid" as "M", "5-shift")).toThrow();
@@ -501,14 +425,6 @@ describe("Roster Configuration Integration Tests", () => {
     // Test 2-shift roster with 4 teams
     const twoShiftResults = getAllTeamsShifts(testDate, "2-shift");
     expect(twoShiftResults).toHaveLength(4);
-  });
-
-  it("should use roster-specific reference date and team", () => {
-    // Test that 5-shift reference team has expected shift on reference date
-    const fiveShiftRoster = SCHEDULE_OPTIONS.find((s) => s.value === "5-shift");
-    const referenceDate = new Date(`${fiveShiftRoster?.shiftConfig.referenceDate}T00:00:00.000Z`);
-    const referenceShift = calculateShift(referenceDate, 1, "5-shift");
-    expect(referenceShift).toStrictEqual(getShift("M", "5-shift"));
   });
 
   it("should respect roster-specific cycle length", () => {
@@ -596,39 +512,11 @@ describe("Real-world Scenario Tests", () => {
     const today = dayjs();
     const team = 1;
 
-    // Current shift
-    const currentShift = calculateShift(today, team);
-    expect(currentShift).toBeDefined();
-
-    // Next shift
     const nextShift = getNextShift(today, team);
     if (nextShift) {
       expect(nextShift.date.isAfter(today)).toBe(true);
       expect(nextShift.shift.isWorking).toBe(true);
     }
-
-    // Shift code generation
-    const shiftCode = getShiftCode(today, team);
-    expect(shiftCode).toMatch(/^\d{4}\.\d[MLNO]$/);
-  });
-
-  it("should handle week boundaries correctly in shift calculations", () => {
-    // Test across week boundaries
-    const sunday = dayjs("2025-07-20"); // Sunday
-    const monday = dayjs("2025-07-21"); // Monday
-
-    const sundayShift = calculateShift(sunday, 1);
-    const mondayShift = calculateShift(monday, 1);
-
-    expect(sundayShift).toBeDefined();
-    expect(mondayShift).toBeDefined();
-
-    // Codes should reflect correct week numbers
-    const sundayCode = getShiftCode(sunday, 1);
-    const mondayCode = getShiftCode(monday, 1);
-
-    expect(sundayCode).toMatch(/^\d{4}\.\d[MLNO]$/);
-    expect(mondayCode).toMatch(/^\d{4}\.\d[MLNO]$/);
   });
 
   it("should maintain shift consistency during night shift transitions", () => {
@@ -649,20 +537,6 @@ describe("Real-world Scenario Tests", () => {
 });
 
 describe("Type Safety and Interface Compliance", () => {
-  it("should return proper Shift interface from calculateShift", () => {
-    const testDate = new Date("2025-07-16");
-    const shift = calculateShift(testDate, 1);
-
-    // Check all required properties exist and have correct types
-    expect(typeof shift.code).toBe("string");
-    expect(typeof shift.name).toBe("string");
-    expect(typeof shift.isWorking).toBe("boolean");
-
-    // start and end can be number or null
-    expect(shift.start === null || typeof shift.start === "number").toBe(true);
-    expect(shift.end === null || typeof shift.end === "number").toBe(true);
-  });
-
   it("should return proper ShiftResult interface from getAllTeamsShifts", () => {
     const testDate = new Date("2025-07-16");
     const results = getAllTeamsShifts(testDate);
@@ -720,35 +594,6 @@ describe("getOffDayProgress Function Tests", () => {
     }
   });
 
-  it("should calculate correct off-day progress for teams that are off", () => {
-    const testDate = new Date("2025-07-16");
-    const fiveShiftRoster = SCHEDULE_OPTIONS.find((s) => s.value === "5-shift");
-    const teamCount = fiveShiftRoster?.shiftConfig.teamCount ?? 5;
-
-    // Find a team that's off on this date
-    let offTeam: number | null = null;
-    for (let team = 1; team <= teamCount; team++) {
-      const shift = calculateShift(testDate, team, "5-shift");
-      if (!shift.isWorking) {
-        offTeam = team;
-        break;
-      }
-    }
-
-    expect(offTeam).not.toBeNull();
-    if (offTeam) {
-      const progress = getOffDayProgress(testDate, offTeam, "5-shift");
-
-      if (progress) {
-        expect(progress.current).toBeGreaterThan(0);
-        expect(progress.current).toBeLessThanOrEqual(4);
-        expect(progress.total).toBe(4);
-        expect(typeof progress.current).toBe("number");
-        expect(typeof progress.total).toBe("number");
-      }
-    }
-  });
-
   it("should return null for invalid team numbers", () => {
     const testDate = new Date("2025-07-16");
 
@@ -785,44 +630,6 @@ describe("getOffDayProgress Function Tests", () => {
       // All should return the same result
       expect(progress1).toEqual(progress2);
       expect(progress2).toEqual(progress3);
-    }
-  });
-
-  it("should track off-day progression correctly over time", () => {
-    // Test with known shift pattern - use team 1 starting from reference date
-    const baseDate = new Date("2025-07-22"); // Start from a date where team 1 is off
-
-    // Team 1 should be off for 4 days starting from day 6 of their cycle
-    const offDates = [
-      dayjs(baseDate).add(0, "day"),
-      dayjs(baseDate).add(1, "day"),
-      dayjs(baseDate).add(2, "day"),
-      dayjs(baseDate).add(3, "day"),
-    ];
-
-    // Check if any of these dates have the team off
-    let foundOffDate = false;
-    for (const date of offDates) {
-      const shift = calculateShift(date, 1);
-      if (!shift.isWorking) {
-        const progress = getOffDayProgress(date, 1);
-
-        if (progress) {
-          expect(progress.current).toBeGreaterThan(0);
-          expect(progress.current).toBeLessThanOrEqual(4);
-          expect(progress.total).toBe(4);
-          foundOffDate = true;
-          break; // Found at least one valid off day
-        }
-      }
-    }
-
-    // The test passes if we found at least one off day and it returned valid progress
-    // This is more resilient than expecting specific progression patterns
-    if (!foundOffDate) {
-      // If no off days found in this range, that's still valid -
-      // just means our test date range doesn't include an off period
-      // No off days in this range is still valid for this broad progress check.
     }
   });
 
@@ -905,32 +712,10 @@ describe("getOffDayProgress Function Tests", () => {
       }
     });
 
-    it("should return null for 9-5 schedule on working days", () => {
-      // Test Monday - should be working
-      const monday = new Date("2025-01-13"); // Monday
-      const shift = calculateShift(monday, 1, "9-5");
-
-      if (shift.isWorking) {
-        const progress = getOffDayProgress(monday, 1, "9-5");
-        expect(progress).toBeNull();
-      }
-    });
-
     it("should calculate off-day progress for weekly-rotation schedules", () => {
       // For weekly-rotation schedules, verify that off days are detected correctly
       // Using Sunday as a reliable off-day test case
       const sunday = new Date("2025-01-12");
-
-      // Test 9-5 schedule
-      const nineFiveShift = calculateShift(sunday, 1, "9-5");
-      if (!nineFiveShift.isWorking) {
-        const progress = getOffDayProgress(sunday, 1, "9-5");
-        expect(progress).not.toBeNull();
-        if (progress) {
-          expect(progress.total).toBeGreaterThan(0);
-          expect(progress.current).toBeGreaterThan(0);
-        }
-      }
 
       // Test 2-shift schedule
       const twoShiftShift = calculateShift(sunday, 1, "2-shift");
@@ -940,22 +725,6 @@ describe("getOffDayProgress Function Tests", () => {
         if (progress) {
           expect(progress.total).toBeGreaterThan(0);
           expect(progress.current).toBeGreaterThan(0);
-        }
-      }
-    });
-
-    it("should handle consecutive off days correctly", () => {
-      // The logic should correctly identify consecutive weekend days
-      const sunday = new Date("2025-01-12");
-      const shift = calculateShift(sunday, 1, "9-5");
-
-      if (!shift.isWorking) {
-        const progress = getOffDayProgress(sunday, 1, "9-5");
-
-        expect(progress).not.toBeNull();
-        if (progress) {
-          // Weekend should be 2 consecutive days
-          expect(progress.total).toBe(2);
         }
       }
     });

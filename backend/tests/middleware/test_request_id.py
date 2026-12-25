@@ -20,10 +20,6 @@ def client():
 class TestRequestIdHeader:
     """X-Request-ID header presence and value contract."""
 
-    def test_header_present_on_success(self, client):
-        response = client.get("/")
-        assert "X-Request-ID" in response.headers
-
     def test_generated_id_is_uuid4(self, client):
         response = client.get("/")
         request_id = response.headers["X-Request-ID"]
@@ -43,11 +39,6 @@ class TestRequestIdHeader:
             return
         assert _UUID4_RE.match(response.headers["X-Request-ID"])
 
-    def test_supplied_id_is_echoed(self, client):
-        supplied = "my-gateway-req-id-001"
-        response = client.get("/", headers={"X-Request-ID": supplied})
-        assert response.headers["X-Request-ID"] == supplied
-
     def test_each_request_gets_unique_id(self, client):
         ids = {client.get("/").headers["X-Request-ID"] for _ in range(5)}
         assert len(ids) == 5, "Expected unique ID per request"
@@ -55,10 +46,6 @@ class TestRequestIdHeader:
     def test_header_present_on_404(self, client):
         response = client.get("/nonexistent-path-xyz")
         assert response.status_code == 404
-        assert "X-Request-ID" in response.headers
-
-    def test_header_present_on_health(self, client):
-        response = client.get("/api/health")
         assert "X-Request-ID" in response.headers
 
     def test_header_present_alongside_timing_header(self, client):

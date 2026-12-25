@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-for (const theme of ["light", "dark"]) {
+import { behaviourThemes, reviewScreenshot } from "./review";
+
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     test(`label deletion restores focus (${theme}, ${width})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 850 });
@@ -10,7 +12,7 @@ for (const theme of ["light", "dark"]) {
       await rawLabels.fill('{"labels":[]}');
       await page.getByRole("button", { name: "Apply Labels JSON", exact: true }).click();
       await expect(page.getByRole("dialog")).toContainText("Remove 1, add 0, change 0");
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1697/${theme}-${width}-replacement.png`,
       });
       await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
@@ -25,7 +27,7 @@ for (const theme of ["light", "dark"]) {
         .press("Enter");
       await expect(trigger).toBeFocused();
       await trigger.press("Enter");
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1719/${theme}-${width}-confirmation.png`,
       });
       await page
@@ -33,13 +35,13 @@ for (const theme of ["light", "dark"]) {
         .getByRole("button", { name: "Delete", exact: true })
         .press("Enter");
       await expect(page.getByRole("button", { name: "Add Label", exact: true })).toBeFocused();
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1719/${theme}-${width}-deleted.png`,
       });
       await page.getByText("Raw labels JSON (import/export)", { exact: true }).click();
       await page.getByRole("textbox", { name: "Labels JSON", exact: true }).fill("invalid draft");
       await page.getByRole("button", { name: "Apply Labels JSON", exact: true }).click();
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1697/${theme}-${width}-invalid.png`,
       });
       await page.getByRole("button", { name: "Simulate refresh" }).click();
@@ -47,7 +49,7 @@ for (const theme of ["light", "dark"]) {
         "invalid draft",
       );
       await expect(page.getByText(/The saved data changed/)).toBeVisible();
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1718/${theme}-${width}-draft.png`,
       });
     });
@@ -72,7 +74,7 @@ test("dirty drafts guard route changes and history separately", async ({ page })
   await expect(page.getByText("Other page")).toBeVisible();
 });
 
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     test(`partial replacement shows saved data and keeps draft (${theme}, ${width})`, async ({
       page,
@@ -88,7 +90,7 @@ for (const theme of ["light", "dark"]) {
       await expect(page.getByText(/Server results: 1 accepted, 1 conflicted/)).toBeVisible();
       await expect(editor).toHaveValue(draft);
       await expect(page.getByText(/The saved data changed/)).toBeVisible();
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1697/${theme}-${width}-partial.png`,
         fullPage: true,
       });

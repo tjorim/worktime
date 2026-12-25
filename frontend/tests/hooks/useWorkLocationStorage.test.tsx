@@ -129,19 +129,6 @@ describe("useWorkLocationStorage", () => {
     expect(result.current.workLocationMap.has("2026-02-18")).toBe(false);
   });
 
-  it("returns true when the location is stored successfully", () => {
-    const { result } = renderHook(() => useWorkLocationStorage(2026), {
-      wrapper: makeWrapper(),
-    });
-
-    let success!: boolean;
-    act(() => {
-      success = result.current.setLocationForDate("2026-02-18", "home");
-    });
-
-    expect(success).toBe(true);
-  });
-
   describe("getLocationForDate", () => {
     it("returns null when no explicit entry exists, regardless of officeCountry", () => {
       const { result } = renderHook(() => useWorkLocationStorage(2026), {

@@ -53,22 +53,24 @@ describe("ErrorBoundary", () => {
       expect(screen.getByRole("button", { name: m.error_boundary_reload() })).toBeInTheDocument();
     });
 
-    it("handles try again button click", async () => {
+    it("shows the content again after Try Again once the cause is gone", async () => {
       const user = userEvent.setup();
+      let broken = true;
+      const Recovers = () => {
+        if (broken) throw new Error("Test error");
+        return <div>Recovered</div>;
+      };
 
       render(
         <ErrorBoundary>
-          <ThrowError shouldThrow={true} />
+          <Recovers />
         </ErrorBoundary>,
       );
 
-      const tryAgainButton = screen.getByRole("button", { name: m.error_boundary_try_again() });
-      await user.click(tryAgainButton);
+      broken = false;
+      await user.click(screen.getByRole("button", { name: m.error_boundary_try_again() }));
 
-      // After reset, should show error UI again since component still throws
-      expect(
-        screen.getByRole("button", { name: m.error_boundary_try_again() }),
-      ).toBeInTheDocument();
+      expect(screen.getByText("Recovered")).toBeInTheDocument();
     });
 
     it("renders custom fallback when provided", () => {

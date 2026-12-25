@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mockHolidays } from "./mockHolidays";
+import { reviewing } from "./review";
 
 // Verify the real cascade and keyboard behavior without an account or helper process.
 test.use({ serviceWorkers: "block" });
@@ -155,9 +156,11 @@ for (const theme of ["light", "dark"] as const) {
         element.scrollLeft = scrollLeft;
       }, scrollLeft);
       await grid.scrollIntoViewIfNeeded();
-      const gridScreenshot = testInfo.outputPath("grid.png");
-      await page.screenshot({ path: gridScreenshot });
-      await testInfo.attach("grid", { path: gridScreenshot, contentType: "image/png" });
+      if (reviewing) {
+        const gridScreenshot = testInfo.outputPath("grid.png");
+        await page.screenshot({ path: gridScreenshot });
+        await testInfo.attach("grid", { path: gridScreenshot, contentType: "image/png" });
+      }
       await today.hover();
       await expect(page.locator('[role="tooltip"][data-open]')).toContainText("Annual leave");
       await page.keyboard.press("Escape");
@@ -166,9 +169,11 @@ for (const theme of ["light", "dark"] as const) {
       await today.focus();
       await expect(page.locator('[role="tooltip"][data-open]')).toContainText("Annual leave");
       await expect(today).toBeFocused();
-      const detailsScreenshot = testInfo.outputPath("details.png");
-      await page.screenshot({ path: detailsScreenshot });
-      await testInfo.attach("details", { path: detailsScreenshot, contentType: "image/png" });
+      if (reviewing) {
+        const detailsScreenshot = testInfo.outputPath("details.png");
+        await page.screenshot({ path: detailsScreenshot });
+        await testInfo.attach("details", { path: detailsScreenshot, contentType: "image/png" });
+      }
       await page.keyboard.press("Tab");
       await expect(half).toBeFocused();
       await expect(page.locator('[role="tooltip"][data-open]')).toContainText("Dentist");

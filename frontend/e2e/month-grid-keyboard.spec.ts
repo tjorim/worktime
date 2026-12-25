@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "./axe";
+import { reviewScreenshot } from "./review";
 
 for (const theme of ["light", "dark"] as const) {
   for (const width of [1280, 390]) {
@@ -31,7 +32,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.locator(":focus")).toHaveAccessibleDescription(/8 December 2026/);
       await page.keyboard.press("PageUp");
       await expect(page.locator(":focus")).toHaveAccessibleDescription(/8 November 2026/);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1699/${theme}-${width}-grid.png`,
       });
     });

@@ -69,12 +69,6 @@ describe("TimeTrackingView", () => {
       expect(weeklyButton).toBeInTheDocument();
     });
 
-    it("should show daily view by default", () => {
-      renderWithSettings();
-
-      expect(screen.getByText("Daily Time Tracking")).toBeInTheDocument();
-    });
-
     it("should have icons in view toggle buttons", () => {
       renderWithSettings();
 
@@ -244,12 +238,6 @@ describe("TimeTrackingView", () => {
       const card = container.querySelector("[data-slot=card]");
       expect(card).toBeInTheDocument();
     });
-
-    it("should have proper card header structure", () => {
-      renderWithSettings();
-
-      expect(screen.getByText("Daily Time Tracking")).toBeInTheDocument();
-    });
   });
 
   describe("Layout", () => {
@@ -258,13 +246,6 @@ describe("TimeTrackingView", () => {
 
       const viewContainer = container.querySelector('[data-slot="time-tracking-view"]');
       expect(viewContainer).toHaveClass("flex", "flex-col", "gap-3");
-    });
-
-    it("should render buttons in a ButtonGroup", () => {
-      renderWithSettings();
-
-      const buttonGroup = screen.getByRole("group", { name: /Toggle time tracking view/i });
-      expect(buttonGroup).toBeInTheDocument();
     });
   });
 });

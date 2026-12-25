@@ -278,27 +278,6 @@ describe("WelcomeWizard Integration Tests", () => {
       expect(onHide).toHaveBeenCalledTimes(1);
       expect(onTeamSelect).not.toHaveBeenCalled();
     });
-
-    it("should close without changing team when clicking back from team selection", async () => {
-      const user = userEvent.setup();
-      const onHide = vi.fn();
-
-      renderWithProviders(<WelcomeWizard {...defaultProps} mode="change-team" onHide={onHide} />, {
-        hasCompletedOnboarding: true,
-        myTeam: 3,
-        scheduleType: "5-shift",
-      });
-
-      await waitFor(() => expect(screen.getByText(/Choose your team/i)).toBeInTheDocument());
-
-      // In change-team mode with only team selection step, there is no Back button
-      // User can only Cancel or select a team
-      const cancelButton = screen.getByRole("button", { name: /Cancel/i });
-      await user.click(cancelButton);
-
-      // Should close modal
-      expect(onHide).toHaveBeenCalledTimes(1);
-    });
   });
 
   // ==========================================================================
@@ -306,33 +285,6 @@ describe("WelcomeWizard Integration Tests", () => {
   // ==========================================================================
 
   describe("Change-Schedule Flow", () => {
-    it("should open wizard in change-schedule mode", async () => {
-      const onScheduleSelect = vi.fn();
-
-      renderWithProviders(
-        <WelcomeWizard
-          {...defaultProps}
-          mode="change-schedule"
-          onScheduleSelect={onScheduleSelect}
-        />,
-        {
-          hasCompletedOnboarding: true,
-          myTeam: 1,
-          scheduleType: "5-shift",
-        },
-      );
-
-      // Should start at schedule selection
-      await waitFor(() => {
-        expect(screen.getByText(/Which schedule matches your work pattern\?/i)).toBeInTheDocument();
-      });
-
-      // Should show step progress (1 of whatever total is appropriate)
-      await waitFor(() => {
-        expect(screen.getByText(/Step 1 of/i)).toBeInTheDocument();
-      });
-    });
-
     it("should show Cancel button in change-schedule mode", async () => {
       const user = userEvent.setup();
       const onHide = vi.fn();
@@ -408,39 +360,6 @@ describe("WelcomeWizard Integration Tests", () => {
       await user.click(timeOffSwitch);
 
       // Disabling time off should keep this step visible so users can still continue explicitly
-      await waitFor(() =>
-        expect(screen.getByRole("heading", { name: /Set Up Time Off/i })).toBeInTheDocument(),
-      );
-    }, 15000);
-
-    it("should handle schedule change during active wizard session", async () => {
-      const user = userEvent.setup();
-
-      // Start with 5-shift
-      seedUserState({
-        scheduleType: "5-shift",
-        hasCompletedOnboarding: false,
-      });
-
-      render(<App />);
-
-      await findModalTitle(/Welcome to Worktime/i);
-
-      // Navigate to team selection
-      await user.click(screen.getByRole("button", { name: /Let's Get Started/i }));
-      await user.click(screen.getByRole("button", { name: /Choose a Schedule/i }));
-      await user.click(screen.getByRole("button", { name: /5-shift/i }));
-      await user.click(screen.getByRole("button", { name: /Continue/i }));
-
-      // Simulate external schedule change (via another tab or programmatic update)
-      const currentState = JSON.parse(localStorage.getItem("worktime_user_state") || "{}");
-      currentState.scheduleType = "9-5";
-      localStorage.setItem("worktime_user_state", JSON.stringify(currentState));
-
-      // Continue with wizard - should still function
-      await user.click(screen.getByLabelText(/Select Team 2/i));
-
-      // Wizard should complete
       await waitFor(() =>
         expect(screen.getByRole("heading", { name: /Set Up Time Off/i })).toBeInTheDocument(),
       );

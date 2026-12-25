@@ -183,11 +183,12 @@ describe("useLiveTime", () => {
 
     expect(result.current).toBe(mockTime);
 
-    // Should still update
+    const nextTime = { format: vi.fn(() => "14:31") } as unknown as Dayjs;
+    vi.mocked(dayjs).mockReturnValue(nextTime);
     act(() => {
       vi.advanceTimersByTime(1000);
     });
 
-    expect(dayjs).toHaveBeenCalled(); // Should be called after re-mount
+    expect(result.current).toBe(nextTime);
   });
 });

@@ -55,15 +55,6 @@ describe("useShiftCalculation", () => {
       expect(dayjs.isDayjs(result.current.currentDate)).toBe(true);
       expect(result.current.currentShift).toBeNull();
     });
-
-    it("initializes with a null team before settings are loaded", () => {
-      const { result } = renderHook(() => useShiftCalculation(), {
-        wrapper,
-      });
-
-      // Should start with default null value
-      expect(result.current.myTeam).toBeNull();
-    });
   });
 
   describe("Team Selection", () => {
@@ -159,14 +150,6 @@ describe("useShiftCalculation", () => {
 
       expect(result.current.currentShift).toBeNull();
       expect(result.current.nextShift).toBeNull();
-    });
-
-    it("provides current shift day", () => {
-      const { result } = renderHook(() => useShiftCalculation(), {
-        wrapper,
-      });
-
-      expect(dayjs.isDayjs(result.current.currentShiftDay)).toBe(true);
     });
   });
 

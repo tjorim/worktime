@@ -722,20 +722,6 @@ describe("useTimeTrackingStorage", () => {
   });
 
   describe("updateTemplates", () => {
-    it("replaces all templates", () => {
-      const { result } = renderHook(() => useTimeTrackingStorage());
-      const templateId = nextId("tpl");
-
-      act(() => {
-        result.current.updateTemplates([
-          { id: templateId, text: "Template", label: "Support", start: "08:00", stop: "09:00" },
-        ]);
-      });
-
-      expect(result.current.templates).toHaveLength(1);
-      expect(result.current.templates[0]!.id).toBe(templateId);
-    });
-
     it("replaces existing templates", async () => {
       const oldId = nextId("tpl-old");
       const newId = nextId("tpl-new");

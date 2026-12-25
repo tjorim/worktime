@@ -1,7 +1,7 @@
 import type { SyncPushResponse } from "@/api-types";
 import { expect, test } from "@playwright/test";
 import type { WorktimeTestHooks } from "./testHooks";
-import { mkdir } from "node:fs/promises";
+import { behaviourThemes, reviewScreenshot } from "./review";
 
 test("pending, offline, retry, recovery and account and connection load failures", async ({
   page,
@@ -33,11 +33,10 @@ test("pending, offline, retry, recovery and account and connection load failures
   await page.goto("/settings?section=account");
   const indicator = page.getByRole("status", { name: /^Sync status:/ });
   await expect(indicator).toContainText("Synced");
-  await mkdir("test-results/review-screenshots/1681", { recursive: true });
   const capture = async (state: string) => {
     for (const close of await page.getByRole("button", { name: "Close notification" }).all())
       await close.click();
-    for (const theme of ["light", "dark"]) {
+    for (const theme of behaviourThemes) {
       await page.evaluate((theme) => {
         const raw = JSON.parse(localStorage.getItem("worktime_user_state")!);
         raw.settings.theme = theme;
@@ -57,7 +56,7 @@ test("pending, offline, retry, recovery and account and connection load failures
         if (state === "pending") await expect(indicator).toContainText(/pending/);
         if (state === "synced" || state === "recovered")
           await expect(indicator).toContainText("Synced");
-        await page.screenshot({
+        await reviewScreenshot(page, {
           path: `test-results/review-screenshots/1681/${state}-${theme}-${width}.png`,
           fullPage: true,
         });

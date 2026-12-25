@@ -164,12 +164,6 @@ describe("GanttView", () => {
     clearTasksCollection();
   });
 
-  it('renders the "Add Task" button', () => {
-    renderWithSettings(<GanttView />);
-
-    expect(screen.getByRole("button", { name: "Add Task" })).toBeInTheDocument();
-  });
-
   it("opens modal and creates a task", async () => {
     const user = userEvent.setup();
     renderWithSettings(<GanttView />);

@@ -72,15 +72,6 @@ class AccountScreenTest {
     }
 
     @Test
-    fun noLongerOffersNativeManagementWorkflows() {
-        renderAccount()
-
-        listOf("Work location defaults", "Labels", "Templates", "Danger zone", "Delete my account").forEach {
-            composeTestRule.onNodeWithText(it).assertDoesNotExist()
-        }
-    }
-
-    @Test
     fun webManagementCard_opensEachEntryPointAndHidesAdministrationFromMembers() {
         val opened = mutableListOf<WebEntryPoint>()
         composeTestRule.setContent {

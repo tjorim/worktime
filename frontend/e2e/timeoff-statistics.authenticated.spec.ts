@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { USER_STATE_STORAGE_KEY } from "@/config/storageKeys";
 import { localStorageKey } from "@/paraglide/runtime.js";
+import { behaviourThemes, reviewing } from "./review";
 
 const entries = `2026/11/09 # Holiday
 k2026/11/10 # Office
@@ -9,7 +10,7 @@ ea2026/11/12 # Weekend
 b2026/11/13 # Business trip
 s2026/11/16 # Training`;
 
-for (const colorScheme of ["light", "dark"] as const) {
+for (const colorScheme of behaviourThemes) {
   for (const width of [1366, 390]) {
     test.describe(`Time off statistics (${colorScheme}, ${width})`, () => {
       test.use({ colorScheme, viewport: { width, height: width === 390 ? 844 : 768 } });
@@ -53,10 +54,12 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         await stats.scrollIntoViewIfNeeded();
         await expect(stats).toBeInViewport({ ratio: 1 });
-        const name = `time-off-statistics-${colorScheme}-${width}`;
-        const path = `test-results/review-screenshots/1982/${name}.png`;
-        await page.screenshot({ path });
-        await testInfo.attach(name, { path, contentType: "image/png" });
+        if (reviewing) {
+          const name = `time-off-statistics-${colorScheme}-${width}`;
+          const path = `test-results/review-screenshots/1982/${name}.png`;
+          await page.screenshot({ path });
+          await testInfo.attach(name, { path, contentType: "image/png" });
+        }
       });
     });
   }

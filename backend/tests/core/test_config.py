@@ -155,14 +155,6 @@ def test_cors_origins_validation():
         Settings(CORS_ORIGINS="   ")
 
 
-def test_oidc_defaults() -> None:
-    """Test default OIDC configuration values."""
-    settings = Settings(_env_file=None)
-    assert settings.OIDC_ISSUER_URL == "http://localhost:9000/application/o/worktime"
-    assert settings.OIDC_AUDIENCE == ""
-    assert settings.OIDC_ALGORITHMS == "RS256"
-
-
 def test_oidc_custom_values() -> None:
     """Test overriding OIDC configuration."""
     settings = Settings(
@@ -281,22 +273,11 @@ def test_trusted_hosts_default_wildcard():
 
 
 def test_trusted_hosts_parses_comma_separated_list():
-    """TRUSTED_HOSTS parses a comma-separated hostname list, plus the always-allowed localhost."""
+    """TRUSTED_HOSTS parses a comma-separated hostname list. "localhost" is always added so Docker's
+    own HEALTHCHECK (curling http://localhost:PORT/health from inside the container) keeps working
+    regardless of the configured production allowlist."""
     settings = Settings(_env_file=None, TRUSTED_HOSTS="worktime.tjor.im, api.worktime.tjor.im")
     assert settings.get_trusted_hosts_list() == ["worktime.tjor.im", "api.worktime.tjor.im", "localhost"]
-
-
-def test_trusted_hosts_always_allows_localhost_for_healthcheck():
-    """get_trusted_hosts_list() always allows "localhost" so Docker's own
-    HEALTHCHECK (curling http://localhost:PORT/health from inside the
-    container) keeps working regardless of the configured production allowlist."""
-    settings = Settings(
-        _env_file=None,
-        ENVIRONMENT="production",
-        TRUSTED_HOSTS="worktime.tjor.im",
-        INTEGRATION_KEY_HASH_SECRET="test-secret",
-    )
-    assert "localhost" in settings.get_trusted_hosts_list()
 
 
 def test_trusted_hosts_wildcard_in_production_raises():

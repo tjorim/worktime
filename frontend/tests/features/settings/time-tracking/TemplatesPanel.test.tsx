@@ -196,11 +196,15 @@ describe("TemplatesPanel", () => {
       await waitFor(() => expect(submitButton).toBeDisabled());
     });
 
-    it("disables submit when no labels are available", () => {
-      renderPanel({ labels: [] });
+    it("disables submit when no labels are available", async () => {
+      const user = userEvent.setup();
+      renderPanel({ labels: [], templates: [] });
 
-      // The Add Template button opens a modal, but we can check the modal behavior
-      // by looking at the disabled state of the submit button
+      await user.click(screen.getByRole("button", { name: /Add Template/i }));
+
+      const dialog = screen.getByRole("dialog");
+      await user.type(within(dialog).getByLabelText(/Task name/i), "Test");
+      expect(within(dialog).getByRole("button", { name: /Save Template/i })).toBeDisabled();
     });
   });
 

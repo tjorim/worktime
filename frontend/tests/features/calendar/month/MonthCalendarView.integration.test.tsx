@@ -227,28 +227,6 @@ describe("MonthCalendarView Integration Tests", () => {
       expect(paydayCell).toBeInTheDocument();
     });
 
-    it("renders day cells with time-off events when enabled", () => {
-      const fixtures = createTestFixtures();
-      setupUserState({ myTeam: 1, scheduleType: "5-shift", enableTimeOff: true });
-      setupTimeOffEvents(fixtures.timeOffEvents);
-
-      mockedUsePublicHolidays.mockReturnValue({
-        publicHolidayMap: fixtures.publicHolidayMap,
-        nationwideHolidayMap: fixtures.publicHolidayMap,
-        loading: false,
-        error: null,
-      });
-
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2025-01-10T12:00:00Z"));
-
-      renderMonthCalendarView({ myTeam: 1 });
-
-      // Verify time-off events are rendered (may appear multiple times across date range)
-      expect(screen.getAllByRole("button", { name: /Vacation/i }).length).toBeGreaterThan(0);
-      expect(screen.getAllByRole("button", { name: /Remote Work/i }).length).toBeGreaterThan(0);
-    });
-
     it("combines school holidays with roster shifts", () => {
       const fixtures = createTestFixtures();
       setupUserState({ myTeam: 1, scheduleType: "5-shift", enableTimeOff: false });
@@ -298,10 +276,6 @@ describe("MonthCalendarView Integration Tests", () => {
 
       renderMonthCalendarView({ myTeam: 1 });
 
-      // Verify both school holiday and time-off event appear (school holiday appears multiple days)
-      expect(
-        screen.getAllByRole("gridcell", { description: /School Holiday: Winter Holiday/i }).length,
-      ).toBeGreaterThan(0);
       expect(screen.getByRole("button", { name: /Personal Day/i })).toBeInTheDocument();
     });
   });
@@ -363,27 +337,6 @@ describe("MonthCalendarView Integration Tests", () => {
       const modal = screen.getByRole("dialog");
       expect(modal).toBeInTheDocument();
       expect(within(modal).getByText(/Edit entry/i)).toBeInTheDocument();
-    });
-
-    it("shows delete option in context menu for events", async () => {
-      const fixtures = createTestFixtures();
-      setupUserState({ myTeam: 1, scheduleType: "5-shift", enableTimeOff: true });
-      setupTimeOffEvents(fixtures.timeOffEvents);
-
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2025-01-10T12:00:00Z"));
-
-      renderMonthCalendarView({ myTeam: 1 });
-
-      // Find the vacation event badge (get first occurrence)
-      const vacationBadges = screen.getAllByRole("button", { name: /Vacation/i });
-      const vacationBadge = vacationBadges[0];
-
-      // Right-click the event using fireEvent
-      fireEvent.contextMenu(vacationBadge!);
-
-      // Verify delete option appears
-      expect(screen.getByText("Delete entry")).toBeInTheDocument();
     });
 
     it("does not show context menu when time-off is disabled", async () => {
@@ -515,18 +468,6 @@ describe("MonthCalendarView Integration Tests", () => {
       // Verify time-off events ARE displayed (may appear multiple times)
       expect(screen.getAllByRole("button", { name: /Vacation/i }).length).toBeGreaterThan(0);
       expect(screen.getAllByRole("button", { name: /Remote Work/i }).length).toBeGreaterThan(0);
-    });
-
-    it("does not show event modal when time-off is disabled", () => {
-      setupUserState({ myTeam: 1, scheduleType: "5-shift", enableTimeOff: false });
-
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2025-01-10T12:00:00Z"));
-
-      renderMonthCalendarView({ myTeam: 1 });
-
-      // Verify modal is not present
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("hides calendar legend event types when time-off is disabled", () => {

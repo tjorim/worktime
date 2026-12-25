@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { behaviourThemes, reviewScreenshot } from "./review";
 
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     test(`legacy dependency warnings in table (${theme}, ${width})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -9,7 +10,7 @@ for (const theme of ["light", "dark"]) {
       await expect(page.getByText("A task cannot depend on itself.")).toBeVisible();
       await expect(page.getByText("These dependencies create a cycle.").first()).toBeVisible();
       await page.getByText("Choose dependencies that still exist.").scrollIntoViewIfNeeded();
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1701/table-${theme}-${width}.png`,
       });
     });
@@ -24,7 +25,7 @@ for (const theme of ["light", "dark"]) {
         await expect(page.getByRole("alert")).toHaveText(message);
         await page.getByRole("button", { name: "Save Changes", exact: true }).click();
         await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
-        await page.screenshot({
+        await reviewScreenshot(page, {
           path: `test-results/review-screenshots/1701/${reason}-${theme}-${width}.png`,
         });
       });

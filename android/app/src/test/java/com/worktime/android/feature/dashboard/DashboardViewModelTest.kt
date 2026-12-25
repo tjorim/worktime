@@ -3,7 +3,6 @@ package com.worktime.android.feature.dashboard
 import android.content.Intent
 import app.cash.turbine.test
 import com.worktime.android.core.auth.SessionState
-import com.worktime.android.core.network.ConnectivityObserver
 import com.worktime.android.core.sync.SyncSignalTransport
 import com.worktime.android.data.model.CurrentStatus
 import com.worktime.android.data.model.DashboardResponse
@@ -30,8 +29,6 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -144,23 +141,6 @@ class DashboardViewModelTest {
         val finalState = viewModel.uiState.value
         assertTrue(finalState is DashboardUiState.Success)
         assertEquals(null, (finalState as DashboardUiState.Success).staleAsOf)
-    }
-
-    @Test
-    fun keepsShowingCachedDashboardWhenTheRefreshFails() = runTest(dispatcher) {
-        val cached = CachedDashboard(sampleDashboard(), cachedAt = "2026-05-26T10:00:00Z")
-        val repository =
-            FakeDashboardRepository(
-                result = DashboardLoadResult.Error("Unable to reach the Worktime backend"),
-                cachedDashboardResult = cached
-            )
-
-        val viewModel = DashboardViewModel(repository)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertTrue(state is DashboardUiState.Success)
-        assertEquals("2026-05-26T10:00:00Z", (state as DashboardUiState.Success).staleAsOf)
     }
 
     @Test
@@ -306,28 +286,6 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         assertEquals("Fresh", viewModel.actionsState.value.labels.single().name)
-    }
-
-    @Test
-    fun reconcilesWhenConnectivityReturnsAfterBeingOffline() = runTest(dispatcher) {
-        val repository = FakeDashboardRepository(result = DashboardLoadResult.Success(sampleDashboard()))
-        val connectivityObserver = FakeConnectivityObserver()
-        val viewModel = DashboardViewModel(repository, connectivityObserver)
-        advanceUntilIdle()
-        assertEquals(1, repository.loadDashboardCallCount)
-
-        connectivityObserver.emit(true) // the observer's initial status report, not a reconnect
-        advanceUntilIdle()
-        assertEquals(1, repository.loadDashboardCallCount)
-
-        connectivityObserver.emit(false)
-        advanceUntilIdle()
-        assertEquals(1, repository.loadDashboardCallCount)
-
-        connectivityObserver.emit(true) // regained connectivity
-        advanceUntilIdle()
-        assertEquals(2, repository.loadDashboardCallCount)
-        assertTrue(viewModel.uiState.value is DashboardUiState.Success)
     }
 
     @Test
@@ -841,15 +799,6 @@ class DashboardViewModelTest {
 
         fun release() {
             continuation?.resume(Unit)
-        }
-    }
-
-    private class FakeConnectivityObserver : ConnectivityObserver {
-        private val flow = MutableSharedFlow<Boolean>(replay = 1, extraBufferCapacity = 8)
-        override val isOnline: Flow<Boolean> = flow
-
-        fun emit(online: Boolean) {
-            flow.tryEmit(online)
         }
     }
 

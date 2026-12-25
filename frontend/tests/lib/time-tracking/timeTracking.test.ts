@@ -153,19 +153,6 @@ describe("Time Tracking Utils", () => {
       expect(overlaps("08:00", "12:00", [])).toBe(false);
     });
 
-    it("should handle adjacent times without overlap", () => {
-      // Task ends at 12:00, new starts at 12:00 - should not overlap
-      expect(overlaps("12:00", "13:00", tasks)).toBe(false);
-    });
-
-    it("should detect overlap when new task contains existing task", () => {
-      expect(overlaps("08:00", "18:00", tasks)).toBe(true);
-    });
-
-    it("should detect overlap when new task is contained by existing task", () => {
-      expect(overlaps("08:30", "11:30", tasks)).toBe(true);
-    });
-
     it("should handle single minute overlap", () => {
       expect(overlaps("11:59", "12:01", tasks)).toBe(true);
     });

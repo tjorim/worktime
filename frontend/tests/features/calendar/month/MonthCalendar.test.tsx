@@ -319,14 +319,6 @@ describe("MonthCalendar", () => {
       expect(eventButtons.length).toBe(5);
     });
 
-    it("should show event type label when no title provided", () => {
-      const entries = [createDateEntry({ note: null, entryType: "vacation" })];
-
-      render(<MonthCalendar {...defaultProps} entries={entries} />);
-
-      expect(screen.getByRole("button", { name: /View Vacation/i })).toBeInTheDocument();
-    });
-
     it("should handle long-range events efficiently (performance optimization)", () => {
       // Create an event spanning multiple years
       const entries = [

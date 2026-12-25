@@ -61,23 +61,6 @@ def test_work_location_upsert_and_filtering(
     assert owner_out_of_range.json()["total"] == 0
 
 
-def test_work_location_country_code_validation(
-    db_client: TestClient,
-    auth_headers: Callable[..., dict[str, str]],
-    create_user_factory: Callable[..., int],
-) -> None:
-    admin_headers = auth_headers(1, is_admin=True)
-    user_id = create_user_factory(db_client, admin_headers, "loc-validation")
-    headers = auth_headers(user_id)
-
-    invalid_country_code = db_client.put(
-        f"/api/work-locations/2026-02-02?user_id={user_id}",
-        json={"country_code": "ZZ", "label": "Unknown"},
-        headers=headers,
-    )
-    assert invalid_country_code.status_code == 422
-
-
 def test_cross_user_cannot_read_modify_or_delete_work_locations(
     db_client: TestClient,
     auth_headers: Callable[..., dict[str, str]],

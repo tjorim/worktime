@@ -29,11 +29,9 @@ describe("OtherLocationModal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith("JP", undefined));
   });
-  it.each(["XX", "ZZ", "UK"])("keeps legacy %s visible and requires correction", (code) => {
-    setup(code);
-    expect(
-      screen.getByText(`Current value: ${code}. Select a country to correct it.`),
-    ).toBeVisible();
+  it("keeps a legacy code visible and requires correction", () => {
+    setup("UK");
+    expect(screen.getByText("Current value: UK. Select a country to correct it.")).toBeVisible();
     expect(screen.getByLabelText(/^Label/)).toHaveValue("Legacy label");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });

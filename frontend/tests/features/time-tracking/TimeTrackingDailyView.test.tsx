@@ -248,14 +248,7 @@ describe("TimeTrackingDailyView", () => {
     it("labels the timer action Start Now without an idle suffix", () => {
       renderView();
 
-      expect(screen.queryByText("Quick Timer")).not.toBeInTheDocument();
-      expect(
-        screen.queryByText("Start a task now and stop it when you're done."),
-      ).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: /^Start Now$/ })).toBeInTheDocument();
-      expect(
-        screen.queryByText("Idle", { selector: "[data-slot=badge], [data-slot=running-status]" }),
-      ).not.toBeInTheDocument();
     });
 
     it("starts a timer when a task name is provided", async () => {
@@ -965,24 +958,6 @@ describe("TimeTrackingDailyView", () => {
   });
 
   describe("Task Management", () => {
-    it("provides remove action via context menu", () => {
-      const today = dayjs().format("YYYY-MM-DD");
-      const tasks: StoredTimeTrackingTask[] = [
-        {
-          id: "1",
-          text: "Task",
-          label: "Support",
-          startTime: `${today}T08:00`,
-          stopTime: `${today}T12:00`,
-        },
-      ];
-
-      const { container } = renderView({ tasks });
-      const taskItem = container.querySelector("[data-slot=task-row]")!;
-      fireEvent.contextMenu(taskItem);
-      expect(screen.getByText("Remove")).toBeInTheDocument();
-    });
-
     it("invokes callback on task removal via context menu", async () => {
       const user = userEvent.setup();
       const today = dayjs().format("YYYY-MM-DD");

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { behaviourThemes, reviewScreenshot } from "./review";
 
-for (const theme of ["light", "dark"]) {
+for (const theme of behaviourThemes) {
   for (const width of [1280, 390]) {
     test(`timer starts at zero and short tasks are explained (${theme}, ${width})`, async ({
       page,
@@ -12,14 +13,14 @@ for (const theme of ["light", "dark"]) {
         "Required for completed tasks. Start Now uses “Untitled task” if left blank.",
       );
       await page.mouse.move(0, 0);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1699/${theme}-${width}-timer-idle.png`,
       });
 
       await page.getByRole("button", { name: /Start Now/ }).click();
       await expect(page.getByRole("button", { name: /Stop Timer · 00:00:0[0-2]/ })).toBeVisible();
       await page.mouse.move(0, 0);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1699/${theme}-${width}-timer-running.png`,
       });
 
@@ -28,7 +29,7 @@ for (const theme of ["light", "dark"]) {
       const dialog = page.getByRole("alertdialog");
       await expect(dialog).toContainText("Tasks are saved in whole minutes");
       await page.mouse.move(0, 0);
-      await page.screenshot({
+      await reviewScreenshot(page, {
         path: `test-results/review-screenshots/1699/${theme}-${width}-timer-short.png`,
       });
       await dialog.getByRole("button", { name: "Cancel" }).click();

@@ -44,13 +44,6 @@ describe("TimeOffRawView", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("should render the card with accordion header", () => {
-    render(<TimeOffRawView {...defaultProps} />, { wrapper: toastWrapper });
-
-    const header = screen.getByRole("button", { name: /Raw \.hday Editor/i });
-    expect(header).toBeInTheDocument();
-  });
-
   it("should display textarea with correct value", () => {
     const { rerender } = render(<TimeOffRawView {...defaultProps} rawText="2025/01/15 # Test" />, {
       wrapper: toastWrapper,

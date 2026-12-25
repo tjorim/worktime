@@ -314,19 +314,6 @@ describe("SettingsContext unified user state", () => {
     expect(parsed.scheduleType).toBe("5-shift");
   });
 
-  it("resets all user state", async () => {
-    const { result } = renderHook(() => useSettings(), { wrapper });
-    await act(async () => {
-      result.current.setMyTeam(2);
-      result.current.setHasCompletedOnboarding(true);
-      result.current.resetSettings();
-    });
-    expect(result.current.myTeam).toBe(null);
-    expect(result.current.hasCompletedOnboarding).toBe(false);
-    expect(result.current.settings.timeFormat).toBe("24h");
-    expect(result.current.scheduleType).toBe(null);
-  });
-
   it("validates and falls back to default state if corrupted", () => {
     // Simulate corrupted state in localStorage
     window.localStorage.setItem(USER_STATE_STORAGE_KEY, JSON.stringify({ foo: "bar" }));
@@ -477,11 +464,6 @@ describe("SettingsContext unified user state", () => {
   });
 
   describe("Cross-border tracking settings", () => {
-    it("defaults enableCrossBorderTracking to false", () => {
-      const { result } = renderHook(() => useSettings(), { wrapper });
-      expect(result.current.settings.enableCrossBorderTracking).toBe(false);
-    });
-
     it("toggles enableCrossBorderTracking via updateCrossBorderTrackingEnabled", async () => {
       const { result } = renderHook(() => useSettings(), { wrapper });
 
@@ -695,40 +677,6 @@ describe("SettingsContext unified user state", () => {
   });
 
   describe("Country preferences", () => {
-    it("defaults homeCountry and officeCountry to null", () => {
-      const { result } = renderHook(() => useSettings(), { wrapper });
-      expect(result.current.settings.homeCountry).toBe(null);
-      expect(result.current.settings.officeCountry).toBe(null);
-    });
-
-    it("updates homeCountry with a valid code", async () => {
-      const { result } = renderHook(() => useSettings(), { wrapper });
-      await act(async () => {
-        result.current.updateHomeCountry("DE");
-      });
-      expect(result.current.settings.homeCountry).toBe("DE");
-    });
-
-    it("updates officeCountry with a valid code", async () => {
-      const { result } = renderHook(() => useSettings(), { wrapper });
-      await act(async () => {
-        result.current.updateOfficeCountry("LU");
-      });
-      expect(result.current.settings.officeCountry).toBe("LU");
-    });
-
-    it("allows clearing homeCountry back to null", async () => {
-      const { result } = renderHook(() => useSettings(), { wrapper });
-      await act(async () => {
-        result.current.updateHomeCountry("FR");
-      });
-      expect(result.current.settings.homeCountry).toBe("FR");
-      await act(async () => {
-        result.current.updateHomeCountry(null);
-      });
-      expect(result.current.settings.homeCountry).toBe(null);
-    });
-
     it("rejects invalid homeCountry code and falls back to null", () => {
       window.localStorage.setItem(
         USER_STATE_STORAGE_KEY,

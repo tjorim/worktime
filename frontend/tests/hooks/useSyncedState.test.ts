@@ -3,13 +3,6 @@ import { renderHook, act } from "@testing-library/react";
 import { useSyncedState } from "@/hooks/useSyncedState";
 
 describe("useSyncedState", () => {
-  it("should initialize with the provided prop value", () => {
-    const initialValue = "initial";
-    const { result } = renderHook(() => useSyncedState(initialValue));
-
-    expect(result.current[0]).toBe(initialValue);
-  });
-
   it("should update state when prop changes", () => {
     const { result, rerender } = renderHook(({ value }) => useSyncedState(value), {
       initialProps: { value: "first" },

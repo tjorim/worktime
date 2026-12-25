@@ -112,9 +112,15 @@ The obsolete `/api/time-tracking/state` and `/api/time-off/requests` mocks and
 mock-only scenarios were removed: the app has no callers or backend routes for
 them. Tracking and time off use local collections and the real sync handlers.
 
-## Review screenshots
+## Themes and review screenshots
 
-Specs that capture screenshots for review write them to
-`frontend/test-results/review-screenshots/`. Attach relevant captures to the
-pull request. Playwright clears its test output directory at the start of each
-run.
+A normal run writes no review screenshots. Specs whose assertions do not depend on
+colour loop over `behaviourThemes` (`review.ts`), which is light mode only. Specs that
+scan with axe or read computed colours keep both themes. Use `behaviourThemes` for a new
+spec unless it checks colour, and `reviewScreenshot(page, options)` for its captures.
+
+For a pull request that changes the UI, run the relevant specs with
+`E2E_REVIEW=1 pnpm test:e2e <spec>`. That adds dark mode and writes the captures to
+`frontend/test-results/review-screenshots/` or the test's own output folder. Attach the
+relevant ones to the pull request. Playwright clears its output directory at the start of
+each run.

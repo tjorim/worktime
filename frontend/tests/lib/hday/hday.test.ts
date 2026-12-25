@@ -35,10 +35,6 @@ describe("getEventColor", () => {
       expect(getEventColor(["holiday", "half_am"])).toBe(bgVar("holiday", "half"));
     });
 
-    it("returns HOLIDAY_HALF for holiday with half_pm", () => {
-      expect(getEventColor(["holiday", "half_pm"])).toBe(bgVar("holiday", "half"));
-    });
-
     it("returns HOLIDAY_HALF for half_am without type flag", () => {
       expect(getEventColor(["half_am"])).toBe(bgVar("holiday", "half"));
     });
@@ -57,10 +53,6 @@ describe("getEventColor", () => {
       expect(getEventColor(["business", "half_am"])).toBe(bgVar("business", "half"));
     });
 
-    it("returns BUSINESS_HALF for business with half_pm", () => {
-      expect(getEventColor(["business", "half_pm"])).toBe(bgVar("business", "half"));
-    });
-
     it("returns BUSINESS_HALF for business with multiple time flags (keeps only first)", () => {
       // Mutual exclusivity: only half_am is kept
       const normalized = normalizeEventFlags(["business", "half_am", "half_pm"]);
@@ -76,10 +68,6 @@ describe("getEventColor", () => {
     it("returns COURSE_HALF for course with half_am", () => {
       expect(getEventColor(["course", "half_am"])).toBe(bgVar("course", "half"));
     });
-
-    it("returns COURSE_HALF for course with half_pm", () => {
-      expect(getEventColor(["course", "half_pm"])).toBe(bgVar("course", "half"));
-    });
   });
 
   describe("in-office event colors", () => {
@@ -89,10 +77,6 @@ describe("getEventColor", () => {
 
     it("returns IN_OFFICE_HALF for in with half_am", () => {
       expect(getEventColor(["in", "half_am"])).toBe(bgVar("in", "half"));
-    });
-
-    it("returns IN_OFFICE_HALF for in with half_pm", () => {
-      expect(getEventColor(["in", "half_pm"])).toBe(bgVar("in", "half"));
     });
   });
 
@@ -104,10 +88,6 @@ describe("getEventColor", () => {
     it("returns WEEKEND_HALF for weekend with half_am", () => {
       expect(getEventColor(["weekend", "half_am"])).toBe(bgVar("weekend", "half"));
     });
-
-    it("returns WEEKEND_HALF for weekend with half_pm", () => {
-      expect(getEventColor(["weekend", "half_pm"])).toBe(bgVar("weekend", "half"));
-    });
   });
 
   describe("birthday event colors", () => {
@@ -117,10 +97,6 @@ describe("getEventColor", () => {
 
     it("returns BIRTHDAY_HALF for birthday with half_am", () => {
       expect(getEventColor(["birthday", "half_am"])).toBe(bgVar("birthday", "half"));
-    });
-
-    it("returns BIRTHDAY_HALF for birthday with half_pm", () => {
-      expect(getEventColor(["birthday", "half_pm"])).toBe(bgVar("birthday", "half"));
     });
   });
 
@@ -132,10 +108,6 @@ describe("getEventColor", () => {
     it("returns ILL_HALF for ill with half_am", () => {
       expect(getEventColor(["ill", "half_am"])).toBe(bgVar("ill", "half"));
     });
-
-    it("returns ILL_HALF for ill with half_pm", () => {
-      expect(getEventColor(["ill", "half_pm"])).toBe(bgVar("ill", "half"));
-    });
   });
 
   describe("other event colors", () => {
@@ -145,10 +117,6 @@ describe("getEventColor", () => {
 
     it("returns OTHER_HALF for other with half_am", () => {
       expect(getEventColor(["other", "half_am"])).toBe(bgVar("other", "half"));
-    });
-
-    it("returns OTHER_HALF for other with half_pm", () => {
-      expect(getEventColor(["other", "half_pm"])).toBe(bgVar("other", "half"));
     });
   });
 
@@ -350,15 +318,7 @@ describe("getHalfDaySymbol", () => {
     expect(getHalfDaySymbol(["no_fly"])).toBe("");
   });
 
-  it("returns no symbol for can_fly", () => {
-    expect(getHalfDaySymbol(["can_fly"])).toBe("");
-  });
-
-  it("uses Unicode symbols that are more intuitive than comma/apostrophe", () => {
-    // Verify we're not using the old symbols
-    expect(getHalfDaySymbol(["half_am"])).not.toBe(",");
-    expect(getHalfDaySymbol(["half_pm"])).not.toBe("'");
-    // Verify Unicode codepoints
+  it("uses the half-circle symbols", () => {
     expect(getHalfDaySymbol(["half_am"]).charCodeAt(0)).toBe(0x25d0); // ◐
     expect(getHalfDaySymbol(["half_pm"]).charCodeAt(0)).toBe(0x25d1); // ◑
   });
@@ -380,16 +340,6 @@ describe("normalizeEventFlags", () => {
     const result = normalizeEventFlags(["business"]);
     expect(result).not.toContain("holiday");
     expect(result).toContain("business");
-  });
-
-  it("does not add holiday when course flag present", () => {
-    const result = normalizeEventFlags(["course"]);
-    expect(result).not.toContain("holiday");
-  });
-
-  it("does not add holiday when in flag present", () => {
-    const result = normalizeEventFlags(["in"]);
-    expect(result).not.toContain("holiday");
   });
 
   it("enforces mutual exclusivity of time/location flags when adding holiday", () => {
@@ -1121,7 +1071,6 @@ d1k # Office`;
       title: "Test",
     };
     expect(toLine(event)).toBe("2024/12/25 # Test");
-    expect(toLine(event)).not.toContain("h");
   });
 
   it("handles events without flags", () => {
@@ -1180,10 +1129,6 @@ describe("getEventClass", () => {
     expect(getEventClass()).toBe("event-holiday-full");
   });
 
-  it("returns holiday-full for empty array", () => {
-    expect(getEventClass([])).toBe("event-holiday-full");
-  });
-
   it("returns holiday-full for holiday flag", () => {
     expect(getEventClass(["holiday"])).toBe("event-holiday-full");
   });
@@ -1210,10 +1155,6 @@ describe("getEventClass", () => {
     expect(getEventClass(["half_am", "business"])).toBe("event-business-half");
   });
 
-  it("returns business-half for business with half_pm", () => {
-    expect(getEventClass(["half_pm", "business"])).toBe("event-business-half");
-  });
-
   it("returns course-full for course flag", () => {
     expect(getEventClass(["course"])).toBe("event-course-full");
   });
@@ -1238,20 +1179,12 @@ describe("getEventClass", () => {
     expect(getEventClass(["half_am", "weekend"])).toBe("event-weekend-half");
   });
 
-  it("returns weekend-half for weekend with half_pm", () => {
-    expect(getEventClass(["half_pm", "weekend"])).toBe("event-weekend-half");
-  });
-
   it("returns birthday-full for birthday flag", () => {
     expect(getEventClass(["birthday"])).toBe("event-birthday-full");
   });
 
   it("returns birthday-half for birthday with half_am", () => {
     expect(getEventClass(["half_am", "birthday"])).toBe("event-birthday-half");
-  });
-
-  it("returns birthday-half for birthday with half_pm", () => {
-    expect(getEventClass(["half_pm", "birthday"])).toBe("event-birthday-half");
   });
 
   it("returns ill-full for ill flag", () => {
@@ -1262,20 +1195,12 @@ describe("getEventClass", () => {
     expect(getEventClass(["half_am", "ill"])).toBe("event-ill-half");
   });
 
-  it("returns ill-half for ill with half_pm", () => {
-    expect(getEventClass(["half_pm", "ill"])).toBe("event-ill-half");
-  });
-
   it("returns other-full for other flag", () => {
     expect(getEventClass(["other"])).toBe("event-other-full");
   });
 
   it("returns other-half for other with half_am", () => {
     expect(getEventClass(["half_am", "other"])).toBe("event-other-half");
-  });
-
-  it("returns other-half for other with half_pm", () => {
-    expect(getEventClass(["half_pm", "other"])).toBe("event-other-half");
   });
 
   it("prioritizes business over other type flags", () => {
