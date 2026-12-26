@@ -243,8 +243,8 @@ importers:
         specifier: ^4.1.3
         version: 4.1.3
       frappe-gantt:
-        specifier: ^1.2.2
-        version: 1.3.0
+        specifier: ^1.4.2
+        version: 1.4.2
       idb-keyval:
         specifier: 6.3.0
         version: 6.3.0
@@ -3901,8 +3901,8 @@ packages:
     resolution: {integrity: sha512-gIXjKqtFuWEgzFRJA9WCQeSJLZDjgJUOMCMzxtvFq/37KojM1BFGufqsCy0r4qSQmYLsZYMeyRqzIWOMup03sw==}
     engines: {node: '>=14'}
 
-  frappe-gantt@1.3.0:
-    resolution: {integrity: sha512-ZiOQRDOLIJrWa17kIlQZqXhtaCp1ynatXL6+ihMAPeJU3sV5Uiv8CyMWMlgPDHkAZBgJmwFbsmLZPqLwp4Z3Jw==}
+  frappe-gantt@1.4.2:
+    resolution: {integrity: sha512-9Z81zIt5nUewlNxV1Vl5BM8W+PUdTbRgkNUzPP53XwQVk+yj5q8R0ZMflfoxBorpp+INIfbCf+stE/1xmyKAug==}
 
   fs-constants@1.0.0:
     resolution: {integrity: sha512-y6OAwoSIf7FyjMIv94u+b5rdheZEjzR63GTyZJm5qh4Bi+2YgwLCcI/fPFZkL5PSixOt6ZNKm+w+Hfp/Bciwow==}
@@ -8701,7 +8701,7 @@ snapshots:
       cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
-  frappe-gantt@1.3.0: {}
+  frappe-gantt@1.4.2: {}
 
   fs-constants@1.0.0: {}
 
