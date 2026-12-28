@@ -51,7 +51,8 @@ configuration without editing `.env` by hand, or `http://127.0.0.1:8080/logs` to
 
 All settings are read from environment variables, or from a `.env` file next to the EXE (the working
 directory under `bun run`). Variables already in the environment win. Values are taken
-literally, so Windows paths need no escaping; a `#` starts a comment only at the start of a line or
+literally, so Windows paths need no escaping, with one exception: `\$` reads as `$`, which is how
+`/settings` writes it. For a folder whose name starts with `$`, type `\\$` by hand; a `#` starts a comment only at the start of a line or
 after a space (quote a value that contains ` #`).
 
 | Variable       | Default               | Description                                     |

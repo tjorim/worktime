@@ -21,6 +21,10 @@ describe("parseEnvFile", () => {
     expect(parseEnvFile(content)).toEqual({ PORT: "8080", A: "spaced", B: "x # y", C: "" });
   });
 
+  test("reads \\$ as $, so a folder starting with $ needs the backslash doubled", () => {
+    expect(parseEnvFile("A=Z:\\$data\nB=Z:\\\\$data")).toEqual({ A: "Z:$data", B: "Z:\\$data" });
+  });
+
   test("reads back whatever formatEnvValue writes", () => {
     const values = [
       "plain",
