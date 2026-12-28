@@ -27,10 +27,10 @@
  *
  * Protocol with the main thread (tray.ts's startTray()):
  * ```
- * -> {type: "init", icons: {ok, starting, error}: Uint8Array bytes, tooltip: string}
+ * -> {type: "init", icons: {ok, starting, error}: Uint8Array bytes, tooltip: string, offerAutostart: boolean}
  * <- {type: "ready"} | {type: "initFailed", reason: string}
  * -> {type: "status", status: "starting" | "ok" | "error"}
- * <- {type: "command", command: "openStatus" | "settings" | "logs" | "restart" | "quit"}
+ * <- {type: "command", command: "openStatus" | "settings" | "logs" | "toggleAutostart" | "restart" | "quit"}
  * -> {type: "shutdown"}
  * <- {type: "shutdownComplete"}
  * ```
@@ -40,6 +40,7 @@ import { ptr } from "bun:ffi";
 import {
   ICON_RESOURCE_VERSION_PNG,
   LR_DEFAULTCOLOR,
+  MF_CHECKED,
   MF_SEPARATOR,
   MF_STRING,
   NIF_ICON,
@@ -59,6 +60,7 @@ import {
   WM_RBUTTONUP,
   WM_TRAYICON,
 } from "./win32/constants";
+import { isAutostartEnabled } from "./win32/autostart";
 import { loadWin32, type Win32 } from "./win32/ffi";
 import { packNotifyIconData, packNotifyIconDataForDelete, packWndClassExW, toFixedUtf16LE } from "./win32/structs";
 
@@ -76,11 +78,12 @@ const MENU_ID_SETTINGS = 2;
 const MENU_ID_LOGS = 3;
 const MENU_ID_RESTART = 4;
 const MENU_ID_QUIT = 5;
+const MENU_ID_AUTOSTART = 6;
 
 /** Pure so it's testable without touching any Win32 API — see `tests/tray-worker-entry.test.ts`. */
 export function menuCommandForId(
   id: number,
-): "openStatus" | "settings" | "logs" | "restart" | "quit" | null {
+): "openStatus" | "settings" | "logs" | "toggleAutostart" | "restart" | "quit" | null {
   switch (id) {
     case MENU_ID_OPEN_STATUS:
       return "openStatus";
@@ -92,6 +95,8 @@ export function menuCommandForId(
       return "restart";
     case MENU_ID_QUIT:
       return "quit";
+    case MENU_ID_AUTOSTART:
+      return "toggleAutostart";
     default:
       return null;
   }
@@ -101,6 +106,7 @@ interface InitMessage {
   type: "init";
   icons: Record<TrayStatus, Uint8Array>;
   tooltip: string;
+  offerAutostart: boolean;
 }
 
 interface StatusMessage {
@@ -236,11 +242,16 @@ function handleInit(msg: InitMessage): void {
         toFixedUtf16LE("View logs", 64),
         toFixedUtf16LE("Restart", 64),
         toFixedUtf16LE("Quit", 64),
+        toFixedUtf16LE("Start with Windows", 64),
       ];
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_OPEN_STATUS, ptr(labels[0]!));
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_SETTINGS, ptr(labels[1]!));
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_LOGS, ptr(labels[2]!));
       win32.user32.AppendMenuW(hMenu, MF_SEPARATOR, 0, null);
+      if (msg.offerAutostart) {
+        const flags = MF_STRING | (isAutostartEnabled() ? MF_CHECKED : 0);
+        win32.user32.AppendMenuW(hMenu, flags, MENU_ID_AUTOSTART, ptr(labels[5]!));
+      }
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_RESTART, ptr(labels[3]!));
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_QUIT, ptr(labels[4]!));
 

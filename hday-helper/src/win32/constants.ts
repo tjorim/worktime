@@ -36,8 +36,13 @@ export const TPM_RETURNCMD = 0x0100;
 
 export const MF_STRING = 0x00000000;
 export const MF_SEPARATOR = 0x00000800;
+export const MF_CHECKED = 0x00000008;
 
-export const SW_HIDE = 0;
+export const SW_SHOWNORMAL = 1;
+
+export const MB_ICONERROR = 0x00000010;
+export const MB_ICONWARNING = 0x00000030;
+export const MB_SETFOREGROUND = 0x00010000;
 
 // sizeof(WNDCLASSEXW) on x64 — see `structs.ts`'s packWndClassExW for the
 // field-by-field layout this corresponds to.

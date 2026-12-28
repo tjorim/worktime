@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   helper:
-    name: Build Helper
+    name: Helper tests
     runs-on: ubuntu-latest
 
     steps:
@@ -19,13 +19,33 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: "1"
+          bun-version-file: hday-helper/.bun-version
 
       - name: Run helper tests
         run: bun test hday-helper/tests
 
-      - name: Build helper executable
-        run: bun build hday-helper/src/main.ts --compile --outfile /tmp/worktime-hday-helper
+  # The unit tests run on Linux; this is what catches a Windows-only break in
+  # the compiled EXE (.env loading, startup, a second launch).
+  windows:
+    name: Windows executable
+    runs-on: windows-latest
 
-      - name: Verify executable
-        run: test -f /tmp/worktime-hday-helper
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: hday-helper/.bun-version
+
+      - name: Build helper executable
+        run: bun hday-helper/scripts/build.ts "$RUNNER_TEMP/worktime-hday-helper.exe"
+
+      - name: Smoke-test the executable
+        timeout-minutes: 3
+        run: bun hday-helper/scripts/smoke-test.ts "$RUNNER_TEMP/worktime-hday-helper.exe"

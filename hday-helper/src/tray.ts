@@ -1,10 +1,11 @@
 /**
  * Windows system tray icon for the .hday helper (#1291) — main-thread side.
  *
- * Replaces the always-open console window with a status-colored tray icon
- * (green = share reachable, gray = starting up, red = share unreachable) and
- * a context menu (open status, settings, logs, restart, quit) for actions
- * that previously needed a terminal window open.
+ * The Windows EXE is built without a console (`--windows-hide-console`), so
+ * this is its whole interface: a status-colored tray icon (green = share
+ * reachable, gray = starting up, red = share unreachable), a context menu
+ * (open status, settings, logs, start with Windows, restart, quit), and message boxes for
+ * problems the icon can't report.
  *
  * The actual Win32 window/message-pump/menu logic runs in a separate Worker
  * thread (`tray-worker-entry.ts`, bundled to `tray-worker.generated.js`),
@@ -29,7 +30,8 @@ import startingPngPath from "../assets/tray-icon-starting.png" with { type: "fil
 import errorPngPath from "../assets/tray-icon-error.png" with { type: "file" };
 import trayWorkerBundlePath from "./tray-worker.generated.js" with { type: "file" };
 import { loadWin32 } from "./win32/ffi";
-import { SW_HIDE } from "./win32/constants";
+import { MB_ICONERROR, MB_ICONWARNING, MB_SETFOREGROUND, SW_SHOWNORMAL } from "./win32/constants";
+import { toFixedUtf16LE } from "./win32/structs";
 
 export type TrayStatus = "starting" | "ok" | "error";
 
@@ -37,8 +39,11 @@ export interface TrayCallbacks {
   onOpenStatus: () => void;
   onSettings: () => void;
   onLogs: () => void;
+  onToggleAutostart: () => void;
   onRestart: () => void;
   onQuit: () => void;
+  /** Why no tray icon could be created. */
+  onStartupError: (detail: string) => void;
 }
 
 export interface TrayHandle {
@@ -54,54 +59,47 @@ const STARTUP_TIMEOUT_MS = 10_000;
 // terminating it — this runs during process shutdown, so it must be short.
 const SHUTDOWN_GRACE_MS = 1_000;
 
-/**
- * Whether the tray (and the console-hiding that goes with it) should be
- * attempted at all: Windows only, and only when `HDAY_HELPER_NO_TRAY` isn't
- * set. That escape hatch keeps "run it in a plain terminal" working for
- * anyone who doesn't want the tray — the console-hiding half of this feature
- * would otherwise leave no way to see the process's console output at all.
- */
+/** The tray icon and message boxes exist on Windows only. */
 export function isTraySupported(): boolean {
-  return process.platform === "win32" && process.env.HDAY_HELPER_NO_TRAY !== "1";
+  return process.platform === "win32";
 }
 
-/** Opens a URL in the user's default browser. Windows-only, like everything else in this file. */
-export function openUrlInBrowser(url: string): void {
-  try {
-    // The empty "" argument is `start`'s window-title parameter — required
-    // whenever the URL itself might be quoted/contain spaces, otherwise
-    // `start` can misinterpret the first quoted argument as the title.
-    Bun.spawn(["cmd.exe", "/c", "start", "", url], { stdio: ["ignore", "ignore", "ignore"] }).unref();
-  } catch (err) {
-    console.error(`Failed to open ${url} in the default browser:`, err);
-  }
+/** A null-terminated UTF-16 string, as the `W` Win32 APIs take them. */
+function wide(text: string): Uint8Array {
+  return toFixedUtf16LE(text, text.length + 1);
 }
 
-/** Hides this process's console window, if it has one. No-op (and safe to call) when the tray itself isn't supported/enabled. */
-export function hideConsoleWindow(): void {
+/** Opens a URL in the user's default browser and reports whether Windows accepted it. No-op elsewhere. */
+export function openUrlInBrowser(url: string): boolean {
+  if (!isTraySupported()) return false;
+  const result = loadWin32().shell32.ShellExecuteW(null, wide("open"), wide(url), null, null, SW_SHOWNORMAL);
+  // ShellExecuteW signals success with any value above 32.
+  return Number(result) > 32;
+}
+
+/** Shows a message box and blocks until it is dismissed. No-op elsewhere. */
+export function showMessageBox(text: string, kind: "error" | "warning"): void {
   if (!isTraySupported()) return;
-  try {
-    const win32 = loadWin32();
-    const hwnd = win32.kernel32.GetConsoleWindow();
-    if (hwnd) win32.user32.ShowWindow(hwnd, SW_HIDE);
-  } catch (err) {
-    console.error("Failed to hide the console window:", err);
-  }
+  const icon = kind === "error" ? MB_ICONERROR : MB_ICONWARNING;
+  loadWin32().user32.MessageBoxW(null, wide(text), wide("Worktime .hday Helper"), icon | MB_SETFOREGROUND);
 }
 
 interface WorkerOutgoingMessage {
   type: "ready" | "initFailed" | "command" | "shutdownComplete";
   reason?: string;
-  command?: "openStatus" | "settings" | "logs" | "restart" | "quit";
+  command?: "openStatus" | "settings" | "logs" | "toggleAutostart" | "restart" | "quit";
 }
 
 /**
  * Starts the tray worker and waits for it to report ready or failed. Returns
- * `null` (after logging why) on any failure — a tray that can't be created
- * must never take the HTTP server down with it, and the caller should NOT
- * hide the console in that case (there'd be no tray to fall back on either).
+ * `null` (after passing why to `onStartupError`) on any failure — a tray that
+ * can't be created must never take the HTTP server down with it.
  */
-export async function startTray(tooltip: string, callbacks: TrayCallbacks): Promise<TrayHandle | null> {
+export async function startTray(
+  tooltip: string,
+  callbacks: TrayCallbacks,
+  { offerAutostart = false }: { offerAutostart?: boolean } = {},
+): Promise<TrayHandle | null> {
   if (!isTraySupported()) return null;
 
   let icons: Record<TrayStatus, Uint8Array>;
@@ -112,7 +110,7 @@ export async function startTray(tooltip: string, callbacks: TrayCallbacks): Prom
       error: readFileSync(errorPngPath),
     };
   } catch (err) {
-    console.error("Failed to read tray icon assets; continuing without a tray icon:", err);
+    callbacks.onStartupError(`Failed to read tray icon assets: ${err}`);
     return null;
   }
 
@@ -120,7 +118,7 @@ export async function startTray(tooltip: string, callbacks: TrayCallbacks): Prom
   try {
     worker = new Worker(trayWorkerBundlePath);
   } catch (err) {
-    console.error("Failed to start the tray worker; continuing without a tray icon:", err);
+    callbacks.onStartupError(`Failed to start the tray worker: ${err}`);
     return null;
   }
 
@@ -131,7 +129,7 @@ export async function startTray(tooltip: string, callbacks: TrayCallbacks): Prom
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      console.error("Tray initialization failed; continuing without a tray icon:", reason);
+      callbacks.onStartupError(`Tray initialization failed: ${reason}`);
       worker.terminate();
       resolve(null);
     };
@@ -163,6 +161,9 @@ export async function startTray(tooltip: string, callbacks: TrayCallbacks): Prom
           case "logs":
             callbacks.onLogs();
             break;
+          case "toggleAutostart":
+            callbacks.onToggleAutostart();
+            break;
           case "restart":
             callbacks.onRestart();
             break;
@@ -173,7 +174,7 @@ export async function startTray(tooltip: string, callbacks: TrayCallbacks): Prom
       }
     };
 
-    worker.postMessage({ type: "init", icons, tooltip });
+    worker.postMessage({ type: "init", icons, tooltip, offerAutostart });
   });
 }
 
