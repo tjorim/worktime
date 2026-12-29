@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -68,12 +69,12 @@ class TodayScreenTest {
     }
 
     @Test
-    fun startTimerButton_isDisabledUntilTaskTextIsEntered() {
+    fun startTimerButton_appearsOnceTaskTextIsEntered() {
         renderToday()
 
-        // TodayScreen is a LazyColumn, so the "Time tracking" card can sit below the fold on a
-        // small AVD screen -- scroll it into view before asserting on it.
-        composeTestRule.onNodeWithText("Start timer").performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Start timer").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Task").performScrollTo().performTextInput("Write report")
+        composeTestRule.onNodeWithText("Start timer").performScrollTo().assertIsDisplayed().assertIsEnabled()
     }
 
     @Test

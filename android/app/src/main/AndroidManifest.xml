@@ -42,6 +42,19 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".core.home.StopTimerReceiver" android:exported="false" />
+        <receiver
+            android:name=".core.home.WorktimeWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/worktime_widget" />
+        </receiver>
+
         <!-- Android push-wake (#1205): a no-op unless google-services.json is present at build
              time and a real Firebase project is configured; see android/README.md. -->
         <service

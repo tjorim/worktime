@@ -102,6 +102,8 @@ data class MobileActionsUiState(
     val isSubmitting: Boolean = false,
     /** Outcome of the latest action, shown once and cleared with [DashboardViewModel.onMessageShown]. */
     val message: String? = null,
+    /** Whether [message] reports a failure, for a form that has to show it itself. */
+    val messageIsError: Boolean = false,
     /** The label created last from this screen, so the task form can select it. */
     val createdLabelId: String? = null
 ) {
@@ -124,6 +126,10 @@ class DashboardViewModel(
 
     /** True while a refresh the user asked for (pull to refresh) is running. */
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+    private val _dataVersion = MutableStateFlow(0)
+
+    /** Goes up with every dashboard read that succeeded, for the screens that load their own data. */
+    val dataVersion: StateFlow<Int> = _dataVersion.asStateFlow()
     private val _logoutIntent = MutableSharedFlow<Intent>(extraBufferCapacity = 1)
 
     // Live-updates (#1201): only held while the UI is on screen *and* the user is signed in --
@@ -303,6 +309,7 @@ class DashboardViewModel(
                         lastDashboardRefreshAt = clock.instant().toString()
                         refreshActions()
                         _uiState.value = DashboardUiState.Success(result.dashboard)
+                        _dataVersion.update { it + 1 }
                     }
                     DashboardLoadResult.LoggedOut -> _uiState.value = DashboardUiState.LoggedOut
                     // Still the same session (a changed one was dropped above), so only the API
@@ -403,7 +410,7 @@ class DashboardViewModel(
         // Don't write while we can't tell whether a timer is already running: the start would
         // double-book (#2093). The screen disables Start in these states; this is the backstop.
         if (!_actionsState.value.canStartTimer) {
-            _actionsState.update { it.copy(message = TIMER_STATUS_UNKNOWN_MESSAGE) }
+            _actionsState.update { it.copy(message = TIMER_STATUS_UNKNOWN_MESSAGE, messageIsError = true) }
             return
         }
         submitMutation("Timer started", ::applyStartedTimer) { repository.startTimeTracking(text, labelId) }
@@ -435,7 +442,7 @@ class DashboardViewModel(
 
     /** The current [MobileActionsUiState.message] was shown, so it must not be shown again. */
     fun onMessageShown() {
-        _actionsState.update { it.copy(message = null) }
+        _actionsState.update { it.copy(message = null, messageIsError = false) }
     }
 
     /**
@@ -503,7 +510,7 @@ class DashboardViewModel(
     ) {
         val owner = currentOwner()
         viewModelScope.launch {
-            _actionsState.value = _actionsState.value.copy(isSubmitting = true, message = null)
+            _actionsState.value = _actionsState.value.copy(isSubmitting = true, message = null, messageIsError = false)
             val result = block()
             if (!ownsState(owner)) return@launch
             _actionsState.value =
@@ -521,10 +528,10 @@ class DashboardViewModel(
                     }
                     MutationResult.Superseded -> _actionsState.value.copy(isSubmitting = false)
                     is MutationResult.ValidationError -> {
-                        _actionsState.value.copy(isSubmitting = false, message = result.message)
+                        _actionsState.value.copy(isSubmitting = false, message = result.message, messageIsError = true)
                     }
                     is MutationResult.Error -> {
-                        _actionsState.value.copy(isSubmitting = false, message = result.message)
+                        _actionsState.value.copy(isSubmitting = false, message = result.message, messageIsError = true)
                     }
                 }
         }

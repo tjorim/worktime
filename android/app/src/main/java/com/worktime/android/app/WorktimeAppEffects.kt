@@ -19,6 +19,9 @@ import com.worktime.android.feature.dashboard.DashboardViewModel
 import com.worktime.android.feature.dashboard.MobileActionsUiState
 import com.worktime.android.feature.dashboard.ReadStatus
 import com.worktime.android.feature.session.BiometricGateViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 /** Owns app-level integrations that do not render UI. */
 @Composable
@@ -32,7 +35,23 @@ internal fun WorktimeAppEffects(
     LaunchedEffect(sessionState) {
         if (sessionState is SessionState.Authenticated) registerFcmTokenIfNeeded(container)
     }
+    ShowRunningTimer(container, dashboardViewModel)
+    LaunchedEffect(container, dashboardViewModel) {
+        container.externalChanges.collect { dashboardViewModel.refresh() }
+    }
     ObserveAppLifecycle(dashboardViewModel, biometricGateViewModel)
+}
+
+/** Passes on what the server says about the timer; a last-known or unread one changes nothing. */
+@Composable
+private fun ShowRunningTimer(container: WorktimeAppContainer, viewModel: DashboardViewModel) {
+    LaunchedEffect(container, viewModel) {
+        viewModel.actionsState
+            .filter { it.timerStatus == ReadStatus.Confirmed }
+            .map { it.runningTask }
+            .distinctUntilChanged()
+            .collect { container.homeSurfaces.onTimerRead(it) }
+    }
 }
 
 @Composable

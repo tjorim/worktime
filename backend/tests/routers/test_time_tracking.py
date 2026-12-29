@@ -631,3 +631,30 @@ def test_list_labels_pagination(
 
     too_large = db_client.get(f"/api/labels?limit={MAX_PAGE_LIMIT + 1}", headers=headers)
     assert too_large.status_code == 422
+
+
+def test_stopping_a_task_twice_keeps_the_first_stop_time(
+    db_client: TestClient,
+    auth_headers: Callable[..., dict[str, str]],
+    create_user_factory: Callable[..., int],
+) -> None:
+    admin_headers = auth_headers(1, is_admin=True)
+    headers = auth_headers(create_user_factory(db_client, admin_headers, "stop-owner"))
+    other_headers = auth_headers(create_user_factory(db_client, admin_headers, "stop-other"))
+    label_id = db_client.post("/api/labels", json={"name": "Work", "color": "#123456"}, headers=headers).json()["id"]
+    task_id = db_client.post(
+        "/api/time-tracking/tasks",
+        json={"text": "Timer", "label_id": label_id, "start_time": "2026-02-01T08:00:00Z"},
+        headers=headers,
+    ).json()["id"]
+    url = f"/api/time-tracking/tasks/{task_id}/stop"
+
+    assert db_client.post(url, json={"stop_time": "2026-02-01T09:00:00Z"}, headers=other_headers).status_code == 404
+    too_early = db_client.post(url, json={"stop_time": "2026-02-01T07:00:00Z"}, headers=headers)
+    assert too_early.json()["code"] == "task_duration_invalid"
+    first = db_client.post(url, json={"stop_time": "2026-02-01T09:00:00Z"}, headers=headers)
+    second = db_client.post(url, json={"stop_time": "2026-02-01T10:00:00Z"}, headers=headers)
+
+    assert first.status_code == second.status_code == 200
+    assert datetime.fromisoformat(first.json()["stop_time"]) == datetime(2026, 2, 1, 9, 0, tzinfo=UTC)
+    assert second.json()["stop_time"] == first.json()["stop_time"]

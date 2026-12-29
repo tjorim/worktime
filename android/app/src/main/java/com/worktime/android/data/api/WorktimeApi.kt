@@ -8,11 +8,17 @@ import com.worktime.android.data.model.FcmTokenResponse
 import com.worktime.android.data.model.LabelListResponse
 import com.worktime.android.data.model.LabelMutationRequest
 import com.worktime.android.data.model.LabelRecord
+import com.worktime.android.data.model.PublicHoliday
+import com.worktime.android.data.model.ShiftCalendarResponse
 import com.worktime.android.data.model.SyncStatusResponse
 import com.worktime.android.data.model.TaskListResponse
 import com.worktime.android.data.model.TaskMutationRequest
 import com.worktime.android.data.model.TaskRecord
+import com.worktime.android.data.model.TaskStopRequest
 import com.worktime.android.data.model.TemplateListResponse
+import com.worktime.android.data.model.TimeOffEntry
+import com.worktime.android.data.model.TimeOffListResponse
+import com.worktime.android.data.model.TimeOffMutationRequest
 import com.worktime.android.data.model.UserPreferencesRead
 import com.worktime.android.data.model.WorkLocationListResponse
 import com.worktime.android.data.model.WorkLocationMutationRequest
@@ -54,6 +60,13 @@ interface WorktimeApi {
         @Header("Authorization") authorization: String,
         @Path("taskId") taskId: String,
         @Body payload: TaskMutationRequest
+    ): TaskRecord
+
+    @POST("api/time-tracking/tasks/{taskId}/stop")
+    suspend fun stopTask(
+        @Header("Authorization") authorization: String,
+        @Path("taskId") taskId: String,
+        @Body payload: TaskStopRequest
     ): TaskRecord
 
     @GET("api/time-tracking/tasks/running")
@@ -120,6 +133,38 @@ interface WorktimeApi {
 
     @DELETE("api/work-locations/{valueDate}")
     suspend fun deleteWorkLocation(@Header("Authorization") authorization: String, @Path("valueDate") valueDate: String)
+
+    @GET("api/read-models/shifts")
+    suspend fun getShiftCalendar(
+        @Header("Authorization") authorization: String,
+        @Query("start_date") startDate: String,
+        @Query("end_date") endDate: String
+    ): ShiftCalendarResponse
+
+    @GET("api/holidays/public")
+    suspend fun listPublicHolidays(
+        @Header("Authorization") authorization: String,
+        @Query("year") year: Int
+    ): List<PublicHoliday>
+
+    @GET("api/time-off")
+    suspend fun listTimeOff(@Header("Authorization") authorization: String): TimeOffListResponse
+
+    @POST("api/time-off")
+    suspend fun createTimeOff(
+        @Header("Authorization") authorization: String,
+        @Body payload: TimeOffMutationRequest
+    ): TimeOffEntry
+
+    @PATCH("api/time-off/{entryId}")
+    suspend fun updateTimeOff(
+        @Header("Authorization") authorization: String,
+        @Path("entryId") entryId: String,
+        @Body payload: TimeOffMutationRequest
+    ): TimeOffEntry
+
+    @DELETE("api/time-off/{entryId}")
+    suspend fun deleteTimeOff(@Header("Authorization") authorization: String, @Path("entryId") entryId: String)
 
     companion object {
         fun create(

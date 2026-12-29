@@ -5,11 +5,10 @@ import org.junit.Test
 
 class WorktimeDestinationTest {
     @Test
-    fun companionScopeKeepsTodayNextTeamAndAccountOnly() {
-        assertEquals(
-            listOf("today", "next-shifts", "team-status", "account"),
-            WorktimeDestination.entries.map { it.route }
-        )
+    fun tabsLeaveOutAccountAndTimeOffWhileItIsSwitchedOff() {
+        val routes = listOf("today", "calendar", "time-off", "log", "team-status")
+        assertEquals(routes, WorktimeDestination.tabs(timeOffEnabled = true).map { it.route })
+        assertEquals(routes - "time-off", WorktimeDestination.tabs(timeOffEnabled = false).map { it.route })
     }
 
     @Test
@@ -25,8 +24,8 @@ class WorktimeDestinationTest {
     }
 
     @Test
-    fun obsoleteTimeOffRouteFallsBackToToday() {
-        assertEquals(WorktimeDestination.Today, WorktimeDestination.fromRoute("time-off"))
+    fun obsoleteNextShiftsRouteOpensTheCalendar() {
+        assertEquals(WorktimeDestination.Calendar, WorktimeDestination.fromRoute("next-shifts"))
     }
 
     @Test

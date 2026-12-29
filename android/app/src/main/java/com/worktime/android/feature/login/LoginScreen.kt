@@ -44,7 +44,7 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Your current shift, your team and your timer, on your phone.",
+                    text = "Your shifts, time off and logged time, on your phone.",
                     style = MaterialTheme.typography.bodyLarge
                 )
                 // A build that doesn't talk to production says so; the rest is noise when signing in.

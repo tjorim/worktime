@@ -1,4 +1,4 @@
-package com.worktime.android.feature.today
+package com.worktime.android.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,9 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.worktime.android.data.model.LabelRecord
-import com.worktime.android.ui.components.ColorSwatchPicker
-import com.worktime.android.ui.components.NamedColor
-import com.worktime.android.ui.components.parseHexColor
 import com.worktime.android.ui.theme.WorktimeSpacing
 
 private val PRESET_LABEL_COLORS =
@@ -44,7 +42,7 @@ private val PRESET_LABEL_COLORS =
         NamedColor("#009688", "Teal"),
         NamedColor("#2196F3", "Blue"),
         NamedColor("#9C27B0", "Purple"),
-        NamedColor("#607D8B", "Gray")
+        NamedColor("#607D8B", "Grey")
     )
 
 private val LABEL_DOT_SIZE = 12.dp
@@ -62,7 +60,7 @@ internal fun LabelName(label: LabelRecord) {
 
 /** Decorative: the label's name is always next to it. */
 @Composable
-private fun LabelDot(label: LabelRecord) {
+internal fun LabelDot(label: LabelRecord) {
     Box(Modifier.size(LABEL_DOT_SIZE).background(parseHexColor(label.color), CircleShape))
 }
 
@@ -158,4 +156,18 @@ private fun NewLabelDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
             }
         }
     )
+}
+
+/** The chosen label while it still exists; with a single label there is nothing to choose. */
+internal fun resolveLabel(labels: List<LabelRecord>, chosenId: String): LabelRecord? =
+    labels.firstOrNull { it.id == chosenId } ?: labels.singleOrNull()
+
+/** Picks a label the moment it was created from this form, without overriding a later choice. */
+@Composable
+internal fun SelectNewLabel(createdLabelId: String?, onSelect: (String) -> Unit) {
+    var handled by rememberSaveable { mutableStateOf(createdLabelId) }
+    LaunchedEffect(createdLabelId) {
+        if (createdLabelId != null && createdLabelId != handled) onSelect(createdLabelId)
+        handled = createdLabelId
+    }
 }

@@ -2195,6 +2195,64 @@
         }
       }
     },
+    "/api/time-tracking/tasks/{task_id}/stop": {
+      "post": {
+        "tags": [
+          "Time Tracking"
+        ],
+        "summary": "Stop Task Endpoint",
+        "description": "Stop a running task. One that was already stopped keeps its stop time and is returned as it is.",
+        "operationId": "stop_task_endpoint_api_time_tracking_tasks__task_id__stop_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskStop"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/time-tracking/templates": {
       "post": {
         "tags": [
@@ -3656,6 +3714,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NextShiftsReadModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/read-models/shifts": {
+      "get": {
+        "tags": [
+          "Read Models"
+        ],
+        "summary": "Get Shift Calendar Read Model",
+        "operationId": "get_shift_calendar_read_model_api_read_models_shifts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftCalendarReadModel"
                 }
               }
             }
@@ -7479,6 +7595,71 @@
         ],
         "title": "SchoolHolidaySubdivision"
       },
+      "ShiftCalendarReadModel": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "team_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftDayReadModel"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date",
+          "team_number",
+          "items"
+        ],
+        "title": "ShiftCalendarReadModel",
+        "description": "Every day in the requested range; empty until a schedule and team are chosen."
+      },
+      "ShiftDayReadModel": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "shift_code": {
+            "type": "string",
+            "title": "Shift Code"
+          },
+          "shift": {
+            "$ref": "#/components/schemas/ReadModelShift"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "shift_code",
+          "shift"
+        ],
+        "title": "ShiftDayReadModel",
+        "description": "The user's roster entry for one day, days off included."
+      },
       "SyncDiagnosticPhase": {
         "type": "string",
         "enum": [
@@ -8060,6 +8241,21 @@
           "updated_at"
         ],
         "title": "TaskRead"
+      },
+      "TaskStop": {
+        "properties": {
+          "stop_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Stop Time"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stop_time"
+        ],
+        "title": "TaskStop"
       },
       "TaskSyncCreateItem": {
         "properties": {

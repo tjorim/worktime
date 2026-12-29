@@ -42,23 +42,16 @@ class ReadModelScreenAccessibilityTest {
     private fun render(uiState: DashboardUiState, onRetry: () -> Unit = {}) {
         composeTestRule.setContent {
             ReadModelScreen(title = "Today", uiState = uiState, onRetry = onRetry) {
-                ScreenList(title = "Today") {}
+                ScreenList {}
             }
         }
     }
 
     @Test
-    fun loadedScreen_exposesItsTitleAsAHeading() {
-        render(DashboardUiState.Success(sampleDashboard()))
-
-        composeTestRule.onNode(isHeading and hasText("Today")).assertIsDisplayed()
-    }
-
-    @Test
-    fun stateScreens_exposeTheirTitleAsAHeading() {
+    fun stateScreens_exposeTheirHeadlineAsAHeading() {
         render(DashboardUiState.Error("Check your connection."))
 
-        composeTestRule.onNode(isHeading and hasText("Today")).assertIsDisplayed()
+        composeTestRule.onNode(isHeading and hasText("Unable to load Today")).assertIsDisplayed()
     }
 
     @Test

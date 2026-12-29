@@ -44,7 +44,7 @@ class BottomNavigationTest {
     private fun renderScaffold() {
         composeTestRule.setContent {
             val navController = rememberNavController()
-            val destinations = remember { WorktimeDestination.entries.toList() }
+            val destinations = remember { WorktimeDestination.tabs(timeOffEnabled = true) }
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.route ?: WorktimeDestination.Today.route
 
@@ -82,7 +82,7 @@ class BottomNavigationTest {
     fun eachDestination_hasANavigationItemWithAnAccessibleLabel() {
         renderScaffold()
 
-        WorktimeDestination.entries.forEach { destination ->
+        WorktimeDestination.tabs(timeOffEnabled = true).forEach { destination ->
             composeTestRule.onNodeWithText(destination.label).assertIsDisplayed().assertHasClickAction()
         }
     }
@@ -91,7 +91,7 @@ class BottomNavigationTest {
     fun navigationIcons_areDecorativeBecauseTheLabelNamesTheTab() {
         renderScaffold()
 
-        WorktimeDestination.entries.forEach { destination ->
+        WorktimeDestination.tabs(timeOffEnabled = true).forEach { destination ->
             // A description repeating the visible label would make TalkBack read every tab twice.
             composeTestRule
                 .onAllNodesWithContentDescription(destination.label, useUnmergedTree = true)
@@ -104,10 +104,10 @@ class BottomNavigationTest {
         renderScaffold()
 
         composeTestRule.onNodeWithText(WorktimeDestination.Today.label).assertIsSelected()
-        composeTestRule.onNodeWithText(WorktimeDestination.NextShifts.label).assertIsNotSelected()
+        composeTestRule.onNodeWithText(WorktimeDestination.Calendar.label).assertIsNotSelected()
         composeTestRule
             .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
-            .assertCountEquals(WorktimeDestination.entries.size)
+            .assertCountEquals(WorktimeDestination.tabs(timeOffEnabled = true).size)
     }
 
     @Test
@@ -116,9 +116,9 @@ class BottomNavigationTest {
 
         composeTestRule.onNodeWithText("Today screen").assertIsDisplayed()
 
-        composeTestRule.onNodeWithText(WorktimeDestination.Account.label).performClick()
+        composeTestRule.onNodeWithText(WorktimeDestination.TeamStatus.label).performClick()
 
-        composeTestRule.onNodeWithText("Account screen").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Team screen").assertIsDisplayed()
     }
 
     @Test
@@ -127,8 +127,8 @@ class BottomNavigationTest {
 
         composeTestRule.onNodeWithText("Note").performTextInput("draft note")
 
-        composeTestRule.onNodeWithText(WorktimeDestination.NextShifts.label).performClick()
-        composeTestRule.onNodeWithText("Next screen").assertIsDisplayed()
+        composeTestRule.onNodeWithText(WorktimeDestination.Calendar.label).performClick()
+        composeTestRule.onNodeWithText("Calendar screen").assertIsDisplayed()
 
         composeTestRule.onNodeWithText(WorktimeDestination.Today.label).performClick()
 

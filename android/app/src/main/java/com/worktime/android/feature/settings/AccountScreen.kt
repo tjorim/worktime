@@ -1,8 +1,6 @@
 package com.worktime.android.feature.settings
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
@@ -11,19 +9,15 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
 import com.worktime.android.BuildConfig
 import com.worktime.android.core.auth.OidcConfig
 import com.worktime.android.core.config.AppConfig
@@ -34,6 +28,7 @@ import com.worktime.android.data.model.Identity
 import com.worktime.android.feature.dashboard.DashboardUiState
 import com.worktime.android.ui.components.ScreenList
 import com.worktime.android.ui.components.SummaryCard
+import com.worktime.android.ui.components.SwitchRow
 import com.worktime.android.ui.components.tryOpenUri
 
 private const val IDLE_TIMEOUT_OPTION_1_MIN = 1
@@ -68,7 +63,7 @@ fun AccountScreen(
     val webBaseUrl = apiBaseUrlOverride ?: appConfig.apiBaseUrl
     val identity = (uiState as? DashboardUiState.Success)?.dashboard?.identity
 
-    ScreenList(title = "Account") {
+    ScreenList {
         item { SignedInCard(identity, onLogout) }
         item {
             RemindersCard(
@@ -146,22 +141,6 @@ private fun RemindersCard(
     }
 }
 
-/** One toggle for the whole row, so the label is part of the touch target and of what is read out. */
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .minimumInteractiveComponentSize(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
 @Composable
 private fun AppLockCard(
     preferences: BiometricLockPreferences,
@@ -227,18 +206,17 @@ private fun AboutCard(
     }
 }
 
-/** Time off, settings and administration live on the web; this card is the way there. */
+/** Settings and administration live on the web; this card is the way there. */
 @Composable
 internal fun WebManagementCard(showAdministration: Boolean, openFailed: Boolean, onOpen: (WebEntryPoint) -> Unit) {
     SummaryCard(title = "Manage on the web") {
         content {
             Text(
                 text =
-                "Time off, work location defaults, labels, templates, settings and account deletion " +
-                    "are managed in Worktime on the web.",
+                "Your schedule and team, home and office countries, label and template management and " +
+                    "account deletion are in Worktime on the web.",
                 style = MaterialTheme.typography.bodySmall
             )
-            Button(onClick = { onOpen(WebEntryPoint.TimeOff) }) { Text("Manage time off") }
             Button(onClick = { onOpen(WebEntryPoint.Settings) }) { Text("Open settings") }
             if (showAdministration) {
                 Button(onClick = { onOpen(WebEntryPoint.Administration) }) { Text("Open administration") }

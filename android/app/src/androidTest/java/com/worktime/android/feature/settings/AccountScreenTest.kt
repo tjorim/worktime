@@ -79,11 +79,10 @@ class AccountScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Manage time off").performClick()
         composeTestRule.onNodeWithText("Open settings").performClick()
         composeTestRule.onNodeWithText("Open administration").assertDoesNotExist()
 
-        assertEquals(listOf(WebEntryPoint.TimeOff, WebEntryPoint.Settings), opened)
+        assertEquals(listOf(WebEntryPoint.Settings), opened)
     }
 
     @Test

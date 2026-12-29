@@ -2,6 +2,14 @@
 
 [Originating issue #1192](https://github.com/tjorim/worktime/issues/1192) · [August 2026 audit](archive/android-audit-2026-08.md)
 
+## Scope change, December 2026
+
+The scope below was reversed after the audit. Time off, a month calendar and the time log with editing are now
+native, along with a home-screen widget and a running-timer notification. Settings, label and template management,
+administration and account deletion remain web-only. The navigation is Today, Calendar, Time off, Log and Team, with
+Account in the top bar. The rest of this document is the audit as it was written in November 2026;
+[android/README.md](../android/README.md) describes the current app.
+
 ## Scope and method
 
 Android is a companion for Today status, upcoming shifts, team status, quick time-tracking actions and reminders. Time-off management, settings and administration are deliberately web-only. The current Android app still ships Time Off and Settings destinations. Moving those workflows to the web requires a migration that preserves sign-out, device lock and Android notification permission controls.

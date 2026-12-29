@@ -1,6 +1,10 @@
 package com.worktime.android.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.worktime.android.data.model.TimeOffEntry
+import com.worktime.android.domain.TimeOffType
+import com.worktime.android.domain.isWeekly
+import com.worktime.android.domain.type
 
 // --- Brand ---
 // Matches the web app's --wt-primary-color (frontend/src/styles/_variables.scss), which
@@ -9,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 // in dark mode (--wt-month-calendar-today-border: #6ea8fe) rather than inventing a new color.
 val WorktimePrimary = Color(0xFF0D6EFD)
 val WorktimePrimaryDark = Color(0xFF6EA8FE)
-val WorktimeSurface = Color(0xFFF7F9FC)
+val WorktimeSurface = Color(0xFFF3F5FA)
 
 /** A shift-status color pair, analogous to a Material 3 container/on-container role. */
 data class ShiftColorPair(val container: Color, val onContainer: Color)
@@ -51,4 +55,56 @@ fun ShiftColors.forShiftCode(code: String): ShiftColorPair = when (code) {
     "D" -> day
     "N" -> night
     else -> off
+}
+
+/** Time-off colors per entry type, for the bar next to an entry and under a calendar day. */
+data class EventColors(
+    val vacation: Color,
+    val business: Color,
+    val course: Color,
+    val inOffice: Color,
+    val weekend: Color,
+    val recurring: Color,
+    val birthday: Color,
+    val ill: Color,
+    val other: Color
+)
+
+// Mirrors the full-day backgrounds in frontend/src/styles/event-palette.css, light then dark.
+val LightEventColors =
+    EventColors(
+        vacation = Color(0xFFEC0000),
+        business = Color(0xFFFF9500),
+        course = Color(0xFFD9AD00),
+        inOffice = Color(0xFF008899),
+        weekend = Color(0xFF990099),
+        recurring = Color(0xFF8B5A2B),
+        birthday = Color(0xFF0000CC),
+        ill = Color(0xFF336600),
+        other = Color(0xFF6C757D)
+    )
+
+val DarkEventColors =
+    EventColors(
+        vacation = Color(0xFFC62828),
+        business = Color(0xFFE68A00),
+        course = Color(0xFFC9A100),
+        inOffice = Color(0xFF00838F),
+        weekend = Color(0xFFA020A0),
+        recurring = Color(0xFFA06A3A),
+        birthday = Color(0xFF4F5FC9),
+        ill = Color(0xFF2E7D32),
+        other = Color(0xFF6C757D)
+    )
+
+/** The standing day off (a weekly vacation entry) has its own color, as on the web. */
+fun EventColors.forEntry(entry: TimeOffEntry): Color = when (entry.type) {
+    TimeOffType.Vacation -> if (entry.isWeekly) recurring else vacation
+    TimeOffType.Business -> business
+    TimeOffType.Course -> course
+    TimeOffType.InOffice -> inOffice
+    TimeOffType.Weekend -> weekend
+    TimeOffType.Birthday -> birthday
+    TimeOffType.Ill -> ill
+    TimeOffType.Other -> other
 }

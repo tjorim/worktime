@@ -1,17 +1,19 @@
 package com.worktime.android.feature.today
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.worktime.android.feature.calendar.PlannerUiState
 import com.worktime.android.feature.dashboard.DashboardUiState
 import com.worktime.android.feature.dashboard.MobileActionsUiState
 import com.worktime.android.ui.components.LocalDateSaver
 import com.worktime.android.ui.components.ReadModelScreen
 import com.worktime.android.ui.components.ScreenList
-import com.worktime.android.ui.components.formatDate
-import com.worktime.android.ui.components.formatInstant
+import com.worktime.android.ui.theme.WorktimeSpacing
 import java.time.LocalDate
 
 @Composable
@@ -25,6 +27,8 @@ fun TodayScreen(
     onSetWorkLocation: (LocalDate, String, String?) -> Unit,
     onDeleteWorkLocation: (LocalDate) -> Unit,
     onCreateLabel: (String, String) -> Unit,
+    planner: PlannerUiState = PlannerUiState(),
+    onOpenCalendar: () -> Unit = {},
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = onRetry,
     onOpenWebSettings: () -> Unit = {},
@@ -40,22 +44,25 @@ fun TodayScreen(
         var workLocationDate by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(LocalDate.now()) }
         val preferences = actionsState.workLocationPreferences
 
-        ScreenList(
-            title = "Today",
-            subtitle = "${formatDate(LocalDate.now().toString())} · updated ${formatInstant(dashboard.asOf)}"
-        ) {
-            item(key = "shift") { ShiftCard(dashboard, onOpenWebSettings) }
-            item(key = "timer") {
-                TimeTrackingCard(
-                    actionsState = actionsState,
-                    onRetry = onRetry,
-                    onStart = onStartTracking,
-                    onStop = onStopTracking,
-                    onUpdate = onUpdateTask,
-                    onCreateLabel = onCreateLabel
-                )
+        ScreenList {
+            item(key = "shift") { ShiftCard(dashboard, planner, onOpenWebSettings) }
+            if (planner.shifts.isNotEmpty()) {
+                item(key = "week") { WeekStrip(planner, LocalDate.now(), onOpenCalendar) }
             }
-            item(key = "reminders") { reminderPermissionPrompt() }
+            item(key = "timer") {
+                // One item, so the prompt leaves no gap behind while there is nothing to ask.
+                Column(verticalArrangement = Arrangement.spacedBy(WorktimeSpacing.compactCard)) {
+                    TimeTrackingCard(
+                        actionsState = actionsState,
+                        onRetry = onRetry,
+                        onStart = onStartTracking,
+                        onStop = onStopTracking,
+                        onUpdate = onUpdateTask,
+                        onCreateLabel = onCreateLabel
+                    )
+                    reminderPermissionPrompt()
+                }
+            }
             item(key = "location") {
                 WorkLocationCard(
                     date = workLocationDate,

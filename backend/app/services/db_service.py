@@ -645,6 +645,25 @@ async def update_task(
     return task
 
 
+async def stop_task(
+    session: AsyncSession,
+    user_id: int,
+    task_id: str,
+    stop_time: datetime,
+    *,
+    actor: AuditActor | None = None,
+) -> TimeTrackingTask:
+    """Stop a running task; one that already has a stop time is returned unchanged.
+
+    The check and the write share the task lock, so of two devices stopping the same timer the first one counts.
+    """
+    await lock_task_writes(session, user_id)
+    task = await get_task(session, user_id, task_id)
+    if task.stop_time is not None:
+        return task
+    return await update_task(session, user_id, task_id, TaskUpdate(stop_time=stop_time), actor=actor)
+
+
 async def delete_task(session: AsyncSession, user_id: int, task_id: str, *, actor: AuditActor | None = None) -> None:
     task = await get_task(session, user_id, task_id)
     was_planned_and_upcoming = task.stop_time is not None and task.start_time > datetime.now(UTC)

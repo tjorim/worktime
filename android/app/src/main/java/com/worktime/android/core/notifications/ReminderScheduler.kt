@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.annotation.ChecksSdkIntAtLeast
+import com.worktime.android.core.home.launchWithSurfaces
 import com.worktime.android.data.model.TaskRecord
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -244,7 +245,10 @@ class ReminderReceiver : BroadcastReceiver() {
 
 class ReminderRestoreReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in RESTORE_ACTIONS) ReminderScheduler(context).restore()
+        if (intent.action !in RESTORE_ACTIONS) return
+        ReminderScheduler(context).restore()
+        // Also after a clock change: the widget says which shift is on now.
+        launchWithSurfaces(context) { restore() }
     }
 
     companion object {
