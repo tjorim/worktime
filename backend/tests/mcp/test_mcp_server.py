@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta, tzinfo
-from typing import Any
+from typing import Any, Self
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -376,8 +376,8 @@ async def test_mcp_status_describes_one_local_day(
         """22:30 UTC on 30 April, when it is already 1 May in Brussels."""
 
         @classmethod
-        def now(cls, tz: tzinfo | None = None) -> datetime:
-            return datetime(2026, 4, 30, 22, 30, tzinfo=UTC).astimezone(tz)
+        def now(cls, tz: tzinfo | None = None) -> Self:
+            return cls(2026, 4, 30, 22, 30, tzinfo=UTC).astimezone(tz)
 
     factory = _make_factory(test_db)
     async with factory() as session:
