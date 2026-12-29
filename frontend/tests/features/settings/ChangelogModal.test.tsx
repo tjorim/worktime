@@ -123,11 +123,21 @@ describe("ChangelogModal", () => {
   });
 
   describe("Change Sections", () => {
-    it("displays different change types with proper icons", () => {
+    it("displays different change types with proper icons", async () => {
       render(<ChangelogModal {...defaultProps} />);
 
+      // The newest version is open by default, but need not have every section.
+      const version = changelogData.find((v) =>
+        ["Added", "Changed", "Fixed"].every((name) => v.categories.some((c) => c.name === name)),
+      );
+      expect(version).toBeDefined();
+      const trigger = screen.getByRole("button", {
+        name: new RegExp(`Version ${version!.version}`),
+      });
+      if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
+
       // Check for section headers with icons
-      expect(screen.getAllByText("Added").length).toBeGreaterThan(0);
+      expect((await screen.findAllByText("Added")).length).toBeGreaterThan(0);
       expect(screen.getAllByText("Changed").length).toBeGreaterThan(0);
       expect(screen.getAllByText("Fixed").length).toBeGreaterThan(0);
 

@@ -16,6 +16,14 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ## [Unreleased]
 
+### Planned
+
+- Calendar export (.ics format)
+- Cross-schedule transfer overlap detection
+- Mobile carousel for team browsing
+
+## [2026.12.1] - 2026-12-29
+
 ### Added
 
 - **Android:** Calendar shows your shifts, time off and public holidays by month. Tap a day for the details or to add time off.
@@ -42,7 +50,6 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - **MCP:** `get_current_status` includes today’s shift and why it is a day off, and `get_next_shift` skips public holidays and your own time off.
 - Time Off uses entry, note and vacation consistently. The Flags column shows only modifiers, and calendar chips use readable labels for their details.
 - Administrators can rename users in Settings. Recent activity shows the previous and new username, and members can still edit their own display name.
-
 - Settings gives connections and recent activity their own sections and groups account data, device backups and .hday exports under Data. Activity shows time-off types and dates when available and distinguishes new work locations from updates.
 - Dates and durations across the web app follow the selected language, with UK date order in English and consistent hour and minute units.
 
@@ -60,12 +67,10 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - Time Off warnings identify the overlapping entry and dates. The month calendar flags only affected days, and specific dates take priority over date ranges and weekly entries.
 - The weekly target and vacation statistics count the same public holidays as the calendar and the iCal feed. They used to follow the home country, so a day could be a holiday in one place and a working day in the other.
 - Time off statistics count only leave in the headline total and show attendance, markers, business trips and courses separately.
-
 - Clarify time-tracking form hints, weekly label charts, calendar indicators and schedule codes. Keep mobile navigation and quick actions clear of the content, and reserve start-up sync notifications for errors.
 - The Gantt timeline opens just before the earliest unfinished task, restores the saved zoom and explains weekend, public holiday and time-off shading. Bar labels update when tasks are renamed.
 - Unified Calendar shows public holidays with their country, and mutes the shift on those days like the month calendar.
 - Unified Calendar shows time off on the correct dates, with translated type names, notes, flags and colours that match the other calendars.
-
 - Release notes hide internal and Android-only changes from the web app and translate all standard category headings.
 
 ### Internal
@@ -97,7 +102,6 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - Keep generated API schema files out of CodeRabbit reviews so large API changes stay under its file limit. Reviews remain on request only.
 - Frontend unit tests that need no browser run in plain Node (Vitest project `logic`), and CI uses every CPU for the rest.
 - Reject member username changes with a stable API error and skip reserved usernames when provisioning new OIDC accounts.
-
 - Validate versioned account preferences and store theme, notification settings and navigation state on the device. Existing browser settings migrate when the app opens.
 
 - Use one request-timing middleware for both timing headers and metrics, align MCP, router and calendar module names, and split sync code into smaller modules. Keep parsed .hday events at the file and helper boundaries.
@@ -122,12 +126,6 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - Generate the frontend API types from that document with a pinned Orval (schemas only, one file per schema in `frontend/src/api-schema/`), named for the screens in `frontend/src/api-types.ts`. `pnpm api:generate` rewrites them and `pnpm typecheck` runs `pnpm api:check`, so a stale generated type fails CI (#2031).
 - Replace the hand-written API record types (sync wire format, account, API tokens, integration clients, audit trail, holiday proxies, read models) with the generated ones, and type the mock server handlers against them. Doing so corrected mock fixtures that had drifted from the API: sync labels and tasks without `client_updated_at`, public holidays without `countryCode`, and an undefined date in the dashboard read model (#2031).
 - Mark response fields that have a default as required in the OpenAPI document (`ResponseModel`, `json_schema_serialization_defaults_required`), so a generated client type is `token_preview: string | null` instead of `token_preview?: string | null` for a field the API always sends. Only the schema changes: the responses are byte-identical, and a test lists the few fields the wire really omits (#2031).
-
-### Planned
-
-- Calendar export (.ics format)
-- Cross-schedule transfer overlap detection
-- Mobile carousel for team browsing
 
 ## [2026.11.1] - 2026-11-10
 
@@ -929,7 +927,8 @@ Built with React 19 with TypeScript, Vite build system with PWA plugin, Day.js f
 
 ---
 
-[Unreleased]: https://github.com/tjorim/worktime/compare/v2026.11.1...HEAD
+[Unreleased]: https://github.com/tjorim/worktime/compare/v2026.12.1...HEAD
+[2026.12.1]: https://github.com/tjorim/worktime/compare/v2026.11.1...v2026.12.1
 [2026.11.1]: https://github.com/tjorim/worktime/compare/v2026.8.2...v2026.11.1
 [2026.8.2]: https://github.com/tjorim/worktime/compare/v2026.8.1...v2026.8.2
 [2026.8.1]: https://github.com/tjorim/worktime/compare/v2026.7.2...v2026.8.1

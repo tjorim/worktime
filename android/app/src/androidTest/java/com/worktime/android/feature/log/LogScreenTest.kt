@@ -3,6 +3,7 @@ package com.worktime.android.feature.log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import com.worktime.android.data.model.LabelRecord
 import com.worktime.android.data.model.TaskRecord
@@ -94,7 +96,8 @@ class LogScreenTest {
 
         composeTestRule.onNodeWithText("Save").performScrollTo().assertIsNotEnabled()
         composeTestRule.onNodeWithText("Task").performScrollTo().performTextInput("Report")
-        composeTestRule.onNodeWithText("Save").performScrollTo().assertIsEnabled().performClick()
+        // Not a touch: on a small screen the keyboard is still moving the sheet, so a tap can miss the button.
+        composeTestRule.onNodeWithText("Save").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals("label-1", savedLabel)
     }
