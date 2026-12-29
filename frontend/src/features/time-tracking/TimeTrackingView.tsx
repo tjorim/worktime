@@ -9,6 +9,7 @@ import { useToast } from "@/app/providers/ToastContext";
 import { dayjs } from "@/lib/dates/dateTimeUtils";
 import { useTimeTrackingStorage } from "@/hooks/useTimeTrackingStorage";
 import { calculateAdjustedWeeklyTarget } from "@/lib/schedule/statisticsWorkingDays";
+import { HolidayCountryNote } from "@/components/HolidayCountryNote";
 import { HolidayStatusNotice } from "@/components/HolidayStatusNotice";
 import { useStatisticsWorkingDays } from "@/hooks/useStatisticsWorkingDays";
 import { useEventStore } from "@/app/providers/EventStoreContext";
@@ -141,6 +142,7 @@ export function TimeTrackingView({
       </div>
 
       {viewMode === "weekly" && <HolidayStatusNotice status={workingDays.holidayStatus} />}
+      {viewMode === "weekly" && effectiveTeam != null && <HolidayCountryNote />}
 
       {viewMode === "daily" && (
         <TimeTrackingDailyView

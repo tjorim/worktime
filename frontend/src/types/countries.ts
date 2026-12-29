@@ -21,6 +21,10 @@ export interface Country {
   name: string;
 }
 
+/** The country's name in the selected interface language. */
+export const getCountryName = (code: CountryCode): string =>
+  new Intl.DisplayNames([getLocale()], { type: "region" }).of(code) ?? code;
+
 /**
  * List of countries supported for home/office location tracking.
  * Includes the Benelux region and neighboring countries.
@@ -28,7 +32,7 @@ export interface Country {
 export const SUPPORTED_COUNTRIES: readonly Country[] = countryCodes.map((code) => ({
   code,
   get name() {
-    return new Intl.DisplayNames([getLocale()], { type: "region" }).of(code) ?? code;
+    return getCountryName(code);
   },
 }));
 

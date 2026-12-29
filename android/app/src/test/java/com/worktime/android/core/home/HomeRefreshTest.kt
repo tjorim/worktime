@@ -1,6 +1,7 @@
 package com.worktime.android.core.home
 
 import com.worktime.android.core.auth.SessionState
+import com.worktime.android.data.repository.CachedPlan
 import com.worktime.android.data.repository.FakePlannerRepository
 import com.worktime.android.data.repository.vacation
 import java.time.LocalDate
@@ -18,6 +19,16 @@ class HomeRefreshTest {
         refreshCachedPlan(repository, today)
 
         assertEquals(listOf("a"), repository.cachedPlan?.timeOff?.map { it.entryId })
+    }
+
+    @Test
+    fun keepsTheCachedHolidaysWithTheirCountry() = runTest {
+        repository.cachedPlan = CachedPlan(emptyList(), emptyList(), mapOf("2026-05-01" to "Dag van de Arbeid"), "BE")
+
+        refreshCachedPlan(repository, today)
+
+        assertEquals("BE", repository.cachedPlan?.holidayCountry)
+        assertEquals(setOf("2026-05-01"), repository.cachedPlan?.holidays?.keys)
     }
 
     @Test

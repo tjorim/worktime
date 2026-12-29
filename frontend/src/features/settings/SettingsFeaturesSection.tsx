@@ -1,4 +1,4 @@
-import { GlobeIcon, LayoutGridIcon } from "lucide-react";
+import { GlobeIcon, LayoutGridIcon, PartyPopperIcon } from "lucide-react";
 import { CountrySelect } from "@/components/CountrySelect";
 import {
   SettingsHint,
@@ -7,6 +7,7 @@ import {
   SettingsSection,
   SettingsSwitchRow,
 } from "@/features/settings/SettingsParts";
+import { getOfficeCountryDescription } from "@/lib/officeCountry";
 import type { CountryCode } from "@/types/countries";
 import * as m from "@/paraglide/messages.js";
 
@@ -85,6 +86,23 @@ export function SettingsFeaturesSection({
         </SettingsList>
       </SettingsSection>
 
+      <SettingsSection icon={PartyPopperIcon} title={m.public_holidays_section_title()}>
+        <SettingsList>
+          <SettingsRow
+            title={m.office_country_label()}
+            description={getOfficeCountryDescription(officeCountry)}
+          >
+            <div className="w-full sm:w-48">
+              <CountrySelect
+                value={officeCountry}
+                onChange={onUpdateOfficeCountry}
+                ariaLabel={m.office_country_label()}
+              />
+            </div>
+          </SettingsRow>
+        </SettingsList>
+      </SettingsSection>
+
       {enableCrossBorderTracking && (
         <SettingsSection icon={GlobeIcon} title={m.cross_border_setup_label()}>
           <SettingsHint className="mb-3">{m.cross_border_setup_description()}</SettingsHint>
@@ -95,18 +113,6 @@ export function SettingsFeaturesSection({
                   value={homeCountry}
                   onChange={onUpdateHomeCountry}
                   ariaLabel={m.home_country_label()}
-                />
-              </div>
-            </SettingsRow>
-            <SettingsRow
-              title={m.office_country_label()}
-              description={m.office_country_description()}
-            >
-              <div className="w-full sm:w-48">
-                <CountrySelect
-                  value={officeCountry}
-                  onChange={onUpdateOfficeCountry}
-                  ariaLabel={m.office_country_label()}
                 />
               </div>
             </SettingsRow>

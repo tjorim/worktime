@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { contrastRatio, loadEventPalette } from "@tests/utils/eventPalette";
 import { describe, expect, it, vi } from "vitest";
 import { Temporal } from "temporal-polyfill";
@@ -185,7 +187,8 @@ describe("mapToScheduleXEvents", () => {
       { id: "dark", name: "Dark", color: "#123456" },
     ]);
     for (const [id, calendar] of Object.entries(config)) {
-      if (id.startsWith("event-")) continue;
+      // CSS variables: checked by eventPalette.test.ts and the next test.
+      if (id.startsWith("event-") || id === "public-holiday") continue;
       for (const colors of [calendar.lightColors!, calendar.darkColors!]) {
         expect(
           contrastRatio(
@@ -195,6 +198,33 @@ describe("mapToScheduleXEvents", () => {
         ).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it("keeps public holidays at WCAG AA text contrast in both themes", () => {
+    const css = readFileSync(path.resolve(__dirname, "../../../../src/styles/tokens.css"), "utf8");
+    // The first declaration is the light theme's, the second the dark theme's.
+    const values = (name: string) =>
+      [...css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((match) => match[1]!);
+    const [lightBg, darkTint] = values("--wt-month-calendar-public-holiday-bg");
+    const [lightText, darkText] = values("--wt-body-color");
+    const page = values("--wt-body-bg")[1]!;
+    const [r, g, b, alpha] = darkTint!.match(/[\d.]+/g)!.map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    const darkBg = `#${[r, g, b]
+      .map((channel, i) => {
+        const under = parseInt(page.slice(1 + i * 2, 3 + i * 2), 16);
+        return Math.round(channel * alpha + under * (1 - alpha))
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("")}`;
+
+    expect(contrastRatio(lightBg!, lightText!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(darkBg, darkText!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("registers the shared event palette CSS variables for both Schedule-X themes", () => {

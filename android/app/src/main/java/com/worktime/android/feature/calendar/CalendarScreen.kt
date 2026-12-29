@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.worktime.android.data.model.TimeOffEntry
 import com.worktime.android.domain.TimeOffDraft
+import com.worktime.android.domain.countryName
 import com.worktime.android.feature.timeoff.TimeOffRow
 import com.worktime.android.ui.components.ErrorNotice
 import com.worktime.android.ui.components.LocalDateSaver
@@ -184,7 +185,10 @@ private fun DayDetails(
             )
         }
     }
-    state.holidays[day]?.let { Text("Public holiday: $it", style = MaterialTheme.typography.bodyLarge) }
+    state.holidays[day]?.let { name ->
+        val country = state.holidayCountry?.let { " (${countryName(it)})" }.orEmpty()
+        Text("Public holiday$country: $name", style = MaterialTheme.typography.bodyLarge)
+    }
     if (timeOffEnabled) {
         state.entriesOn(day).forEach { entry ->
             TimeOffRow(entry, isNow = false, onClick = { onEditTimeOff(entry) })

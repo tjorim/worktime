@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { DetailsPopover, PopoverHeader, PopoverBody } from "@/components/ui/popover";
 import * as m from "@/paraglide/messages.js";
 import { ShiftBadge } from "@/components/ShiftBadge";
+import { DEFAULT_COUNTRY } from "@/config/holidayDefaults";
+import { useHolidayCountry } from "@/hooks/useHolidayCountry";
+import { getCountryName } from "@/types/countries";
 import type { Shift } from "@/lib/schedule/shiftCalculations";
 
 type CalendarLegendProps = {
@@ -22,6 +25,13 @@ type CalendarLegendProps = {
  * - Day indicator icons with explanations
  */
 export function CalendarLegend({ showEventTypes = true, shifts }: CalendarLegendProps) {
+  const { country, countryName } = useHolidayCountry();
+  const withCountry = (label: string, name: string) =>
+    m.label_with_country({ label, country: name });
+  // School holidays and paydays are always Dutch; say so once the public holidays are not.
+  const dutchOnly = (label: string) =>
+    country === DEFAULT_COUNTRY ? label : withCountry(label, getCountryName(DEFAULT_COUNTRY));
+
   const eventTypeLegend = [
     { colorClass: "event-holiday-full", label: m.event_type_vacation() },
     { colorClass: "event-business-full", label: m.calendar_legend_business() },
@@ -34,9 +44,9 @@ export function CalendarLegend({ showEventTypes = true, shifts }: CalendarLegend
   ];
 
   const indicatorLegend = [
-    { icon: PartyPopperIcon, label: m.calendar_public_holiday() },
-    { icon: SchoolIcon, label: m.calendar_legend_school_holiday() },
-    { icon: BanknoteIcon, label: m.calendar_legend_payday() },
+    { icon: PartyPopperIcon, label: withCountry(m.calendar_public_holiday(), countryName) },
+    { icon: SchoolIcon, label: dutchOnly(m.calendar_legend_school_holiday()) },
+    { icon: BanknoteIcon, label: dutchOnly(m.calendar_legend_payday()) },
     { icon: BookOpenIcon, label: m.calendar_legend_course_training() },
   ];
 

@@ -325,6 +325,38 @@ class TestGetPublicHolidays:
         assert fetch.call_args.kwargs["country"] == country
         assert fetch.call_args.kwargs["upstream_url"].endswith(f"/2026/{country}")
 
+    def test_holiday_of_every_uk_part_is_nationwide(self, db_client: TestClient):
+        parts = ["GB-ENG", "GB-NIR", "GB-SCT", "GB-WLS"]
+        base = {"name": "x", "localName": "x", "countryCode": "GB", "global": False, "types": ["Public"]}
+        upstream = [
+            {**base, "date": "2026-01-01", "counties": parts},
+            {**base, "date": "2026-04-06", "counties": parts[:2]},
+            {**base, "date": "2026-05-05", "counties": None, "types": ["Bank"]},
+        ]
+        with patch("app.routers.holidays.httpx.AsyncClient", return_value=_mock_httpx_client(200, upstream)):
+            response = db_client.get("/api/holidays/public?country=GB&year=2026")
+
+        assert [(h["date"], h["global"], h["counties"]) for h in response.json()] == [
+            ("2026-01-01", True, None),
+            ("2026-04-06", False, parts[:2]),
+        ]
+
+    def test_uk_holiday_cached_before_the_rule_is_nationwide_too(self, db_client: TestClient):
+        old_row = {
+            "date": "2026-01-01",
+            "name": "New Year's Day",
+            "localName": "New Year's Day",
+            "countryCode": "GB",
+            "global": False,
+            "counties": ["GB-ENG", "GB-NIR", "GB-SCT", "GB-WLS"],
+            "types": ["Public"],
+        }
+        get_cache().set_holiday("public:GB:2026", [old_row])
+
+        response = db_client.get("/api/holidays/public?country=GB&year=2026")
+
+        assert [(h["global"], h["counties"]) for h in response.json()] == [(True, None)]
+
     def test_unsupported_country_returns_400(self, db_client: TestClient):
         """Unsupported country codes are rejected with a clear 400 response."""
         response = db_client.get("/api/holidays/public?country=XX&year=2026")

@@ -7,11 +7,15 @@ import { useTimeTrackingStorage } from "@/hooks/useTimeTrackingStorage";
 import type { StoredTimeTrackingTask } from "@/lib/time-tracking/types";
 import type { TimeOffEntry, TimeOffWeeklyEntry } from "@/lib/time-off/types";
 import { isTimeOffWeeklyEntry } from "@/lib/time-off/types";
-import { dayjs } from "@/lib/dates/dateTimeUtils";
+import { useHolidayCountry } from "@/hooks/useHolidayCountry";
+import { usePublicHolidays } from "@/hooks/usePublicHolidays";
+import { dayjs, formatHdayDate } from "@/lib/dates/dateTimeUtils";
 import { getEffectiveTeam } from "@/lib/schedule/scheduleUtils";
+import { isPublicHolidayForShift } from "@/lib/schedule/workingDayUtils";
 import { calculateShift } from "@/lib/schedule/shiftCalculations";
 import {
   isTimedWorkingShift,
+  publicHolidayToEvent,
   shiftToEvent,
   taskToEvent,
   timeOffToEvent,
@@ -64,25 +68,39 @@ function weeklyTimeOffEvents(entry: TimeOffWeeklyEntry, range: CalendarRange): C
   return events;
 }
 
-/** Return Schedule-X-ready shifts, time-off entries, and tasks for an inclusive date range. */
+/** Return Schedule-X-ready public holidays, shifts, time-off entries, and tasks for an inclusive date range. */
 export function useCalendarRangeData(range: CalendarRange): CalendarEvent[] {
   const { tasks } = useTimeTrackingStorage();
   const { data: rawTimeOffEntries } = useLiveQuery(timeOffCollection);
   const { myTeam, scheduleType } = useSettings();
+  const { countryName } = useHolidayCountry();
+  // A view spans at most two years. The day after counts too: a night shift belongs to its holiday.
+  const firstYear = dayjs(range.start).year();
+  const lastYear = dayjs(range.end).add(1, "day").year();
+  const { publicHolidayMap: firstHolidays } = usePublicHolidays(firstYear);
+  const { publicHolidayMap: lastHolidays } = usePublicHolidays(lastYear);
 
   return useMemo(() => {
     const events: CalendarEvent[] = [];
     const effectiveTeam = scheduleType ? getEffectiveTeam(myTeam, scheduleType) : null;
 
-    if (effectiveTeam !== null && scheduleType) {
+    const holidays = new Map([...firstHolidays, ...lastHolidays]);
+
+    const end = dayjs(range.end).startOf("day");
+    for (
       let date = dayjs(range.start).startOf("day");
-      const end = dayjs(range.end).startOf("day");
-      while (date.isBefore(end, "day") || date.isSame(end, "day")) {
-        const shift = calculateShift(date, effectiveTeam, scheduleType);
-        if (isTimedWorkingShift(shift)) {
-          events.push(shiftToEvent({ date, shift }, effectiveTeam));
-        }
-        date = date.add(1, "day");
+      !date.isAfter(end, "day");
+      date = date.add(1, "day")
+    ) {
+      const holiday = holidays.get(formatHdayDate(date));
+      if (holiday) {
+        events.push(publicHolidayToEvent(date.format("YYYY-MM-DD"), holiday, countryName));
+      }
+      if (effectiveTeam === null || !scheduleType) continue;
+      const shift = calculateShift(date, effectiveTeam, scheduleType);
+      if (isTimedWorkingShift(shift)) {
+        const off = isPublicHolidayForShift(date, effectiveTeam, scheduleType, holidays);
+        events.push(shiftToEvent({ date, shift }, effectiveTeam, off));
       }
     }
 
@@ -101,5 +119,14 @@ export function useCalendarRangeData(range: CalendarRange): CalendarEvent[] {
     }
 
     return events;
-  }, [myTeam, range, rawTimeOffEntries, scheduleType, tasks]);
+  }, [
+    countryName,
+    firstHolidays,
+    lastHolidays,
+    myTeam,
+    range,
+    rawTimeOffEntries,
+    scheduleType,
+    tasks,
+  ]);
 }

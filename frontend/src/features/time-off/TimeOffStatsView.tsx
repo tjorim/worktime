@@ -15,6 +15,7 @@ import {
 } from "@/features/time-off/vacationCalculations";
 import * as m from "@/paraglide/messages.js";
 
+import { HolidayCountryNote } from "@/components/HolidayCountryNote";
 import { HolidayStatusNotice } from "@/components/HolidayStatusNotice";
 import { useStatisticsWorkingDays } from "@/hooks/useStatisticsWorkingDays";
 
@@ -67,7 +68,12 @@ export function TimeOffStatsView({ entries }: TimeOffStatsViewProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground">{m.timeoff_statistics_counting_note()}</p>
+        <div className="mb-4 flex flex-col gap-1">
+          <p className="m-0 text-sm text-muted-foreground">
+            {m.timeoff_statistics_counting_note()}
+          </p>
+          <HolidayCountryNote />
+        </div>
         <HolidayStatusNotice status={workingDays.holidayStatus} />
         <p className="mb-4 text-2xl font-bold">
           {m.timeoff_leave_days_in_year({ count: stats.totalDays, year: selectedYear })}

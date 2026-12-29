@@ -2,6 +2,7 @@ package com.worktime.android.data.repository
 
 import com.worktime.android.data.model.ShiftDay
 import com.worktime.android.data.model.TimeOffEntry
+import com.worktime.android.domain.DEFAULT_HOLIDAY_COUNTRY
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.serialization.Serializable
@@ -12,7 +13,9 @@ data class CachedPlan(
     val shifts: List<ShiftDay>,
     val timeOff: List<TimeOffEntry>,
     /** Holiday name per ISO date. */
-    val holidays: Map<String, String>
+    val holidays: Map<String, String>,
+    /** Whose holidays those are. Plans saved before the office country counted held the default's. */
+    val holidayCountry: String = DEFAULT_HOLIDAY_COUNTRY
 )
 
 /** The running timer as the widget and the ongoing notification show it. */

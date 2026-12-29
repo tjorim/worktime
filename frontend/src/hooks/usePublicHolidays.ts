@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { DEFAULT_COUNTRY } from "@/config/holidayDefaults";
 import { dayjs, formatHdayDate } from "@/lib/dates/dateTimeUtils";
+import { useHolidayCountry } from "./useHolidayCountry";
 import { useOpenHolidays } from "./useOpenHolidays";
 
 import type { PublicHoliday } from "@/api-types";
@@ -11,11 +11,11 @@ import * as m from "@/paraglide/messages.js";
 export const isNationwideHoliday = (holiday: PublicHoliday) =>
   holiday.global !== false && !holiday.counties?.length;
 
-const toHolidayMap = (holidays: PublicHoliday[], nationwideOnly = false) => {
+const toHolidayMap = (holidays: PublicHoliday[]) => {
   const map = new Map<string, PublicHolidayInfo>();
 
   holidays.forEach((holiday) => {
-    if (nationwideOnly && !isNationwideHoliday(holiday)) return;
+    if (!isNationwideHoliday(holiday)) return;
     map.set(formatHdayDate(dayjs(holiday.date)), {
       name: holiday.name,
       localName: holiday.localName,
@@ -25,15 +25,17 @@ const toHolidayMap = (holidays: PublicHoliday[], nationwideOnly = false) => {
   return map;
 };
 
+/** Nationwide public holidays of the office country. There is no region setting, so regional ones never count. */
 export function usePublicHolidays(year: number, enabled: boolean = true) {
+  const { country } = useHolidayCountry();
   const isValidYear = Number.isInteger(year) && year >= 1000 && year <= 9999;
   const isEnabled = enabled && isValidYear;
   const params = useMemo(
     () => ({
-      country: DEFAULT_COUNTRY,
+      country,
       year: String(year),
     }),
-    [year],
+    [year, country],
   );
 
   const { holidays, loading, error } = useOpenHolidays<PublicHoliday>({
@@ -51,10 +53,5 @@ export function usePublicHolidays(year: number, enabled: boolean = true) {
     [holidays, isEnabled],
   );
 
-  const nationwideHolidayMap = useMemo(
-    () => (isEnabled ? toHolidayMap(holidays, true) : new Map<string, PublicHolidayInfo>()),
-    [holidays, isEnabled],
-  );
-
-  return { publicHolidayMap, nationwideHolidayMap, loading, error };
+  return { publicHolidayMap, loading, error };
 }

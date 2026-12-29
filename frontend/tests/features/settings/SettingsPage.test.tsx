@@ -1480,6 +1480,9 @@ describe("SettingsPage Features Section", () => {
     expect(ganttToggle).not.toBeChecked();
     expect(crossBorderToggle).not.toBeChecked();
     expect(screen.queryByText(m.cross_border_setup_label())).not.toBeInTheDocument();
+    // Public holidays follow the office country, also without cross-border tracking.
+    expect(screen.getByLabelText(m.office_country_label())).toBeInTheDocument();
+    expect(screen.queryByLabelText(m.home_country_label())).not.toBeInTheDocument();
 
     await user.click(timeOffToggle);
     await user.click(timeTrackingToggle);

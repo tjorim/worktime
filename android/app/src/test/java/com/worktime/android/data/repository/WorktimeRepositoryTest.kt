@@ -606,7 +606,8 @@ internal class FakeApi(
     override suspend fun getShiftCalendar(authorization: String, startDate: String, endDate: String) =
         ShiftCalendarResponse(startDate = startDate, endDate = endDate, items = emptyList())
 
-    override suspend fun listPublicHolidays(authorization: String, year: Int) = emptyList<PublicHoliday>()
+    override suspend fun listPublicHolidays(authorization: String, country: String, year: Int) =
+        emptyList<PublicHoliday>()
 
     override suspend fun listTimeOff(authorization: String) = TimeOffListResponse(items = emptyList(), total = 0)
 

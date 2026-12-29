@@ -30,6 +30,7 @@ class CalendarScreenTest {
             shifts = (0L..5L).map(today::plusDays).associateWith { ShiftDay("$it", "2622.2M", shift) },
             loadedMonths = setOf(may.minusMonths(1), may, may.plusMonths(1)),
             holidays = mapOf(LocalDate.parse("2026-05-28") to "Test holiday"),
+            holidayCountry = "BE",
             timeOff =
             listOf(
                 TimeOffEntry("a", "date", date = "2026-05-28", entryType = "vacation", entryFlag = "full_day")
@@ -69,7 +70,7 @@ class CalendarScreenTest {
         render()
 
         composeTestRule.onNodeWithContentDescription("Thursday 28 May", substring = true).performClick()
-        composeTestRule.onNodeWithText("Public holiday: Test holiday").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Public holiday (Belgium): Test holiday").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Add time off").performScrollTo().performClick()
 
         assertEquals(LocalDate.parse("2026-05-28"), added.single().start)

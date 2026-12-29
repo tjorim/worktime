@@ -34,6 +34,8 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - **Android:** The tabs are Today, Calendar, Time off, Log and Team. Settings, work location defaults, label and template management, administration and account deletion are on the web, with links from Account. Links from older versions still open the right screen.
 - **Android:** Reminder notifications show only a generic message on the lock screen and reveal the task name after unlocking. Signing out also clears reminders already in the notification shade.
 - **Android:** Use the current API routes for tasks, templates, labels and work locations, and handle empty work-location preferences.
+- Public holidays follow your office country, or the Netherlands if you don’t choose one. Set it under Settings > Features or in the welcome wizard; the calendar legend, the Gantt timeline, the statistics and the weekly summary show which country is used. If you had already chosen another office country, your holidays, weekly target and calendar feed change. Only nationwide holidays count.
+- **Android:** Public holidays follow the office country from your web settings, and Calendar names that country.
 - Time Off uses entry, note and vacation consistently. The Flags column shows only modifiers, and calendar chips use readable labels for their details.
 - Administrators can rename users in Settings. Recent activity shows the previous and new username, and members can still edit their own display name.
 
@@ -52,17 +54,19 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - **Android:** App lock is decided before anything is shown: a cold start or resume after the idle timeout no longer flashes your data before the unlock prompt, and the “Waiting for confirmation…” state resets instead of sticking after a rotation or restart.
 - **Android:** A failed refresh no longer hides a running timer or cancels scheduled reminders. Today keeps the last known timer and data with when they were last updated and a Retry, Start timer stays unavailable until the timer status is known, and connection and server errors explain what to do next.
 - Time Off warnings identify the overlapping entry and dates. The month calendar flags only affected days, and specific dates take priority over date ranges and weekly entries.
-- The weekly target and vacation statistics always count Dutch public holidays, like the calendar and the iCal feed. They used to follow the home country, so a day could be a holiday in one place and a working day in the other.
+- The weekly target and vacation statistics count the same public holidays as the calendar and the iCal feed. They used to follow the home country, so a day could be a holiday in one place and a working day in the other.
 - Time off statistics count only leave in the headline total and show attendance, markers, business trips and courses separately.
 
 - Clarify time-tracking form hints, weekly label charts, calendar indicators and schedule codes. Keep mobile navigation and quick actions clear of the content, and reserve start-up sync notifications for errors.
 - The Gantt timeline opens just before the earliest unfinished task, restores the saved zoom and explains weekend, public holiday and time-off shading. Bar labels update when tasks are renamed.
+- Unified Calendar shows public holidays with their country, and mutes the shift on those days like the month calendar.
 - Unified Calendar shows time off on the correct dates, with translated type names, notes, flags and colours that match the other calendars.
 
 - Release notes hide internal and Android-only changes from the web app and translate all standard category headings.
 
 ### Internal
 
+- The MCP `get_public_holidays` tool defaults to the user’s office country and accepts every country the app offers. New Year’s Day in Great Britain counts as a nationwide holiday.
 - Clocking out from the Pebble watch and the MCP `stop_time_entry` tool look up the running task under the task lock, so they no longer overwrite a stop made on another device at the same moment.
 - Add `POST /api/time-tracking/tasks/{task_id}/stop`, which stops a timer once: a timer that already has a stop time keeps it, so a stop sent late by the Android app cannot replace one made elsewhere.
 - Add `GET /api/read-models/shifts`, the user's own shifts for up to 400 days, so the Android calendar does not need its own copy of the rosters. Deploy the backend before releasing the Android app that uses it.

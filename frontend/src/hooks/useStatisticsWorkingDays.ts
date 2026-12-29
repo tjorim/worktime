@@ -5,10 +5,7 @@ import { getEffectiveTeam } from "@/lib/schedule/scheduleUtils";
 
 export type HolidayStatus = "loading" | "error" | "ready";
 
-/**
- * Include adjacent years for ISO weeks, recent weeks and overnight holiday shifts.
- * Uses the same Dutch holidays as the calendar, iCal feed and Android, whatever the home country (#2274).
- */
+/** Include adjacent years for ISO weeks, recent weeks and overnight holiday shifts. */
 export function useStatisticsWorkingDays(year: number) {
   const { myTeam, scheduleType } = useSettings();
   const previous = usePublicHolidays(year - 1);
@@ -20,21 +17,19 @@ export function useStatisticsWorkingDays(year: number) {
     () => ({
       team: getEffectiveTeam(myTeam, scheduleType),
       schedule: scheduleType,
-      // Only nationwide holidays: no region setting exists, so regional ones
-      // would wrongly reduce everybody's target in that country.
       holidays: new Map([
-        ...previous.nationwideHolidayMap,
-        ...current.nationwideHolidayMap,
-        ...next.nationwideHolidayMap,
+        ...previous.publicHolidayMap,
+        ...current.publicHolidayMap,
+        ...next.publicHolidayMap,
       ]),
       holidayStatus: (hasError ? "error" : isLoading ? "loading" : "ready") as HolidayStatus,
     }),
     [
       myTeam,
       scheduleType,
-      previous.nationwideHolidayMap,
-      current.nationwideHolidayMap,
-      next.nationwideHolidayMap,
+      previous.publicHolidayMap,
+      current.publicHolidayMap,
+      next.publicHolidayMap,
       hasError,
       isLoading,
     ],

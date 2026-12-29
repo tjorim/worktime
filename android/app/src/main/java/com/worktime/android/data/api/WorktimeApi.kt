@@ -144,6 +144,7 @@ interface WorktimeApi {
     @GET("api/holidays/public")
     suspend fun listPublicHolidays(
         @Header("Authorization") authorization: String,
+        @Query("country") country: String,
         @Query("year") year: Int
     ): List<PublicHoliday>
 

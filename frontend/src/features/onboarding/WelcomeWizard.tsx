@@ -192,7 +192,7 @@ export function WelcomeWizard({
       enableGantt: isGanttEnabled,
       enableCrossBorderTracking: isCrossBorderEnabled,
       homeCountry: isCrossBorderEnabled ? homeCountry : undefined,
-      officeCountry: isCrossBorderEnabled ? officeCountry : undefined,
+      officeCountry,
       accountConnected,
     });
   };
