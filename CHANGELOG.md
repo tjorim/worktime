@@ -21,6 +21,8 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - **Android:** Reminders explain the notification permission on Today and link to system settings when notifications are blocked. Previously the app asked for it on launch, before sign-in.
 - **Android:** Read release notes offline from “What’s new” on the Account tab.
 
+- The .hday helper can start with Windows (tray menu), has an app icon, and is attached to each GitHub release.
+
 ### Changed
 
 - **Android:** Today starts with your shift and the timer. A running timer shows its task, label and elapsed time with Stop up front, and editing opens only when you ask for it. Pull down to refresh on Today, Next and Team; your own team is marked.
@@ -54,9 +56,16 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - Unified Calendar shows time off on the correct dates, with translated type names, notes, flags and colours that match the other calendars.
 
 - Release notes hide internal and Android-only changes from the web app and translate all standard category headings.
+- The .hday helper on Windows no longer opens a terminal window. It runs from its tray icon and reports startup problems in a message box.
+- The .hday helper reads Windows paths in `.env` literally, finds the file next to the EXE, and opens its status page when launched a second time.
+
+### Removed
+
+- The .hday helper is for Windows only: the Linux build and its `systemd` service file are no longer provided.
 
 ### Internal
 
+- The .hday helper is split into modules, pins its Bun version, and CI starts the built EXE on Windows.
 - Unit tests compile the translations to a directory of their own, so running them no longer breaks a type check, build or browser test in the same checkout.
 - `uv run pytest` runs the full backend suite in parallel, as CI already did; a selection of tests still runs serially.
 - Every backend test run gets a SQLite file of its own, so runs in two worktrees at the same time no longer share one.

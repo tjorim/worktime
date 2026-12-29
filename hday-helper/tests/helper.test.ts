@@ -158,7 +158,7 @@ beforeAll(async () => {
   port = 20000 + Math.floor(Math.random() * 20000);
   baseUrl = `http://127.0.0.1:${port}`;
 
-  proc = Bun.spawn(["bun", MAIN_TS], {
+  proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
     env: {
       ...process.env,
       SHARE_DIR: shareDir,
@@ -230,7 +230,7 @@ describe("Host header validation with HOST=0.0.0.0 and ALLOWED_HOSTS", () => {
   test("allows loopback and every non-internal IPv4 address, rejects an unrelated hostname, ALLOWED_HOSTS adds an extra one, and comparison is case-insensitive", async () => {
     const shareDir = mkdtempSync(join(tmpdir(), "hday-helper-host-validation-test-"));
     const port = 20000 + Math.floor(Math.random() * 20000);
-    const proc = Bun.spawn(["bun", MAIN_TS], {
+    const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: {
         ...process.env,
         SHARE_DIR: shareDir,
@@ -298,7 +298,7 @@ describe("Host header validation with HOST=:: (IPv6 wildcard)", () => {
     async () => {
       const shareDir = mkdtempSync(join(tmpdir(), "hday-helper-ipv6-wildcard-host-test-"));
       const port = 20000 + Math.floor(Math.random() * 20000);
-      const proc = Bun.spawn(["bun", MAIN_TS], {
+      const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
         env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "::", CORS_ORIGINS: "" },
         cwd: shareDir,
         stdout: "ignore",
@@ -337,7 +337,7 @@ describe("Host header validation with PORT=80 (default-port Host omission)", () 
     "allows a Host header that omits the default HTTP port",
     async () => {
       const shareDir = mkdtempSync(join(tmpdir(), "hday-helper-default-port-host-test-"));
-      const proc = Bun.spawn(["bun", MAIN_TS], {
+      const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
         env: {
           ...process.env,
           SHARE_DIR: shareDir,
@@ -786,7 +786,7 @@ describe("GET /logs/events", () => {
 
   test("rejects a new connection once the concurrent subscriber cap is reached", async () => {
     // Unauthenticated and reachable over the LAN (HOST=0.0.0.0) — must match
-    // MAX_LOG_SSE_SUBSCRIBERS in src/main.ts, kept in sync manually since
+    // MAX_LOG_SSE_SUBSCRIBERS in src/logging.ts, kept in sync manually since
     // this suite deliberately has no test-only exports.
     //
     // Runs against its own dedicated instance rather than the shared
@@ -799,7 +799,7 @@ describe("GET /logs/events", () => {
     // this test drives is exactly the count the server sees.
     const shareDir = mkdtempSync(join(tmpdir(), "hday-helper-log-sse-cap-test-"));
     const port = 20000 + Math.floor(Math.random() * 20000);
-    const proc = Bun.spawn(["bun", MAIN_TS], {
+    const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "127.0.0.1", CORS_ORIGINS: "" },
       cwd: shareDir,
       stdout: "ignore",
@@ -857,7 +857,7 @@ describe("GET/POST /settings", () => {
     settingsBaseUrl = `http://127.0.0.1:${settingsPort}`;
     envPath = join(settingsShareDir, ".env");
 
-    settingsProc = Bun.spawn(["bun", MAIN_TS], {
+    settingsProc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: {
         ...process.env,
         SHARE_DIR: settingsShareDir,
@@ -1189,7 +1189,7 @@ describe("POST /settings full restart", () => {
     const port = 20000 + Math.floor(Math.random() * 20000);
     const url = `http://127.0.0.1:${port}`;
 
-    const proc = Bun.spawn(["bun", MAIN_TS], {
+    const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "127.0.0.1", CORS_ORIGINS: "" },
       cwd: shareDir,
       stdout: "ignore",
@@ -1244,69 +1244,6 @@ describe("POST /settings full restart", () => {
     }
   }, 20000);
 
-  test("with HDAY_HELPER_NO_SELF_RESPAWN=1 (as worktime-hday-helper.service sets), exits instead of self-spawning a replacement", async () => {
-    // See main.ts's spawnReplacementAndExit(): under a service manager, a
-    // self-spawned detached replacement would race with the manager's own
-    // restart policy for the same port, and end up unsupervised. This env
-    // var — set by worktime-hday-helper.service's Environment=, not
-    // auto-detected — should make the helper just exit and leave restarting
-    // to the service manager, which in this test is nobody, so the port
-    // must stay down afterward.
-    //
-    // This is a deliberate opt-in rather than detecting systemd via the
-    // INVOCATION_ID env var systemd sets on processes it starts: that var
-    // is inherited by every descendant process, including (as CI found the
-    // hard way) a `bun test` run itself when the CI runner's own agent is
-    // systemd-managed — which made every spawned test instance skip its
-    // self-respawn, not just ones meaning to simulate it.
-    const shareDir = mkdtempSync(join(tmpdir(), "hday-helper-restart-test-"));
-    const newShareDir = mkdtempSync(join(tmpdir(), "hday-helper-restart-test-new-"));
-    const port = 20000 + Math.floor(Math.random() * 20000);
-    const url = `http://127.0.0.1:${port}`;
-
-    const proc = Bun.spawn(["bun", MAIN_TS], {
-      env: {
-        ...process.env,
-        SHARE_DIR: shareDir,
-        PORT: String(port),
-        HOST: "127.0.0.1",
-        CORS_ORIGINS: "",
-        HDAY_HELPER_NO_SELF_RESPAWN: "1",
-      },
-      cwd: shareDir,
-      stdout: "ignore",
-      stderr: "ignore",
-    });
-
-    try {
-      await waitForServer(`${url}/health`);
-
-      const postRes = await fetch(`${url}/settings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          SHARE_DIR: newShareDir,
-          HOST: "127.0.0.1",
-          PORT: String(port),
-          CORS_ORIGINS: "",
-        }),
-      });
-      expect(postRes.status).toBe(200);
-
-      // The original process should exit on its own (no detached child to
-      // clean up) — await it directly rather than polling for exit.
-      const exitCode = await proc.exited;
-      expect(exitCode).toBe(0);
-
-      // Nothing should have taken over the port; a health check must fail.
-      await expect(fetch(`${url}/health`)).rejects.toThrow();
-    } finally {
-      proc.kill();
-      rmSync(shareDir, { recursive: true, force: true });
-      rmSync(newShareDir, { recursive: true, force: true });
-    }
-  }, 20000);
-
   test("round-trips a SHARE_DIR with a backslash immediately before a dollar sign", async () => {
     // Windows admin shares are literally named "C$", "D$", etc. — a UNC path
     // like "\\server\C$\worktime" (backslash directly touching the $) is a
@@ -1322,7 +1259,7 @@ describe("POST /settings full restart", () => {
     const port = 20000 + Math.floor(Math.random() * 20000);
     const url = `http://127.0.0.1:${port}`;
 
-    const proc = Bun.spawn(["bun", MAIN_TS], {
+    const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "127.0.0.1", CORS_ORIGINS: "" },
       cwd: shareDir,
       stdout: "ignore",
@@ -1386,7 +1323,7 @@ describe("POST /settings full restart", () => {
     const url = `http://127.0.0.1:${port}`;
     const envPath = join(shareDir, ".env");
 
-    const proc = Bun.spawn(["bun", MAIN_TS], {
+    const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "127.0.0.1", CORS_ORIGINS: "" },
       cwd: shareDir,
       stdout: "ignore",
@@ -1447,7 +1384,7 @@ describe("POST /settings full restart", () => {
     const url = `http://127.0.0.1:${port}`;
     const newUrl = `http://127.0.0.1:${newPort}`;
 
-    const proc = Bun.spawn(["bun", MAIN_TS], {
+    const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "127.0.0.1", CORS_ORIGINS: "" },
       cwd: shareDir,
       stdout: "ignore",
@@ -1480,6 +1417,7 @@ describe("POST /settings full restart", () => {
       rmSync(shareDir, { recursive: true, force: true });
     }
   }, 20000);
+
 });
 
 describe("GET /settings with HOST=0.0.0.0", () => {
@@ -1490,7 +1428,7 @@ describe("GET /settings with HOST=0.0.0.0", () => {
     // substitute real, dialable addresses instead.
     const shareDir = mkdtempSync(join(tmpdir(), "hday-helper-wildcard-host-test-"));
     const port = 20000 + Math.floor(Math.random() * 20000);
-    const proc = Bun.spawn(["bun", MAIN_TS], {
+    const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
       env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "0.0.0.0", CORS_ORIGINS: "" },
       cwd: shareDir,
       stdout: "ignore",
@@ -1532,7 +1470,7 @@ describe("GET /settings with HOST=::1 (IPv6)", () => {
       // own colons are indistinguishable from the URL's port separator.
       const shareDir = mkdtempSync(join(tmpdir(), "hday-helper-ipv6-host-test-"));
       const port = 20000 + Math.floor(Math.random() * 20000);
-      const proc = Bun.spawn(["bun", MAIN_TS], {
+      const proc = Bun.spawn(["bun", "--no-env-file", MAIN_TS], {
         env: { ...process.env, SHARE_DIR: shareDir, PORT: String(port), HOST: "::1", CORS_ORIGINS: "" },
         cwd: shareDir,
         stdout: "ignore",

@@ -1,8 +1,12 @@
 # Worktime .hday Helper
 
 A minimal, self-contained HTTP server that reads and writes `.hday` files from a local or
-network-share directory. Compiled to a single executable with Bun (Windows or Linux) — no
-runtime installation required on the target machine.
+network-share directory. Compiled to a single Windows EXE with Bun — no
+runtime installation required.
+
+It runs on your own PC, next to the browser that uses it, and reads and writes the share with your
+Windows account. It is not a shared server: it has no login and no TLS, so anyone who can reach it
+can read and change every `.hday` file it serves, and its settings.
 
 ## What it does
 
@@ -21,11 +25,11 @@ runtime installation required on the target machine.
   stay available even with no console window open
 - On Windows, runs from a system tray icon instead of an open console window — see
   [Tray icon (Windows)](#tray-icon-windows) below
-- On Linux, runs as a `systemd` service instead — see [Linux (systemd)](#linux-systemd) below
 
 ## Quick start
 
-1. Download `worktime-hday-helper.exe` from the [Actions artifacts][ci]
+1. Download `worktime-hday-helper.exe` from the latest [release][releases] (or, for an unreleased
+   build, from the [Actions artifacts][ci])
 2. Place it in any folder
 3. Create a `.env` file next to it (optional):
    ```env
@@ -45,7 +49,11 @@ configuration without editing `.env` by hand, or `http://127.0.0.1:8080/logs` to
 
 ## Configuration
 
-All settings are read from environment variables (or a `.env` file in the current directory).
+All settings are read from environment variables, or from a `.env` file next to the EXE (the working
+directory under `bun run`). Variables already in the environment win. Values are taken
+literally, so Windows paths need no escaping, with one exception: `\$` reads as `$`, which is how
+`/settings` writes it. For a folder whose name starts with `$`, type `\\$` by hand; a `#` starts a comment only at the start of a line or
+after a space (quote a value that contains ` #`).
 
 | Variable       | Default               | Description                                     |
 |----------------|-----------------------|-------------------------------------------------|
@@ -94,7 +102,7 @@ SHARE_DIR=Z:\worktime
 
 ## Tray icon (Windows)
 
-On Windows, the console window is hidden by default and replaced with a system tray icon —
+The Windows EXE has no console window. It shows a system tray icon instead —
 tinted green when the share is reachable, gray while starting up, red when it isn't (the same
 states `/health` reports). Left- or right-clicking it opens a context menu:
 
@@ -103,13 +111,18 @@ states `/health` reports). Left- or right-clicking it opens a context menu:
 | Open helper status    | Opens `/health` in the default browser            |
 | Settings              | Opens `/settings` in the default browser          |
 | View logs             | Opens `/logs` in the default browser              |
+| Start with Windows    | Ticked when the helper starts at sign-in; click to turn that on or off |
 | Restart               | Restarts the helper (same effect as saving `/settings` with no changes) |
 | Quit                  | Stops the server and exits                        |
 
-Set `HDAY_HELPER_NO_TRAY=1` (as an environment variable or in `.env`) to keep the old plain
-console-app behavior instead — no tray icon, console window left visible. This is also what
-happens automatically on every non-Windows platform, and if tray/window setup fails for any
-reason (logged, not fatal): the HTTP server keeps running either way.
+"Start with Windows" registers the EXE where it is now, under the current user's
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` key (no administrator rights). After moving or
+renaming the EXE the item shows as off; click it again.
+
+Launching the EXE while the helper is already running opens its status page. Problems the icon can't
+report appear in a message box: a failed start (for example, the port is
+already in use), or a tray icon that couldn't be created, in which case the HTTP server keeps running
+and you stop it from Task Manager. Everything else goes to `hday-helper.log` and `/logs`.
 
 The tray icon variants are pre-rendered PNGs under `hday-helper/assets/` (tinted from
 `frontend/public/assets/icons/icon-16.png` by `hday-helper/scripts/generate-tray-icons.ts`), not
@@ -134,7 +147,8 @@ calling into `user32.dll`/`shell32.dll` (see `hday-helper/tests/tray.test.ts`,
 `tray-worker-entry.test.ts`, `win32-structs.test.ts`). Before shipping a change to any of them,
 manually verify on real Windows:
 
-- [ ] The console window is hidden on launch and a tray icon appears
+- [ ] Double-clicking the EXE shows a tray icon and no console window, also with Windows Terminal as
+      the default terminal
 - [ ] The tray icon is gray briefly on startup, then green (with a share directory that's reachable)
 - [ ] Making the share unreachable (e.g. disconnecting the mapped drive) turns the icon red within
       a few seconds; reconnecting it turns the icon back to green
@@ -149,49 +163,13 @@ manually verify on real Windows:
       `/health`) still responds promptly — confirms the Win32 message pump and the blocking
       `TrackPopupMenu` call are actually isolated to the tray worker thread, not the HTTP server's
 - [ ] Force a tray init failure (e.g. temporarily rename one of the `hday-helper/assets/
-      tray-icon-*.png` files before building) and confirm the console stays visible instead of
-      being hidden with nothing to show for it
-- [ ] `HDAY_HELPER_NO_TRAY=1` restores the old plain-console behavior (visible window, no tray icon)
-
-## Linux (systemd)
-
-The helper is plain Bun/TypeScript with no OS-specific code outside `tray.ts` (Windows-only, see
-above), so it runs on Linux the same way it does on Windows — just without a tray icon, since
-desktop Linux has no `Shell_NotifyIcon` equivalent (a GNOME/KDE tray icon would go through a
-D-Bus `StatusNotifierItem` service instead, which isn't implemented here). The prebuilt Linux
-binary is x86-64 only; other architectures (e.g. ARM64/Raspberry Pi) need building from source
-with the matching `--target` (see [Building from source](#building-from-source)).
-
-Rather than a tray icon, run it as a `systemd` service, as a dedicated unprivileged user — the
-`/settings` endpoint is unauthenticated and lets any local caller repoint `SHARE_DIR` at an
-arbitrary directory, so the account running the helper should have no more filesystem reach than
-the share it's actually meant to serve, not root:
-
-1. Build (or download) the Linux binary — see [Building from source](#building-from-source)
-2. Create a dedicated system user and directory, and place the binary and a `.env` file there
-   (same `.env` format as Windows — see [Configuration](#configuration)), e.g. with `SHARE_DIR`
-   pointing at an NFS/CIFS mount instead of a UNC path:
-   ```bash
-   sudo useradd --system --home-dir /opt/worktime-hday-helper --shell /usr/sbin/nologin hday-helper
-   sudo mkdir -p /opt/worktime-hday-helper
-   # ... copy the binary and .env into /opt/worktime-hday-helper ...
-   sudo chown -R hday-helper:hday-helper /opt/worktime-hday-helper
-   ```
-3. Copy `hday-helper/worktime-hday-helper.service` to `/etc/systemd/system/`, adjusting its
-   `WorkingDirectory`/`ExecStart` if you used a different path. If `SHARE_DIR` is a network mount,
-   also uncomment and set `RequiresMountsFor` in the unit to that mount point — otherwise the
-   helper can start before the mount is up, creating `SHARE_DIR` as a plain local directory that
-   the mount then comes up *on top of*, hiding anything already written there. Then:
-   ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now worktime-hday-helper
-   ```
-
-A config change saved via `/settings` still works under systemd: the shipped unit file sets
-`HDAY_HELPER_NO_SELF_RESPAWN=1`, which tells the helper to just exit on a settings-triggered
-restart instead of spawning its own detached replacement the way it does when run directly —
-`Restart=always` brings it back up instead, avoiding two processes racing for the same port, and
-an orphaned one `systemctl restart` wouldn't know about.
+      tray-icon-*.png` files before building) and confirm a warning appears while `/health` still
+      responds
+- [ ] Starting a second copy opens the status page and leaves one tray icon
+- [ ] With another program on the port, a message box says the port is in use
+- [ ] "Start with Windows" gets a tick when clicked, the helper starts after signing in again (with
+      its `.env` applied), and clicking it again removes the tick
+- [ ] The EXE shows the app icon and version in Explorer
 
 ## API
 
@@ -353,16 +331,22 @@ concurrent subscribers — further connection attempts get HTTP 503 until one di
 
 ## Building from source
 
-Requires [Bun](https://bun.sh/) ≥ 1.1.
+Requires [Bun](https://bun.sh/) at the version in [`.bun-version`](.bun-version), which CI and
+releases use too.
 
 ```bash
 # From the repo root:
-bun build hday-helper/src/main.ts --compile --outfile worktime-hday-helper
-# Windows cross-compile:
-bun build hday-helper/src/main.ts --compile --target=bun-windows-x64 --outfile worktime-hday-helper.exe
-# Linux cross-compile (explicit target, same result as the untargeted command above on a Linux host):
-bun build hday-helper/src/main.ts --compile --target=bun-linux-x64 --outfile worktime-hday-helper
+bun hday-helper/scripts/build.ts                                   # worktime-hday-helper.exe
+bun hday-helper/scripts/smoke-test.ts ./worktime-hday-helper.exe   # on Windows: start it and check it
 ```
+
+The script holds the compile flags. Cross-compiling from Linux or macOS works, but Bun can
+only write its icon and file properties on Windows.
+
+The source is split by concern under `src/`: `main.ts` (startup and tray wiring), `config.ts`,
+`env.ts`, `routes.ts` (HTTP API), `pages.ts` (HTML), `settings.ts`, `lifecycle.ts` (restart and
+quit), `files.ts`, `team.ts`, `watch.ts` (change notifications), `logging.ts`, `hosts.ts`, `http.ts`,
+`tray*.ts` and `win32/`.
 
 ## Testing
 
@@ -382,3 +366,4 @@ separate, single end-to-end test (no env var) verifies the real self-restart on 
 own throwaway port.
 
 [ci]: https://github.com/tjorim/worktime/actions/workflows/build-hday-helper.yml
+[releases]: https://github.com/tjorim/worktime/releases

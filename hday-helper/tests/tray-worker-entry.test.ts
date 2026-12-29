@@ -16,6 +16,7 @@ describe("menuCommandForId", () => {
     expect(menuCommandForId(3)).toBe("logs");
     expect(menuCommandForId(4)).toBe("restart");
     expect(menuCommandForId(5)).toBe("quit");
+    expect(menuCommandForId(6)).toBe("toggleAutostart");
   });
 
   test("returns null for an unknown or cancelled (0) id", () => {

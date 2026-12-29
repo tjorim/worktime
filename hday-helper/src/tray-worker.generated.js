@@ -25,6 +25,7 @@ var TPM_NONOTIFY = 128;
 var TPM_RETURNCMD = 256;
 var MF_STRING = 0;
 var MF_SEPARATOR = 2048;
+var MF_CHECKED = 8;
 var SIZEOF_WNDCLASSEXW = 80;
 var SIZEOF_NOTIFYICONDATAW = 168;
 var SIZEOF_MSG = 48;
@@ -73,21 +74,36 @@ function loadWin32() {
       args: [FFIType.ptr, FFIType.u32, FFIType.i32, FFIType.i32, FFIType.i32, FFIType.ptr, FFIType.ptr],
       returns: FFIType.i32
     },
-    ShowWindow: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
     CreateIconFromResourceEx: {
       args: [FFIType.ptr, FFIType.u32, FFIType.i32, FFIType.u32, FFIType.i32, FFIType.i32, FFIType.u32],
       returns: FFIType.ptr
     },
-    DestroyIcon: { args: [FFIType.ptr], returns: FFIType.i32 }
+    DestroyIcon: { args: [FFIType.ptr], returns: FFIType.i32 },
+    MessageBoxW: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.u32], returns: FFIType.i32 }
   }).symbols;
   const shell32 = dlopen("shell32.dll", {
-    Shell_NotifyIconW: { args: [FFIType.u32, FFIType.ptr], returns: FFIType.i32 }
+    Shell_NotifyIconW: { args: [FFIType.u32, FFIType.ptr], returns: FFIType.i32 },
+    ShellExecuteW: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.i32],
+      returns: FFIType.i64
+    }
   }).symbols;
   const kernel32 = dlopen("kernel32.dll", {
-    GetModuleHandleW: { args: [FFIType.ptr], returns: FFIType.ptr },
-    GetConsoleWindow: { args: [], returns: FFIType.ptr }
+    GetModuleHandleW: { args: [FFIType.ptr], returns: FFIType.ptr }
+  }).symbols;
+  const advapi32 = dlopen("advapi32.dll", {
+    RegGetValueW: {
+      args: [FFIType.u64, FFIType.ptr, FFIType.ptr, FFIType.u32, FFIType.ptr, FFIType.ptr, FFIType.ptr],
+      returns: FFIType.i32
+    },
+    RegSetKeyValueW: {
+      args: [FFIType.u64, FFIType.ptr, FFIType.ptr, FFIType.u32, FFIType.ptr, FFIType.u32],
+      returns: FFIType.i32
+    },
+    RegDeleteKeyValueW: { args: [FFIType.u64, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 }
   }).symbols;
   cached = {
+    advapi32,
     user32,
     shell32,
     kernel32,
@@ -148,6 +164,29 @@ function packNotifyIconDataForDelete(hwnd, id) {
   return buf;
 }
 
+// hday-helper/src/win32/autostart.ts
+var RUN_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+var RUN_VALUE = "WorktimeHdayHelper";
+var HKEY_CURRENT_USER = 0xffffffff80000001n;
+var RRF_RT_REG_SZ = 2;
+function wide(text) {
+  return toFixedUtf16LE(text, text.length + 1);
+}
+function autostartCommand(execPath) {
+  return `"${execPath}"`;
+}
+function isAutostartEnabled() {
+  const data = new Uint8Array(65536);
+  const size = new Uint8Array(4);
+  new DataView(size.buffer).setUint32(0, data.length, true);
+  const status = loadWin32().advapi32.RegGetValueW(HKEY_CURRENT_USER, wide(RUN_KEY), wide(RUN_VALUE), RRF_RT_REG_SZ, null, data, size);
+  if (status !== 0)
+    return false;
+  const bytes = new DataView(size.buffer).getUint32(0, true);
+  const value = new TextDecoder("utf-16le").decode(data.subarray(0, Math.max(0, bytes - 2)));
+  return value.toLowerCase() === autostartCommand(process.execPath).toLowerCase();
+}
+
 // hday-helper/src/tray-worker-entry.ts
 var TRAY_ICON_ID = 1;
 var WINDOW_CLASS_NAME = "WorktimeHdayHelperTrayWndClass";
@@ -158,6 +197,7 @@ var MENU_ID_SETTINGS = 2;
 var MENU_ID_LOGS = 3;
 var MENU_ID_RESTART = 4;
 var MENU_ID_QUIT = 5;
+var MENU_ID_AUTOSTART = 6;
 function menuCommandForId(id) {
   switch (id) {
     case MENU_ID_OPEN_STATUS:
@@ -170,6 +210,8 @@ function menuCommandForId(id) {
       return "restart";
     case MENU_ID_QUIT:
       return "quit";
+    case MENU_ID_AUTOSTART:
+      return "toggleAutostart";
     default:
       return null;
   }
@@ -216,12 +258,17 @@ function handleInit(msg) {
         toFixedUtf16LE("Settings", 64),
         toFixedUtf16LE("View logs", 64),
         toFixedUtf16LE("Restart", 64),
-        toFixedUtf16LE("Quit", 64)
+        toFixedUtf16LE("Quit", 64),
+        toFixedUtf16LE("Start with Windows", 64)
       ];
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_OPEN_STATUS, ptr(labels[0]));
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_SETTINGS, ptr(labels[1]));
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_LOGS, ptr(labels[2]));
       win32.user32.AppendMenuW(hMenu, MF_SEPARATOR, 0, null);
+      if (msg.offerAutostart) {
+        const flags = MF_STRING | (isAutostartEnabled() ? MF_CHECKED : 0);
+        win32.user32.AppendMenuW(hMenu, flags, MENU_ID_AUTOSTART, ptr(labels[5]));
+      }
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_RESTART, ptr(labels[3]));
       win32.user32.AppendMenuW(hMenu, MF_STRING, MENU_ID_QUIT, ptr(labels[4]));
       const pointBuf = new Uint8Array(8);

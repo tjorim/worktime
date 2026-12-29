@@ -1,5 +1,5 @@
 /**
- * `bun:ffi` bindings for the Win32 APIs `tray.ts` needs.
+ * `bun:ffi` bindings for the Win32 APIs `tray.ts` and its worker need.
  *
  * `dlopen` only happens inside `loadWin32()`, never at module load — importing
  * this file (e.g. transitively, from `main.ts`) must stay safe on every
@@ -55,24 +55,40 @@ export function loadWin32() {
       args: [FFIType.ptr, FFIType.u32, FFIType.i32, FFIType.i32, FFIType.i32, FFIType.ptr, FFIType.ptr],
       returns: FFIType.i32,
     },
-    ShowWindow: { args: [FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
     CreateIconFromResourceEx: {
       args: [FFIType.ptr, FFIType.u32, FFIType.i32, FFIType.u32, FFIType.i32, FFIType.i32, FFIType.u32],
       returns: FFIType.ptr,
     },
     DestroyIcon: { args: [FFIType.ptr], returns: FFIType.i32 },
+    MessageBoxW: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.u32], returns: FFIType.i32 },
   }).symbols;
 
   const shell32 = dlopen("shell32.dll", {
     Shell_NotifyIconW: { args: [FFIType.u32, FFIType.ptr], returns: FFIType.i32 },
+    ShellExecuteW: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.i32],
+      returns: FFIType.i64,
+    },
   }).symbols;
 
   const kernel32 = dlopen("kernel32.dll", {
     GetModuleHandleW: { args: [FFIType.ptr], returns: FFIType.ptr },
-    GetConsoleWindow: { args: [], returns: FFIType.ptr },
+  }).symbols;
+
+  const advapi32 = dlopen("advapi32.dll", {
+    RegGetValueW: {
+      args: [FFIType.u64, FFIType.ptr, FFIType.ptr, FFIType.u32, FFIType.ptr, FFIType.ptr, FFIType.ptr],
+      returns: FFIType.i32,
+    },
+    RegSetKeyValueW: {
+      args: [FFIType.u64, FFIType.ptr, FFIType.ptr, FFIType.u32, FFIType.ptr, FFIType.u32],
+      returns: FFIType.i32,
+    },
+    RegDeleteKeyValueW: { args: [FFIType.u64, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
   }).symbols;
 
   cached = {
+    advapi32,
     user32,
     shell32,
     kernel32,

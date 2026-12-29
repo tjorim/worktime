@@ -10,32 +10,35 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { hideConsoleWindow, isTraySupported, startTray } from "../src/tray";
+import { isTraySupported, openUrlInBrowser, showMessageBox, startTray } from "../src/tray";
 
 describe("isTraySupported", () => {
-  test("is false on this (non-Windows) platform regardless of the escape hatch", () => {
+  test("is false on this (non-Windows) platform", () => {
     // This suite only ever runs on Linux/macOS CI, so process.platform is
     // never "win32" here — this just documents the guard exists and is the
-    // reason startTray()/hideConsoleWindow() are safe to call unconditionally
+    // reason startTray() and friends are safe to call unconditionally
     // below without ever touching bun:ffi's dlopen or spawning a Worker.
     expect(isTraySupported()).toBe(false);
   });
 });
 
-describe("startTray / hideConsoleWindow on a non-Windows platform", () => {
+describe("tray functions on a non-Windows platform", () => {
   test("startTray resolves to null without throwing or spawning a worker", async () => {
     await expect(
       startTray("tooltip", {
         onOpenStatus: () => {},
         onSettings: () => {},
         onLogs: () => {},
+        onToggleAutostart: () => {},
         onRestart: () => {},
         onQuit: () => {},
+        onStartupError: () => {},
       }),
     ).resolves.toBeNull();
   });
 
-  test("hideConsoleWindow is a no-op", () => {
-    expect(() => hideConsoleWindow()).not.toThrow();
+  test("openUrlInBrowser and showMessageBox are no-ops", () => {
+    expect(openUrlInBrowser("http://127.0.0.1:8080/health")).toBe(false);
+    expect(() => showMessageBox("text", "error")).not.toThrow();
   });
 });

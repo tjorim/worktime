@@ -19,7 +19,7 @@ concurrency:
 #   validate         tag == VERSION == every versioned file == CHANGELOG        (all repositories)
 #   *-checks         the tests that gate this repository's release                (repository specific)
 #   publish-library  build and publish the Python client to PyPI, once per tag    (Daynest, Travel)
-#   package-*        build release assets (HACS archive, Android APK)             (Daynest, Travel)
+#   package-*        build release assets (HACS archive, Android APK, .hday helper)
 #   draft            changelog notes + assets become a draft GitHub release       (all repositories)
 
 jobs:
@@ -158,9 +158,19 @@ jobs:
       - name: Build
         run: pnpm run build
 
+  hday-helper-checks:
+    name: .hday helper checks
+    needs: validate
+    uses: ./.github/workflows/hday-helper-ci.yml
+
+  package-hday-helper:
+    name: Package .hday helper
+    needs: [validate, hday-helper-checks]
+    uses: ./.github/workflows/build-hday-helper.yml
+
   draft:
     name: Create draft release
-    needs: [validate, backend-checks, frontend-checks]
+    needs: [validate, backend-checks, frontend-checks, package-hday-helper]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -179,6 +189,12 @@ jobs:
       - name: Extract release notes from the changelog
         run: node scripts/release.mjs notes > "$RUNNER_TEMP/release-notes.md"
 
+      - name: Download the .hday helper builds
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: worktime-hday-helper-*
+          path: ${{ runner.temp }}/hday-helper
+
       - name: Create draft release
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
@@ -186,3 +202,5 @@ jobs:
           name: ${{ github.ref_name }}
           draft: true
           body_path: ${{ runner.temp }}/release-notes.md
+          fail_on_unmatched_files: true
+          files: ${{ runner.temp }}/hday-helper/*/**/worktime-hday-helper.exe
