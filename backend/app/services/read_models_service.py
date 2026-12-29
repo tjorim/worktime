@@ -27,6 +27,8 @@ from app.schemas.read_models import (
     ReadModelState,
     ReadModelWorkContext,
     ScheduleType,
+    ShiftCalendarReadModel,
+    ShiftDayReadModel,
     TeamShiftStatusReadModel,
     TeamStatusReadModel,
     TimeOffSummaryItemReadModel,
@@ -515,6 +517,31 @@ def compute_shift_for_team(
     team already working today, and if so when does that shift start").
     """
     return _to_shift_model(_resolve_shift(schedule_type, team_number, target_date))
+
+
+async def build_shift_calendar_read_model(
+    session: AsyncSession,
+    user_id: int,
+    *,
+    start_date: dt_date,
+    end_date: dt_date,
+) -> ShiftCalendarReadModel:
+    """Resolve the user's own shift for every day from ``start_date`` to ``end_date`` inclusive."""
+    work_context = await get_work_context_for_user(session, user_id)
+    schedule_type = work_context.schedule_type
+    team_number = work_context.effective_team_number
+    items: list[ShiftDayReadModel] = []
+    if schedule_type is not None and team_number is not None:
+        for offset in range((end_date - start_date).days + 1):
+            day = start_date + timedelta(days=offset)
+            items.append(
+                ShiftDayReadModel(
+                    date=day,
+                    shift_code=_shift_code_for(schedule_type, team_number, day),
+                    shift=_to_shift_model(_resolve_shift(schedule_type, team_number, day)),
+                )
+            )
+    return ShiftCalendarReadModel(start_date=start_date, end_date=end_date, team_number=team_number, items=items)
 
 
 async def build_dashboard_read_model(

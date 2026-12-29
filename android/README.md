@@ -1,6 +1,11 @@
 # Worktime Android
 
-Native Android companion app for Worktime's mobile-first read-only flows.
+Native Android app for Worktime: today's shift and the timer, a shift calendar, time off, the time log and
+the team's status, plus a home-screen widget and a running-timer notification. Settings, label and template
+management and administration stay on the web.
+
+Shifts come from the backend (`GET /api/read-models/shifts`), so the app has no copy of the rosters. The
+calendar needs a backend that has that route: deploy it before releasing the app.
 
 ## Open locally
 
@@ -77,6 +82,27 @@ Example:
 ```bash
 cd android
 ./gradlew testDebugUnitTest -PANDROID_DEBUG_API_BASE_URL=http://10.0.2.2:8000/
+```
+
+## Widget and running timer
+
+`core/home/` draws everything outside the app's own window. `HomeSurfaces` is the only place that updates the
+widget and the running-timer notification, always from what is cached on the phone, so both work offline.
+`HomeRefreshWorker` refreshes that cache now and then for days on which the app is not opened. Stop records the
+moment of the tap and `StopTimerWorker` sends it once there is a connection; it first checks that the same timer
+still runs, so a stop made elsewhere is never overwritten. With the app lock on, task names are replaced by a
+generic text.
+
+## Performance
+
+Measure on a `release` build, since debug builds are several times slower. Compose and the other libraries bring
+baseline profiles, which about halve a cold start; adding the app's own code to them made no measurable difference
+(December 2026).
+
+```bash
+adb shell cmd package compile -m speed-profile -f im.tjor.worktime
+adb shell am force-stop im.tjor.worktime
+adb shell am start -W -n im.tjor.worktime/com.worktime.android.MainActivity
 ```
 
 ## Local reminders

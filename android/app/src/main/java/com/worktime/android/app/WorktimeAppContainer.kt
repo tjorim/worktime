@@ -5,6 +5,7 @@ import com.worktime.android.BuildConfig
 import com.worktime.android.core.auth.OidcConfig
 import com.worktime.android.core.auth.OidcSessionManager
 import com.worktime.android.core.config.AppConfig
+import com.worktime.android.core.home.HomeSurfaces
 import com.worktime.android.core.network.AndroidConnectivityObserver
 import com.worktime.android.core.network.CertificatePinnerProvider
 import com.worktime.android.core.network.ConnectivityObserver
@@ -16,11 +17,18 @@ import com.worktime.android.core.storage.NotificationPreferencesStore
 import com.worktime.android.core.sync.SseSyncSignalTransport
 import com.worktime.android.core.sync.SyncSignalTransport
 import com.worktime.android.data.api.WorktimeApi
+import com.worktime.android.data.repository.PlannerRepository
+import com.worktime.android.data.repository.WorktimePlannerRepository
 import com.worktime.android.data.repository.WorktimeRepository
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
 class WorktimeAppContainer(
@@ -28,7 +36,8 @@ class WorktimeAppContainer(
     val appConfig: AppConfig,
     val oidcConfig: OidcConfig,
     val apiBaseUrlOverrideStore: ApiBaseUrlOverrideStore,
-    val sessionManager: OidcSessionManager
+    val sessionManager: OidcSessionManager,
+    private val applicationScope: CoroutineScope
 ) {
     val notificationPreferencesStore = NotificationPreferencesStore(context)
     val biometricLockPreferencesStore = BiometricLockPreferencesStore(context)
@@ -48,6 +57,28 @@ class WorktimeAppContainer(
             cache = dashboardCacheStore,
             environmentKey = { apiBaseUrlOverrideStore.currentOverrideBlocking() ?: appConfig.apiBaseUrl }
         )
+
+    val plannerRepository: PlannerRepository = WorktimePlannerRepository(api, dashboardRepository, dashboardCacheStore)
+    val homeSurfaces =
+        HomeSurfaces(
+            context = context,
+            cache = dashboardCacheStore,
+            accountKey = { dashboardRepository.cacheKey },
+            hideTaskNames = { biometricLockPreferencesStore.preferences.first().lockEnabled }
+        )
+    private val _externalChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits when something outside the window, such as the widget's Stop button, changed data on the server. */
+    val externalChanges: SharedFlow<Unit> = _externalChanges.asSharedFlow()
+
+    fun notifyExternalChange() {
+        _externalChanges.tryEmit(Unit)
+    }
+
+    /** The shifts or time off on the phone changed, which the widget shows too. */
+    fun onPlanSaved() {
+        applicationScope.launch { homeSurfaces.refreshWidgets() }
+    }
 
     // Only alive while at least one SyncSignalTransport.subscribe() is active (foregrounded +
     // authenticated, see DashboardViewModel) -- SupervisorJob keeps a failed connect attempt from

@@ -1,6 +1,7 @@
 package com.worktime.android.core.notifications
 
 import android.app.Notification
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
@@ -32,6 +33,8 @@ class WorktimeNotificationsTest {
         every { NotificationManagerCompat.from(any()) } returns manager
         every { context.packageName } returns "com.worktime.android"
         every { context.checkPermission(any(), any(), any()) } returns PackageManager.PERMISSION_GRANTED
+        mockkStatic(PendingIntent::class)
+        every { PendingIntent.getActivity(any(), any(), any(), any()) } returns mockk()
     }
 
     @After

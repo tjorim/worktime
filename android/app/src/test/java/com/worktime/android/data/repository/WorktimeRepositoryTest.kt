@@ -13,6 +13,8 @@ import com.worktime.android.data.model.LabelListResponse
 import com.worktime.android.data.model.LabelMutationRequest
 import com.worktime.android.data.model.LabelRecord
 import com.worktime.android.data.model.NextShifts
+import com.worktime.android.data.model.PublicHoliday
+import com.worktime.android.data.model.ShiftCalendarResponse
 import com.worktime.android.data.model.SyncStatusResponse
 import com.worktime.android.data.model.TaskListResponse
 import com.worktime.android.data.model.TaskMutationRequest
@@ -20,6 +22,8 @@ import com.worktime.android.data.model.TaskRecord
 import com.worktime.android.data.model.TeamStatus
 import com.worktime.android.data.model.TemplateListResponse
 import com.worktime.android.data.model.TemplateRecord
+import com.worktime.android.data.model.TimeOffListResponse
+import com.worktime.android.data.model.TimeOffMutationRequest
 import com.worktime.android.data.model.TimeOffSummary
 import com.worktime.android.data.model.UserPreferencesRead
 import com.worktime.android.data.model.WorkContext
@@ -594,6 +598,21 @@ internal class FakeApi(
         fcmTokenThrowable?.let { throw it }
         lastUnregisteredFcmToken = token
     }
+
+    override suspend fun getShiftCalendar(authorization: String, startDate: String, endDate: String) =
+        ShiftCalendarResponse(startDate = startDate, endDate = endDate, items = emptyList())
+
+    override suspend fun listPublicHolidays(authorization: String, year: Int) = emptyList<PublicHoliday>()
+
+    override suspend fun listTimeOff(authorization: String) = TimeOffListResponse(items = emptyList(), total = 0)
+
+    override suspend fun createTimeOff(authorization: String, payload: TimeOffMutationRequest) =
+        throw UnsupportedOperationException()
+
+    override suspend fun updateTimeOff(authorization: String, entryId: String, payload: TimeOffMutationRequest) =
+        throw UnsupportedOperationException()
+
+    override suspend fun deleteTimeOff(authorization: String, entryId: String) = Unit
 }
 
 internal class FakeSessionController(

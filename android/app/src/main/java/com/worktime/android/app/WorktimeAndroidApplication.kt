@@ -13,6 +13,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
@@ -33,7 +36,7 @@ class WorktimeAndroidApplication : Application() {
         private set
 
     // Lives as long as the process, for work that must not depend on an Activity being composed.
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
@@ -43,12 +46,22 @@ class WorktimeAndroidApplication : Application() {
                 appConfig = appConfig,
                 oidcConfig = oidcConfig,
                 apiBaseUrlOverrideStore = apiBaseUrlOverrideStore,
-                sessionManager = sessionManager
+                sessionManager = sessionManager,
+                applicationScope = applicationScope
             )
+        applicationScope.launch {
+            // Switching the app lock on takes a task name that is already showing off the screen at once.
+            container.biometricLockPreferencesStore.preferences
+                .map { it.lockEnabled }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { container.homeSurfaces.restore() }
+        }
         applicationScope.launch {
             clearRemindersOnSignOut(sessionManager.sessionState) {
                 ReminderScheduler(applicationContext).cancelAll()
                 WorktimeNotifications(applicationContext).cancelAll()
+                container.homeSurfaces.clear()
             }
         }
     }

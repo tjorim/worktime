@@ -91,6 +91,23 @@ class NextShiftsReadModel(BaseModel):
     items: list[NextShiftItemReadModel]
 
 
+class ShiftDayReadModel(BaseModel):
+    """The user's roster entry for one day, days off included."""
+
+    date: dt_date
+    shift_code: str
+    shift: ReadModelShift
+
+
+class ShiftCalendarReadModel(BaseModel):
+    """Every day in the requested range; empty until a schedule and team are chosen."""
+
+    start_date: dt_date
+    end_date: dt_date
+    team_number: int | None
+    items: list[ShiftDayReadModel]
+
+
 class TeamStatusReadModel(BaseModel):
     """Current or nearby team status for all teams in the schedule."""
 

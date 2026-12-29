@@ -2,5 +2,21 @@
 <resources>
     <color name="ic_launcher_background">#12324A</color>
     <!-- Matches the app's page background (Theme.kt), so launching doesn't flash another colour. -->
-    <color name="window_background">#F7F9FC</color>
+    <color name="window_background">#F3F5FA</color>
+    <!-- The home-screen widget can't use the Compose theme; keep these equal to Color.kt and Theme.kt. -->
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#212529</color>
+    <color name="widget_text_secondary">#495057</color>
+    <color name="widget_accent">#0D6EFD</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="shift_morning">#1976D2</color>
+    <color name="shift_late">#BF360C</color>
+    <color name="shift_day">#F57C00</color>
+    <color name="shift_night">#7B1FA2</color>
+    <color name="shift_off">#616161</color>
+    <color name="shift_on_morning">#FFFFFF</color>
+    <color name="shift_on_late">#FFFFFF</color>
+    <color name="shift_on_day">#111111</color>
+    <color name="shift_on_night">#FFFFFF</color>
+    <color name="shift_on_off">#FFFFFF</color>
 </resources>

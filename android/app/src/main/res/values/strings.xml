@@ -8,4 +8,12 @@
     <string name="auth_error_sign_in_cancelled">Sign-in was cancelled.</string>
     <string name="auth_error_start_sign_in">Unable to start sign-in. Please try again.</string>
     <string name="auth_error_token_exchange_failed">Unable to finish sign-in. Please try again.</string>
+    <string name="widget_name">Shift and timer</string>
+    <string name="widget_description">Your shift today, the next one, and your running timer with a Stop button.</string>
+    <string name="widget_preview_shift">Morning</string>
+    <string name="widget_preview_code">M</string>
+    <string name="widget_preview_hours">07:00–15:00</string>
+    <string name="widget_preview_next">Next: tomorrow, Evening</string>
+    <string name="widget_stop">Stop</string>
+    <string name="widget_timer">Timer running</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import com.worktime.android.R
 import com.worktime.android.app.WorktimeAndroidApplication
 import kotlinx.coroutines.flow.first
 
@@ -52,7 +53,7 @@ class PlannedTaskReminderReconcileWorker(appContext: Context, params: WorkerPara
         val notification =
             NotificationCompat
                 .Builder(applicationContext, CHANNEL_BACKGROUND_SYNC)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_worktime)
                 .setContentTitle("Syncing reminders")
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setOngoing(true)

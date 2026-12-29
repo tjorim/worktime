@@ -18,15 +18,20 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Added
 
+- **Android:** Calendar shows your shifts, time off and public holidays by month. Tap a day for the details or to add time off.
+- **Android:** Time off can be added, changed and deleted on the phone, including half days, periods and a fixed day every week. A deleted entry can be undone.
+- **Android:** Log shows each day’s tasks and the week’s total against your scheduled hours. Correct start and stop times, add a task you forgot, or delete one and undo it.
+- **Android:** A home-screen widget shows today’s shift, the next one and the running timer.
+- **Android:** A running timer shows in the notifications with a live count. Stop it there or from the widget; without a connection, the time you tapped Stop is saved and sent later.
 - **Android:** Reminders explain the notification permission on Today and link to system settings when notifications are blocked. Previously the app asked for it on launch, before sign-in.
-- **Android:** Read release notes offline from “What’s new” on the Account tab.
+- **Android:** Read release notes offline from “What’s new” in Account.
 
 ### Changed
 
-- **Android:** Today starts with your shift and the timer. A running timer shows its task, label and elapsed time with Stop up front, and editing opens only when you ask for it. Pull down to refresh on Today, Next and Team; your own team is marked.
-- **Android:** Account puts sign-out and reminders first and tucks server details away. The app uses Worktime’s colours throughout, in light and dark.
+- **Android:** A new design in Worktime’s colours, in light and dark. Today starts with your shift, how long it still lasts and the seven days ahead, followed by the timer. Saved tasks start with one tap. Pull down to refresh any screen.
+- **Android:** Account opens from the top of the screen, puts sign-out and reminders first and tucks server details away.
 - **Android:** Screen readers hear each tab once, can jump between screen and card headings, and are told when a loading, error or offline message appears. Error, sign-in and lock screens scroll and the offline banner wraps at large font sizes, so Retry stays reachable.
-- **Android:** The app keeps Today, Next and Team, and Settings becomes an Account tab with sign-out, app lock, reminder and notification controls. Time off, work location defaults, labels, templates, settings, administration and account deletion are managed on the web, with links from the Account tab. Reminders and links from older versions that open Settings or Time Off land on Account or Today.
+- **Android:** The tabs are Today, Calendar, Time off, Log and Team. Settings, work location defaults, label and template management, administration and account deletion are on the web, with links from Account. Links from older versions still open the right screen.
 - **Android:** Reminder notifications show only a generic message on the lock screen and reveal the task name after unlocking. Signing out also clears reminders already in the notification shade.
 - **Android:** Use the current API routes for tasks, templates, labels and work locations, and handle empty work-location preferences.
 - Time Off uses entry, note and vacation consistently. The Flags column shows only modifiers, and calendar chips use readable labels for their details.
@@ -57,6 +62,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- Add `GET /api/read-models/shifts`, the user's own shifts for up to 400 days, so the Android calendar does not need its own copy of the rosters. Deploy the backend before releasing the Android app that uses it.
 - Unit tests compile the translations to a directory of their own, so running them no longer breaks a type check, build or browser test in the same checkout.
 - `uv run pytest` runs the full backend suite in parallel, as CI already did; a selection of tests still runs serially.
 - Every backend test run gets a SQLite file of its own, so runs in two worktrees at the same time no longer share one.
@@ -74,7 +80,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - Remove about 170 tests that could not fail, repeated another test or the types, or checked that removed features were gone. Browser specs whose checks do not depend on colour run in light mode only; `E2E_REVIEW=1` restores dark mode and the review screenshots.
 - Let `fake-indexeddb` use a caret range like the other test dependencies; the lockfile still fixes the version.
 - CI runs all Android checks in one Gradle invocation with the build cache on. The Compose tests build their APKs while the emulator boots.
-- **Android:** Remove the time-off, label update/delete, template create/update/delete, work-location default and account-deletion code that the companion navigation change left unreachable, with its tests. Today still reads templates, labels and work-location defaults and creates labels.
+- **Android:** Remove the label update/delete, template create/update/delete, work-location default and account-deletion code that the companion navigation change left unreachable, with its tests. Today still reads templates, labels and work-location defaults and creates labels.
 - Bind MCP OAuth access tokens to the canonical public MCP URL (`MCP_RESOURCE_URL`, replacing `MCP_BASE_URL`), with a separate audience for the REST API (`OIDC_AUDIENCE`, now required when MCP is enabled). Reconnect OAuth clients after the Keycloak cutover.
 - Standardise REST routes, use PATCH for partial updates and expose typed sync items and results. (#1988)
 - Keep generated API schema files out of CodeRabbit reviews so large API changes stay under its file limit. Reviews remain on request only.

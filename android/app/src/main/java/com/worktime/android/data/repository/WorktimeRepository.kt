@@ -142,6 +142,14 @@ interface DashboardRepository {
     suspend fun completeLogout()
 }
 
+/** Runs a backend call with a fresh token, tied to the session and environment it was started in. */
+interface AuthorizedRequests {
+    suspend fun <T> withAuthorizedToken(
+        conflictMessage: String? = null,
+        block: suspend (token: String) -> T
+    ): MutationResult<T>
+}
+
 @Suppress("TooManyFunctions") // implements the single-facade DashboardRepository
 class WorktimeRepository(
     private val api: WorktimeApi,
@@ -149,7 +157,8 @@ class WorktimeRepository(
     private val cache: DashboardCache? = null,
     /** The API environment in effect (base URL); part of every request's scope and of the cache key. */
     private val environmentKey: () -> String = { "" }
-) : DashboardRepository {
+) : DashboardRepository,
+    AuthorizedRequests {
     override val sessionState: StateFlow<SessionState> = sessionController.sessionState
     override val apiEnvironment: String get() = environmentKey()
 
@@ -172,8 +181,15 @@ class WorktimeRepository(
         private const val UNKNOWN_REQUEST_MESSAGE = "Something went wrong. Retry in a moment."
         private const val SERVER_TROUBLE_MESSAGE = "Worktime is having trouble right now. Retry in a moment."
         private const val LABEL_NAME_CONFLICT_MESSAGE = "Label name must be unique"
-        private const val LABEL_REQUIRED_CODE = "label_required"
-        private const val LABEL_REQUIRED_MESSAGE = "Choose a label for this task."
+
+        // Copy for the stable codes of docs/api-errors.md the user can do something about.
+        private val REJECTION_MESSAGES =
+            mapOf(
+                "label_required" to "Choose a label for this task.",
+                "task_overlap" to "That overlaps another task. Adjust the times and try again.",
+                "task_duration_invalid" to "A task must end after it starts and last at most 24 hours.",
+                "task_text_invalid" to "Enter a task name of at most 1000 characters."
+            )
         private const val INVALID_REQUEST_MESSAGE = "Worktime didn't accept that. Check what you entered and try again."
         private const val CONFLICT_MESSAGE = "That conflicts with something already saved. Refresh and try again."
         private const val NOT_FOUND_MESSAGE = "That no longer exists. Refresh and try again."
@@ -181,7 +197,7 @@ class WorktimeRepository(
 
     override suspend fun loadDashboard(): DashboardLoadResult {
         val scope = currentScope()
-        val cacheKey = currentCacheKey()
+        val cacheKey = this.cacheKey
         return try {
             val token = sessionController.getFreshAccessToken()
             when {
@@ -241,7 +257,7 @@ class WorktimeRepository(
 
     override suspend fun loadCachedDashboard(): CachedDashboard? {
         val scope = currentScope()
-        val cacheKey = currentCacheKey() ?: return null
+        val cacheKey = this.cacheKey ?: return null
         val cached = cache?.load(cacheKey) ?: return null
         return cached.takeIf { isCurrent(scope) }
     }
@@ -260,10 +276,11 @@ class WorktimeRepository(
         if (isCurrent(scope)) outcome() else superseded
 
     /** Key for the persisted dashboard: the principal plus the environment, null when there is no identity. */
-    private fun currentCacheKey(): String? {
-        val session = sessionController.sessionState.value as? SessionState.Authenticated ?: return null
-        return session.accountKey?.let { "${environmentKey()}|$it" }
-    }
+    val cacheKey: String?
+        get() {
+            val session = sessionController.sessionState.value as? SessionState.Authenticated ?: return null
+            return session.accountKey?.let { "${environmentKey()}|$it" }
+        }
 
     /**
      * Handles the session controller reporting no token. Returns true when the session ended (and
@@ -437,12 +454,12 @@ class WorktimeRepository(
 
     private fun mapHttpError(error: HttpException, conflictMessage: String? = null): MutationResult<Nothing> =
         when (error.code()) {
-            HTTP_BAD_REQUEST -> MutationResult.ValidationError(INVALID_REQUEST_MESSAGE)
-            HTTP_UNPROCESSABLE ->
+            HTTP_BAD_REQUEST, HTTP_UNPROCESSABLE ->
+                MutationResult.ValidationError(REJECTION_MESSAGES[error.apiCode()] ?: INVALID_REQUEST_MESSAGE)
+            HTTP_CONFLICT ->
                 MutationResult.ValidationError(
-                    if (error.apiCode() == LABEL_REQUIRED_CODE) LABEL_REQUIRED_MESSAGE else INVALID_REQUEST_MESSAGE
+                    REJECTION_MESSAGES[error.apiCode()] ?: conflictMessage ?: CONFLICT_MESSAGE
                 )
-            HTTP_CONFLICT -> MutationResult.ValidationError(conflictMessage ?: CONFLICT_MESSAGE)
             HTTP_NOT_FOUND -> MutationResult.Error(NOT_FOUND_MESSAGE)
             else ->
                 MutationResult.Error(
@@ -450,8 +467,8 @@ class WorktimeRepository(
                 )
         }
 
-    private suspend fun <T> withAuthorizedToken(
-        conflictMessage: String? = null,
+    override suspend fun <T> withAuthorizedToken(
+        conflictMessage: String?,
         block: suspend (token: String) -> T
     ): MutationResult<T> {
         val scope = currentScope()

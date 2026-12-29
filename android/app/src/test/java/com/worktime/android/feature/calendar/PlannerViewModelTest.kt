@@ -1,0 +1,195 @@
+package com.worktime.android.feature.calendar
+
+import com.worktime.android.core.auth.SessionState
+import com.worktime.android.data.model.PublicHoliday
+import com.worktime.android.data.repository.CachedPlan
+import com.worktime.android.data.repository.FakePlannerRepository
+import com.worktime.android.data.repository.MutationResult
+import com.worktime.android.data.repository.shiftDay
+import com.worktime.android.data.repository.vacation
+import com.worktime.android.domain.TimeOffDraft
+import com.worktime.android.domain.toDraft
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlannerViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val today = LocalDate.parse("2026-05-26")
+    private val repository = FakePlannerRepository()
+
+    private fun viewModel() = PlannerViewModel(repository, today = { today })
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun loadsAndCachesTheMonthsAroundToday() = runTest(dispatcher) {
+        repository.timeOff = listOf(vacation("a", "$today"))
+        repository.holidays =
+            listOf(
+                PublicHoliday("2026-05-25", "Tweede Pinksterdag", "Whit Monday"),
+                PublicHoliday("2026-05-26", "Regional", "Regional", isGlobal = false, counties = listOf("DE-BY"))
+            )
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(listOf(LocalDate.parse("2026-04-01") to LocalDate.parse("2026-08-31")), repository.shiftRequests)
+        assertEquals("M", state.shifts[today]?.shiftCode)
+        assertEquals(mapOf(LocalDate.parse("2026-05-25") to "Tweede Pinksterdag"), state.holidays)
+        assertEquals(listOf("a"), state.entriesOn(today).map { it.entryId })
+        assertEquals(state.shifts.size, repository.cachedPlan?.shifts?.size)
+    }
+
+    @Test
+    fun offlineTheCachedPlanStaysOnScreenWithTheReason() = runTest(dispatcher) {
+        repository.cachedPlan =
+            CachedPlan(listOf(shiftDay(today, "N")), listOf(vacation("a", "$today")), mapOf("$today" to "Holiday"))
+        repository.failure = MutationResult.Error("No connection.")
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals("N", state.shifts[today]?.shiftCode)
+        assertEquals(1, state.entries.size)
+        assertEquals("Holiday", state.holidays[today])
+        assertEquals("No connection.", state.error)
+        assertFalse(state.isRefreshing)
+    }
+
+    @Test
+    fun pagingLoadsOnlyMissingMonths() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        repository.shiftRequests.clear()
+
+        viewModel.ensureMonth(YearMonth.parse("2026-06"))
+        advanceUntilIdle()
+        assertTrue(repository.shiftRequests.isEmpty())
+
+        viewModel.ensureMonth(YearMonth.parse("2026-08"))
+        viewModel.ensureMonth(YearMonth.parse("2026-08"))
+        advanceUntilIdle()
+        assertEquals(listOf(LocalDate.parse("2026-09-01") to LocalDate.parse("2026-09-30")), repository.shiftRequests)
+    }
+
+    @Test
+    fun aChangedRosterDropsMonthsOfTheOldOne() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.ensureMonth(YearMonth.parse("2026-10"))
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.shifts[LocalDate.parse("2026-10-01")])
+
+        repository.shiftCode = { "N" }
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.shifts[LocalDate.parse("2026-10-01")])
+        assertFalse(YearMonth.parse("2026-10") in viewModel.state.value.loadedMonths)
+        assertEquals("N", viewModel.state.value.shifts[today]?.shiftCode)
+    }
+
+    @Test
+    fun savingAddsTheEntryAndClosesTheForm() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.edit(TimeOffDraft(start = today))
+        viewModel.saveEditor()
+        viewModel.saveEditor()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.editor)
+        assertEquals(1, repository.timeOffRequests.size)
+        assertEquals(1, viewModel.state.value.entriesOn(today).size)
+        assertEquals(1, repository.cachedPlan?.timeOff?.size)
+        assertEquals("Time off added", viewModel.messages.first().text)
+    }
+
+    @Test
+    fun aFailedSaveKeepsWhatWasEntered() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        repository.failure = MutationResult.Error("No connection.")
+
+        viewModel.edit(TimeOffDraft(start = today, note = "Dentist"))
+        viewModel.saveEditor()
+        advanceUntilIdle()
+
+        val editor = viewModel.state.value.editor
+        assertEquals("Dentist", editor?.draft?.note)
+        assertEquals("No connection.", editor?.error)
+        assertEquals(false, editor?.isSaving)
+    }
+
+    @Test
+    fun undoBringsADeletedEntryBackUnderItsOwnId() = runTest(dispatcher) {
+        val entry = vacation("a", "$today", "2026-05-28")
+        repository.timeOff = listOf(entry)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.edit(entry.toDraft())
+        viewModel.delete(entry)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.entries.isEmpty())
+        assertNull(viewModel.state.value.editor)
+
+        viewModel.messages.first().onUndo?.invoke()
+        advanceUntilIdle()
+        assertEquals(listOf("a"), viewModel.state.value.entries.map { it.entryId })
+        assertEquals("a", repository.timeOffRequests.single().entryId)
+    }
+
+    @Test
+    fun aListReadBeforeASaveDoesNotHideTheSavedEntry() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>()
+        repository.timeOffGate = gate
+        viewModel.refresh()
+        dispatcher.scheduler.runCurrent()
+
+        viewModel.edit(TimeOffDraft(start = today))
+        viewModel.saveEditor()
+        dispatcher.scheduler.runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.state.value.entries.size)
+    }
+
+    @Test
+    fun signingOutDropsEverythingOnScreen() = runTest(dispatcher) {
+        repository.timeOff = listOf(vacation("a", "$today"))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        repository.sessionState.value = SessionState.LoggedOut
+        advanceUntilIdle()
+
+        assertEquals(PlannerUiState(), viewModel.state.value)
+    }
+}

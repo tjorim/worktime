@@ -211,3 +211,70 @@ def test_current_working_team_uses_each_candidates_own_shift_day() -> None:
     assert current.date == date(2025, 7, 19)
     assert current.shift.code == "N"
     assert _resolve_shift("5-shift", current.team_number, date(2025, 7, 19)).code == "N"
+
+
+def test_shift_calendar_returns_every_day_including_days_off(
+    db_client: TestClient,
+    auth_headers: Callable[..., dict[str, str]],
+    create_user_factory: Callable[..., int],
+) -> None:
+    user_id = create_user_factory(db_client, auth_headers(1, is_admin=True), "shift-calendar-user")
+    headers = auth_headers(user_id)
+    _seed_work_context(db_client, headers, schedule_type="5-shift", team_number=1)
+
+    response = db_client.get(
+        "/api/read-models/shifts?start_date=2025-07-16&end_date=2025-07-25",
+        headers=headers,
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["team_number"] == 1
+    assert [item["date"] for item in body["items"]] == [f"2025-07-{day}" for day in range(16, 26)]
+    assert "".join(item["shift"]["code"] for item in body["items"]) == "MMLLNNOOOO"
+    # A night shift is named after the day before it, as in the other read models.
+    assert body["items"][4]["shift_code"] == "2529.6N"
+    assert body["items"][6]["shift"]["is_working"] is False
+
+
+def test_shift_calendar_is_empty_without_a_schedule(
+    db_client: TestClient,
+    auth_headers: Callable[..., dict[str, str]],
+    create_user_factory: Callable[..., int],
+) -> None:
+    user_id = create_user_factory(db_client, auth_headers(1, is_admin=True), "shift-calendar-new-user")
+
+    response = db_client.get(
+        "/api/read-models/shifts?start_date=2025-07-16&end_date=2025-07-25",
+        headers=auth_headers(user_id),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "start_date": "2025-07-16",
+        "end_date": "2025-07-25",
+        "team_number": None,
+        "items": [],
+    }
+
+
+def test_shift_calendar_rejects_reversed_and_oversized_ranges(
+    db_client: TestClient,
+    auth_headers: Callable[..., dict[str, str]],
+    create_user_factory: Callable[..., int],
+) -> None:
+    user_id = create_user_factory(db_client, auth_headers(1, is_admin=True), "shift-calendar-range-user")
+    headers = auth_headers(user_id)
+
+    for start, end, expected in (
+        ("2025-07-16", "2025-07-15", 400),
+        ("2025-01-01", "2026-02-04", 200),
+        ("2025-01-01", "2026-02-05", 400),
+    ):
+        response = db_client.get(f"/api/read-models/shifts?start_date={start}&end_date={end}", headers=headers)
+        assert response.status_code == expected, (start, end)
+
+
+def test_shift_calendar_requires_auth(db_client: TestClient) -> None:
+    response = db_client.get("/api/read-models/shifts?start_date=2025-07-16&end_date=2025-07-25")
+    assert response.status_code == 401

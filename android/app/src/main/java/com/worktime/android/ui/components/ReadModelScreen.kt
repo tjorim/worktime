@@ -15,10 +15,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.worktime.android.feature.dashboard.DashboardUiState
 import com.worktime.android.ui.theme.WorktimeSpacing
@@ -42,16 +43,14 @@ fun ReadModelScreen(
     content: @Composable (dashboard: com.worktime.android.data.model.DashboardResponse) -> Unit
 ) {
     when (uiState) {
-        DashboardUiState.Loading -> LoadingPane(title = title)
+        DashboardUiState.Loading -> LoadingPane()
         DashboardUiState.LoggedOut ->
             EmptyPane(
-                title = title,
                 headline = "Sign in required",
                 body = "Sign in to see your shifts and timer."
             )
         is DashboardUiState.Error ->
             EmptyPane(
-                title = title,
                 headline = "Unable to load $title",
                 body = uiState.message,
                 actionLabel = "Retry",
@@ -113,78 +112,68 @@ private fun StaleDataBanner(cachedAt: String, refreshError: String?, maxHeight: 
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
-            TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
-                Text("Retry")
-            }
+            NoticeRetryButton(onRetry, Modifier.align(Alignment.End))
         }
     }
 }
 
 @Composable
-fun ScreenList(title: String, subtitle: String? = null, body: LazyListScope.() -> Unit) {
+fun ScreenList(bottomPadding: Dp = WorktimeSpacing.standard, body: LazyListScope.() -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(WorktimeSpacing.standard),
-        verticalArrangement = Arrangement.spacedBy(WorktimeSpacing.compactCard)
-    ) {
-        item {
-            Text(
-                text = title,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        body()
+        contentPadding =
+        PaddingValues(
+            start = WorktimeSpacing.standard,
+            top = WorktimeSpacing.inline,
+            end = WorktimeSpacing.standard,
+            bottom = bottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(WorktimeSpacing.compactCard),
+        content = body
+    )
+}
+
+@Composable
+fun LoadingPane(text: String = "Getting your latest shifts and timer…") {
+    CenteredScrollPane(contentPadding = WorktimeSpacing.section) {
+        CircularProgressIndicator()
+        Text(
+            text = text,
+            modifier =
+            Modifier
+                .padding(top = WorktimeSpacing.standard)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
+/** A state instead of content: nothing here yet, or why it could not be loaded, with the way forward. */
 @Composable
-private fun LoadingPane(title: String) {
-    EmptyPane(title = title, headline = "Loading", body = "Getting your latest shifts and timer…")
-}
-
-@Composable
-fun EmptyPane(
-    title: String,
-    headline: String,
-    body: String,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
-) {
+fun EmptyPane(headline: String, body: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
     CenteredScrollPane(contentPadding = WorktimeSpacing.section) {
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall
-        )
-        Card(modifier = Modifier.padding(top = WorktimeSpacing.standard)) {
-            Column(
-                modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(WorktimeSpacing.standard),
-                verticalArrangement = Arrangement.spacedBy(WorktimeSpacing.compactCard)
-            ) {
-                // One announcement for the state, so a loading pane that turns into an error is read out.
-                Column(
-                    modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                    verticalArrangement = Arrangement.spacedBy(WorktimeSpacing.compactCard)
-                ) {
-                    Text(text = headline, style = MaterialTheme.typography.titleMedium)
-                    Text(text = body, style = MaterialTheme.typography.bodyMedium)
-                }
-                if (actionLabel != null && onAction != null) {
-                    Button(onClick = onAction) {
-                        Text(actionLabel)
-                    }
-                }
+        // One announcement for the state, so a loading pane that turns into an error is read out.
+        Column(
+            modifier =
+            Modifier.semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+                heading()
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(WorktimeSpacing.inline)
+        ) {
+            Text(text = headline, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Button(onClick = onAction, modifier = Modifier.padding(top = WorktimeSpacing.standard)) {
+                Text(actionLabel)
             }
         }
     }

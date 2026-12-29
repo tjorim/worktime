@@ -1,6 +1,7 @@
 package com.worktime.android.core.notifications
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,9 +14,14 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.worktime.android.MainActivity
+import com.worktime.android.R
+import com.worktime.android.data.repository.CachedTimer
+import com.worktime.android.ui.components.formatInstant
+import com.worktime.android.ui.components.parseInstant
 
 const val CHANNEL_PLANNED_TASKS = "planned_tasks"
 const val CHANNEL_TIME_TRACKING = "time_tracking"
+const val CHANNEL_RUNNING_TIMER = "running_timer"
 private const val LEGACY_CHANNEL_SYNC_CONFLICTS = "sync_conflicts"
 
 // IMPORTANCE_MIN (not one of the user-facing channels above): this exists only to satisfy the
@@ -31,6 +37,8 @@ class WorktimeNotifications(private val context: Context) {
             listOf(
                 privateChannel(CHANNEL_PLANNED_TASKS, "Planned tasks"),
                 privateChannel(CHANNEL_TIME_TRACKING, "Time tracking"),
+                // Silent: it only mirrors a timer the user started.
+                privateChannel(CHANNEL_RUNNING_TIMER, "Running timer", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CHANNEL_BACKGROUND_SYNC, "Background sync", NotificationManager.IMPORTANCE_MIN)
             )
         manager.createNotificationChannels(channels)
@@ -79,33 +87,20 @@ class WorktimeNotifications(private val context: Context) {
         destination: String,
         publicText: String
     ) {
-        // Statements, not a fluent chain: under the non-Robolectric unit-test stubs Intent's
-        // setters return null, which would NPE (see WorktimeNotificationsTest).
-        // The tap always opens MainActivity, so the session and app-lock gates run before any content.
-        val intent = Intent(context, MainActivity::class.java)
-        intent.setPackage(context.packageName)
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        intent.putExtra(EXTRA_DESTINATION, destination)
-        val pendingIntent =
-            PendingIntent.getActivity(
-                context,
-                id,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+        val pendingIntent = openApp(id, destination)
         // Task names are personal, so while the device is locked the shade shows only this generic
         // version; the full text appears once the user unlocks.
         val publicVersion =
             NotificationCompat
                 .Builder(context, channelId)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_worktime)
                 .setContentTitle(PUBLIC_TITLE)
                 .setContentText(publicText)
                 .build()
         val notification =
             NotificationCompat
                 .Builder(context, channelId)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_worktime)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -113,28 +108,86 @@ class WorktimeNotifications(private val context: Context) {
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
                 .build()
-        val canNotify =
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED
-        if (canNotify) {
-            NotificationManagerCompat.from(context).notify(id, notification)
-        }
+        post(id, notification)
     }
 
-    private fun privateChannel(id: String, name: String): NotificationChannel =
-        NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT).apply {
-            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+    private fun openApp(id: Int, destination: String): PendingIntent {
+        // Statements, not a fluent chain: under the non-Robolectric unit-test stubs Intent's
+        // setters return null, which would NPE (see WorktimeNotificationsTest).
+        // The tap always opens MainActivity, so the session and app-lock gates run before any content.
+        val intent = Intent(context, MainActivity::class.java)
+        intent.setPackage(context.packageName)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        intent.putExtra(EXTRA_DESTINATION, destination)
+        return PendingIntent.getActivity(
+            context,
+            id,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    fun canNotify(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("MissingPermission") // canNotify() is that check
+    private fun post(id: Int, notification: Notification) {
+        if (canNotify()) NotificationManagerCompat.from(context).notify(id, notification)
+    }
+
+    /** The running timer with a live count and Stop. [stop] needs the phone unlocked where Android can ask for it. */
+    fun showRunningTimer(timer: CachedTimer, taskName: String, stop: PendingIntent) {
+        createChannels()
+        val startedAt = parseInstant(timer.startTime)?.toEpochMilli() ?: return cancelRunningTimer()
+        val builder =
+            runningTimer(startedAt, timer.stopping)
+                .setContentTitle(taskName)
+                .setContentText(if (timer.stopping) "Stopping…" else "Started ${formatInstant(timer.startTime)}")
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(runningTimer(startedAt, timer.stopping).setContentTitle(PUBLIC_TITLE_TIMER).build())
+                .setContentIntent(openApp(NOTIFICATION_ID_RUNNING_TIMER, "today"))
+        if (!timer.stopping) {
+            builder.addAction(
+                NotificationCompat.Action
+                    .Builder(R.drawable.ic_stat_worktime, "Stop", stop)
+                    .setAuthenticationRequired(true)
+                    .build()
+            )
         }
+        post(NOTIFICATION_ID_RUNNING_TIMER, builder.build())
+    }
+
+    private fun runningTimer(startedAt: Long, stopping: Boolean) = NotificationCompat
+        .Builder(context, CHANNEL_RUNNING_TIMER)
+        .setSmallIcon(R.drawable.ic_stat_worktime)
+        .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setWhen(startedAt)
+        .setShowWhen(!stopping)
+        .setUsesChronometer(!stopping)
+
+    fun cancelRunningTimer() = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_RUNNING_TIMER)
 
     companion object {
         const val EXTRA_DESTINATION = "destination"
         internal const val PUBLIC_TITLE = "Worktime"
         internal const val PUBLIC_TEXT_PLANNED_TASK = "A planned task starts soon"
         internal const val PUBLIC_TEXT_TIMER = "A running timer needs your attention"
+        internal const val PUBLIC_TITLE_TIMER = "Timer running"
+        private const val NOTIFICATION_ID_RUNNING_TIMER = 1003
         private const val NOTIFICATION_ID_PLANNED_TASK_REMINDER = 1001
         private const val NOTIFICATION_ID_TIMER_REMINDER = 1002
         internal val REMINDER_NOTIFICATION_IDS =
             listOf(NOTIFICATION_ID_PLANNED_TASK_REMINDER, NOTIFICATION_ID_TIMER_REMINDER)
     }
+}
+
+private fun privateChannel(
+    id: String,
+    name: String,
+    importance: Int = NotificationManager.IMPORTANCE_DEFAULT
+): NotificationChannel = NotificationChannel(id, name, importance).apply {
+    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
 }
