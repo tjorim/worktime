@@ -28,6 +28,7 @@ internal class FakePlannerRepository : PlannerRepository {
     var failure: MutationResult<Nothing>? = null
     var holidayFailure: MutationResult<Nothing>? = null
     var duringLoadCachedPlan: () -> Unit = {}
+    var shiftsGate: CompletableDeferred<Unit>? = null
     var timeOffGate: CompletableDeferred<Unit>? = null
     var tasksGate: CompletableDeferred<Unit>? = null
 
@@ -42,6 +43,7 @@ internal class FakePlannerRepository : PlannerRepository {
 
     override suspend fun loadShifts(from: LocalDate, to: LocalDate): MutationResult<List<ShiftDay>> {
         shiftRequests += from to to
+        shiftsGate?.await()
         return answer {
             generateSequence(from) {
                 it.plusDays(1)
