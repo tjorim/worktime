@@ -34,6 +34,16 @@ test("a live dashboard renders shift, task, and the clock hint", async () => {
   assert.equal(harness.labels.HINT.string, "SELECT: clock in/out");
 });
 
+test("a day off is shown instead of the roster's shift", async () => {
+  const harness = createHarness({ storage: TOKEN });
+  const dayOff = { reason: "public_holiday", name: "Dag van de arbeid", country: "BE" };
+  harness.setResponder(ok(dashboardBody({ shift: { name: "Day", code: "D" }, dayOff })));
+
+  await harness.display();
+
+  assert.equal(harness.labels.SHIFT.string, "Off: Dag van de arbeid");
+});
+
 test("a successful read is persisted for the next cold start", async () => {
   const harness = createHarness({ storage: TOKEN });
   harness.setResponder(

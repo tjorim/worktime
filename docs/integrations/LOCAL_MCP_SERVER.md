@@ -108,8 +108,9 @@ rewrites `revoked_at` and appends an audit entry.
 
 - `whoami` — includes managed integration-client identity/scopes when the
   caller authenticated that way (never raw key material)
-- `get_current_status`
-- `get_next_shift`
+- `get_current_status` — `shift` is today's roster shift; `day_off` is set when it is
+  not worked because of a public holiday or the user's own full day of leave
+- `get_next_shift` — skips those days
 - `get_team_status`
 - `get_next_shifts_for_team`
 - `get_time_off_summary`

@@ -66,13 +66,26 @@ class TeamShiftStatusReadModel(BaseModel):
     is_currently_working: bool
 
 
+class DayOffReadModel(BaseModel):
+    """Why the user does not work the shift their roster gives them."""
+
+    reason: Literal["public_holiday", "time_off"]
+    name: str
+    # Whose public holiday it is; null for time off.
+    country: str | None
+
+
 class CurrentStatusReadModel(BaseModel):
-    """Current shift status for the authenticated user's work context."""
+    """Current shift status for the authenticated user's work context.
+
+    ``current_shift`` is the roster's shift, also when ``day_off`` says it is not worked.
+    """
 
     as_of: dt_datetime
     current_shift: TeamShiftStatusReadModel | None
     currently_working_team: TeamShiftStatusReadModel | None
     off_day_progress: OffDayProgressReadModel | None
+    day_off: DayOffReadModel | None
 
 
 class NextShiftItemReadModel(BaseModel):
@@ -85,7 +98,7 @@ class NextShiftItemReadModel(BaseModel):
 
 
 class NextShiftsReadModel(BaseModel):
-    """Ordered upcoming shifts for the authenticated user's team."""
+    """Ordered upcoming shifts the user works: those on a public holiday or their own time off are left out."""
 
     as_of: dt_datetime
     items: list[NextShiftItemReadModel]

@@ -2,7 +2,9 @@ import type { Dayjs } from "dayjs";
 import { useMemo } from "react";
 import type { ScheduleOption } from "@/lib/schedule/rosters";
 import { formatYYWWD } from "@/lib/dates/dateTimeUtils";
+import { useDaysOff } from "@/features/status/useDaysOff";
 import { useLiveTime } from "@/hooks/useLiveTime";
+import type { DayOff } from "@/lib/schedule/dayOff";
 import type {
   OffDayProgress,
   ShiftResult,
@@ -20,13 +22,21 @@ import {
 export interface LiveShiftStatus {
   today: Dayjs;
   shiftDay: Dayjs;
+  /** The roster's shift, also when `dayOff` says it is not worked. */
   currentShift: ShiftResult;
+  dayOff: DayOff | null;
+  /** The next shift that is worked: those on a public holiday or time off are skipped. */
   nextShift: UpcomingShiftResult | null;
   offDayProgress: OffDayProgress | null;
 }
 
+// How far ahead to look for a shift that is worked, for someone on long leave.
+const MAX_DAYS_AHEAD = 366;
+
 export function useLiveShiftStatus(myTeam: number, scheduleType: ScheduleOption): LiveShiftStatus {
   const today = useLiveTime({ precision: "minute" });
+
+  const dayOffOn = useDaysOff(today, myTeam, scheduleType);
 
   const shiftDay = useMemo(() => getCurrentShiftDay(today, scheduleType), [today, scheduleType]);
 
@@ -59,8 +69,15 @@ export function useLiveShiftStatus(myTeam: number, scheduleType: ScheduleOption)
   }, [myTeam, scheduleType, shiftDay, today]);
 
   const nextShift = useMemo((): UpcomingShiftResult | null => {
-    return getNextShift(shiftDay, myTeam, scheduleType);
-  }, [myTeam, scheduleType, shiftDay]);
+    const lastDay = shiftDay.add(MAX_DAYS_AHEAD, "day");
+    let next = getNextShift(shiftDay, myTeam, scheduleType);
+    while (next && dayOffOn(next.date)) {
+      next = next.date.isBefore(lastDay) ? getNextShift(next.date, myTeam, scheduleType) : null;
+    }
+    return next;
+  }, [dayOffOn, myTeam, scheduleType, shiftDay]);
+
+  const dayOff = useMemo(() => dayOffOn(currentShift.date), [dayOffOn, currentShift.date]);
 
   const offDayProgress = useMemo((): OffDayProgress | null => {
     return getOffDayProgress(today, myTeam, scheduleType);
@@ -71,9 +88,10 @@ export function useLiveShiftStatus(myTeam: number, scheduleType: ScheduleOption)
       today,
       shiftDay,
       currentShift,
+      dayOff,
       nextShift,
       offDayProgress,
     }),
-    [today, shiftDay, currentShift, nextShift, offDayProgress],
+    [today, shiftDay, currentShift, dayOff, nextShift, offDayProgress],
   );
 }

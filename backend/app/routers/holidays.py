@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import UTC, timedelta
@@ -53,12 +54,17 @@ OPENHOLIDAYS_GROUP_CODE = "NL-ZU"
 _STALE_CURRENT_YEAR = timedelta(hours=24)
 _STALE_PAST_YEAR = timedelta(days=7)
 
+# After a failed upstream request, how long to answer from the caches instead of trying again. The status of the
+# apps, the watch and MCP reads the holidays too, and must not wait for the timeout each time.
+_UPSTREAM_RETRY_SECONDS = 60.0
+
 # The day of the month payday is scheduled for.
 _PAYDAY_DOM = 25
 
 router = APIRouter(tags=["Holidays"])
 YearQuery = Annotated[int, Query(description="Year, e.g. 2026", ge=1900, le=2100)]
 _holiday_fetch_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+_upstream_failed_at: dict[str, float] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -207,6 +213,10 @@ async def _get_or_fetch_holidays_once(
         mem_cache.set_holiday(cache_key, db_entry.data)
         return db_entry.data
 
+    failed_at = _upstream_failed_at.get(cache_key)
+    if failed_at is not None and time.monotonic() - failed_at < _UPSTREAM_RETRY_SECONDS:
+        return db_entry.data if db_entry is not None else None
+
     # --- Upstream fetch ---
     logger.debug("Cache miss for %s holidays: %s — fetching from upstream", holiday_type, cache_key)
     try:
@@ -218,6 +228,7 @@ async def _get_or_fetch_holidays_once(
             )
 
         if not response.is_success:
+            _upstream_failed_at[cache_key] = time.monotonic()
             logger.warning(
                 "Upstream holiday API returned %s for %s holidays (%s)",
                 response.status_code,
@@ -235,6 +246,7 @@ async def _get_or_fetch_holidays_once(
             data = response_filter(data)
 
     except Exception:
+        _upstream_failed_at[cache_key] = time.monotonic()
         logger.exception("Failed to fetch %s holidays from upstream (%s)", holiday_type, cache_key)
         # Serve stale DB data on network error
         if db_entry is not None:
@@ -245,6 +257,8 @@ async def _get_or_fetch_holidays_once(
             )
             return db_entry.data
         return None
+
+    _upstream_failed_at.pop(cache_key, None)
 
     # --- Persist to DB (upsert) ---
     try:

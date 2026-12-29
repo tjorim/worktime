@@ -239,6 +239,19 @@ class TestGetPublicHolidays:
         assert response.status_code == 503
         assert "detail" in response.json()
 
+    def test_upstream_is_left_alone_for_a_while_after_a_failure(self, db_client: TestClient, monkeypatch):
+        """A dead upstream does not make every request wait for its timeout, and is tried again later."""
+        url = "/api/holidays/public?country=NL&year=2026"
+        down = _mock_httpx_client(raise_exc=Exception("connection refused"))
+        up = _mock_httpx_client(200, SAMPLE_PUBLIC_HOLIDAYS)
+        with patch("app.routers.holidays.httpx.AsyncClient", side_effect=[down, up]) as client:
+            assert db_client.get(url).status_code == 503
+            assert db_client.get(url).status_code == 503
+            assert client.call_count == 1
+
+            monkeypatch.setattr("app.routers.holidays._UPSTREAM_RETRY_SECONDS", 0.0)
+            assert db_client.get(url).status_code == 200
+
     def test_different_params_produce_different_cache_entries(self, db_client: TestClient):
         """Requests for different years are cached independently."""
         cache = get_cache()

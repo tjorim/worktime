@@ -34,6 +34,8 @@ export * from './createTaskEndpointApiTimeTrackingTasksPostParams';
 export * from './createTemplateEndpointApiTimeTrackingTemplatesPostParams';
 export * from './currentStatusReadModel';
 export * from './dashboardReadModel';
+export * from './dayOffReadModel';
+export * from './dayOffReadModelReason';
 export * from './deleteGanttTaskEndpointApiGanttTasksTaskIdDeleteParams';
 export * from './deleteLabelEndpointApiLabelsLabelIdDeleteParams';
 export * from './deleteTaskEndpointApiTimeTrackingTasksTaskIdDeleteParams';

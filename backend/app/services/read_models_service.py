@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, timedelta
 from datetime import date as dt_date
 from datetime import datetime as dt_datetime
@@ -14,10 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.datetime import as_utc
 from app.models import TimeOffEntry
 from app.routers.auth import AuthenticatedPrincipal
+from app.routers.holidays import fetch_public_holidays, is_nationwide, public_holiday_country
 from app.schemas.preferences import AccountPreferences
 from app.schemas.read_models import (
     CurrentStatusReadModel,
     DashboardReadModel,
+    DayOffReadModel,
     NextShiftItemReadModel,
     NextShiftsReadModel,
     OffDayProgressReadModel,
@@ -166,6 +169,13 @@ _SCHEDULES: dict[ScheduleType, _ScheduleConfig] = {
 }
 
 
+# Leave types with the names the apps show; "other" says no more than that the user is off.
+_LEAVE_LABELS = {"vacation": "Vacation", "ill": "Sick leave", "other": "Time off"}
+
+# How far ahead to look for a shift that is worked, for someone on long leave.
+_MAX_DAYS_OFF_LOOKAHEAD = 366
+
+
 def _decimal_hour(value: dt_datetime) -> float:
     return value.hour + value.minute / 60 + value.second / 3600
 
@@ -298,15 +308,18 @@ def _get_next_shifts(
     *,
     as_of: dt_datetime,
     limit: int,
+    is_off: Callable[[_ResolvedShift, dt_date], bool] | None = None,
 ) -> list[NextShiftItemReadModel]:
     items: list[NextShiftItemReadModel] = []
     check_date = _get_current_shift_day(as_of, schedule_type)
     max_lookahead = _SCHEDULES[schedule_type].cycle_length_days * max(limit, 1)
+    if is_off is not None:
+        max_lookahead = max(max_lookahead, _MAX_DAYS_OFF_LOOKAHEAD)
 
     for _ in range(max_lookahead):
         check_date += timedelta(days=1)
         shift = _resolve_shift(schedule_type, team_number, check_date)
-        if not shift.is_working:
+        if not shift.is_working or (is_off is not None and is_off(shift, check_date)):
             continue
         items.append(
             NextShiftItemReadModel(
@@ -383,6 +396,50 @@ def _is_active_time_off(entry: TimeOffEntry, on_date: dt_date) -> bool:
     if entry.entry_kind == "weekly" and entry.weekday is not None:
         return entry.weekday == on_date.isoweekday()
     return False
+
+
+def _is_leave(entry: TimeOffEntry) -> bool:
+    """Whether an entry excuses scheduled work, as in the web statistics (``isLeaveEntry``)."""
+    return entry.entry_type in _LEAVE_LABELS and entry.entry_flag in {"full_day", "half_am", "half_pm"}
+
+
+@dataclass(frozen=True)
+class _DaysOff:
+    """The public holidays and the user's own leave, which take precedence over the roster.
+
+    Mirrors the web's ``getDayOff`` and Android's ``DaysOff`` (#2280).
+    """
+
+    country: str
+    holidays: dict[dt_date, str]
+    entries: list[TimeOffEntry] = field(default_factory=list)
+
+    def reason(self, shift: _ResolvedShift, day: dt_date) -> DayOffReadModel | None:
+        """Return why the shift starting on ``day`` is not worked, or None when it is."""
+        if not shift.is_working:
+            return None
+        leave = [entry for entry in self.entries if _is_leave(entry) and _is_active_time_off(entry, day)]
+        morning = next((entry for entry in leave if entry.entry_flag != "half_pm"), None)
+        afternoon = any(entry.entry_flag != "half_am" for entry in leave)
+        if morning is not None and afternoon:
+            return DayOffReadModel(reason="time_off", name=_LEAVE_LABELS[morning.entry_type], country=None)
+        # Most of a night shift falls on the day after, so that is the day whose holiday counts.
+        holiday = self.holidays.get(day + timedelta(days=1) if shift.code == "N" else day)
+        if holiday is not None:
+            return DayOffReadModel(reason="public_holiday", name=holiday, country=self.country)
+        return None
+
+
+async def _load_public_holidays(session: AsyncSession, country: str, first_year: int) -> dict[dt_date, str]:
+    """Return the nationwide holidays of two years by date; a year that cannot be read is left out."""
+    holidays: dict[dt_date, str] = {}
+    for year in (first_year, first_year + 1):
+        if not 1900 <= year <= 2100:  # what the holiday endpoints accept
+            continue
+        for holiday in await fetch_public_holidays(country, year, session) or []:
+            if is_nationwide(holiday):
+                holidays[dt_date.fromisoformat(holiday["date"])] = holiday["localName"]
+    return holidays
 
 
 def _to_time_off_item(
@@ -554,16 +611,32 @@ async def build_dashboard_read_model(
 ) -> DashboardReadModel:
     resolved_as_of = as_utc(as_of or dt_datetime.now(UTC))
     local_as_of = resolved_as_of.astimezone(ZoneInfo(timezone))
-    user = await get_user(session, principal.user_id)
     preferences = await get_user_preferences(session, principal.user_id)
-    preferences_data = preferences.data if preferences is not None else {}
-    work_context = _build_work_context(AccountPreferences.from_stored(preferences_data))
+    account = AccountPreferences.from_stored(preferences.data if preferences is not None else {})
+    work_context = _build_work_context(account)
+
+    # Before any row that is used below is loaded: caching the holidays may commit or roll back the session.
+    country = public_holiday_country(account.settings.officeCountry)
+    holidays: dict[dt_date, str] = {}
+    if work_context.state == "ready" and work_context.schedule_type is not None:
+        first_day = _get_current_shift_day(local_as_of, work_context.schedule_type)
+        holidays = await _load_public_holidays(session, country, first_day.year)
+
+    user = await get_user(session, principal.user_id)
+    time_off_entries = await list_time_off_entries(
+        session,
+        user_id=principal.user_id,
+        # A night shift that is still running belongs to yesterday's time off.
+        start_date=local_as_of.date() - timedelta(days=1),
+    )
+    days_off = _DaysOff(country, holidays, time_off_entries if account.settings.enableTimeOff else [])
 
     current_status = CurrentStatusReadModel(
         as_of=resolved_as_of,
         current_shift=None,
         currently_working_team=None,
         off_day_progress=None,
+        day_off=None,
     )
     next_shifts = NextShiftsReadModel(as_of=resolved_as_of, items=[])
     team_status = TeamStatusReadModel(as_of=resolved_as_of, items=[])
@@ -573,21 +646,26 @@ async def build_dashboard_read_model(
         effective_team_number = work_context.effective_team_number
         if effective_team_number is not None:
             shift_day = _get_current_shift_day(local_as_of, schedule_type)
+            day_off = days_off.reason(_resolve_shift(schedule_type, effective_team_number, shift_day), shift_day)
+            current_shift = _build_team_status_item(
+                schedule_type=schedule_type,
+                team_number=effective_team_number,
+                target_date=shift_day,
+                shift_day=shift_day,
+                as_of=local_as_of,
+            )
+            if day_off is not None:
+                current_shift.is_currently_working = False
             current_status = CurrentStatusReadModel(
                 as_of=resolved_as_of,
-                current_shift=_build_team_status_item(
-                    schedule_type=schedule_type,
-                    team_number=effective_team_number,
-                    target_date=shift_day,
-                    shift_day=shift_day,
-                    as_of=local_as_of,
-                ),
+                current_shift=current_shift,
                 currently_working_team=_get_current_working_team(schedule_type, local_as_of),
                 off_day_progress=_get_off_day_progress(
                     schedule_type=schedule_type,
                     team_number=effective_team_number,
                     as_of=local_as_of,
                 ),
+                day_off=day_off,
             )
             next_shifts = NextShiftsReadModel(
                 as_of=resolved_as_of,
@@ -596,6 +674,7 @@ async def build_dashboard_read_model(
                     team_number=effective_team_number,
                     as_of=local_as_of,
                     limit=next_shift_limit,
+                    is_off=lambda shift, day: days_off.reason(shift, day) is not None,
                 ),
             )
             shift_day = _get_current_shift_day(local_as_of, schedule_type)
@@ -612,12 +691,6 @@ async def build_dashboard_read_model(
                     for team_number in range(1, _SCHEDULES[schedule_type].team_count + 1)
                 ],
             )
-
-    time_off_entries = await list_time_off_entries(
-        session,
-        user_id=principal.user_id,
-        start_date=local_as_of.date(),
-    )
 
     return DashboardReadModel(
         as_of=resolved_as_of,

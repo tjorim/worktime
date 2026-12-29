@@ -44,6 +44,9 @@ function formatClock(epochSeconds) {
 function shiftLine(dashboard) {
   const current = dashboard?.current_status?.current_shift;
   const next = dashboard?.next_shifts?.items?.[0];
+  // A public holiday or the user's own time off: the roster's shift is not worked.
+  const dayOff = dashboard?.current_status?.day_off;
+  if (dayOff) return `Off: ${dayOff.name}`;
   if (current?.shift) return `Today: ${current.shift.name || current.shift.code}`;
   if (next?.shift) return `Next: ${next.shift.name || next.shift.code} ${next.date}`;
   return "No shift configured";

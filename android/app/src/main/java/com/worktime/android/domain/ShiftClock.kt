@@ -30,28 +30,40 @@ fun ShiftDay.placed(): PlacedShift {
 
 enum class ShiftPhase { Upcoming, Working, Ended, Off }
 
-data class ShiftNow(val shift: PlacedShift, val phase: ShiftPhase)
+/** [dayOff] is why the roster's [shift] is not worked: a public holiday or the user's own time off. */
+data class ShiftNow(val shift: PlacedShift, val phase: ShiftPhase, val dayOff: String? = null) {
+    val isWorking: Boolean get() = shift.shift.isWorking && dayOff == null
+}
 
 /** The shift the user is in or has today. A night shift still running past midnight wins over the new day. */
-fun shiftAt(shifts: Map<LocalDate, ShiftDay>, now: LocalDateTime): ShiftNow? {
+fun shiftAt(shifts: Map<LocalDate, ShiftDay>, now: LocalDateTime, daysOff: DaysOff = DaysOff()): ShiftNow? {
     val today = now.toLocalDate()
     val running = shifts[today.minusDays(1)]?.placed()?.takeIf { it.contains(now) }
     val shift = running ?: shifts[today]?.placed() ?: return null
+    val dayOff = daysOff.reasonFor(shift.day)
     val phase =
         when {
-            shift.start == null -> ShiftPhase.Off
+            dayOff != null || shift.start == null -> ShiftPhase.Off
             now.isBefore(shift.start) -> ShiftPhase.Upcoming
             shift.contains(now) -> ShiftPhase.Working
             else -> ShiftPhase.Ended
         }
-    return ShiftNow(shift, phase)
+    return ShiftNow(shift, phase, dayOff)
 }
 
-/** The first working shift that starts after [now], not counting today's own shift shown as [current]. */
-fun nextShiftAfter(shifts: Map<LocalDate, ShiftDay>, now: LocalDateTime, current: PlacedShift?): PlacedShift? = shifts
+/**
+ * The first shift that is worked and starts after [now], not counting today's own shift shown as [current].
+ * Those on a public holiday or time off are skipped.
+ */
+fun nextShiftAfter(
+    shifts: Map<LocalDate, ShiftDay>,
+    now: LocalDateTime,
+    current: PlacedShift?,
+    daysOff: DaysOff = DaysOff()
+): PlacedShift? = shifts
     .values
     .asSequence()
-    .filter { it.shift.isWorking && it.date != current?.day?.date }
+    .filter { it.shift.isWorking && it.date != current?.day?.date && daysOff.reasonFor(it) == null }
     .map { it.placed() }
     .filter { it.start?.isAfter(now) == true }
     .minByOrNull { it.start ?: LocalDateTime.MAX }

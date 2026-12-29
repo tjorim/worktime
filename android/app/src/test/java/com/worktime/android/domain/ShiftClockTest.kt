@@ -1,6 +1,7 @@
 package com.worktime.android.domain
 
 import com.worktime.android.data.repository.shiftDay
+import com.worktime.android.data.repository.vacation
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -40,6 +41,46 @@ class ShiftClockTest {
 
         assertEquals("2026-05-28", nextShiftAfter(shifts, now, current)?.day?.date)
         assertNull(nextShiftAfter(roster("2026-05-26" to "M"), now, current))
+    }
+
+    @Test
+    fun aDayOffHasNoPhaseAndIsSkippedAsNextShift() {
+        val shifts = roster("2026-05-26" to "M", "2026-05-27" to "M", "2026-05-28" to "M")
+        val daysOff =
+            DaysOff(
+                holidays = mapOf(LocalDate.parse("2026-05-26") to "Pinksteren"),
+                holidayCountry = "BE",
+                timeOff = listOf(vacation("a", "2026-05-27"))
+            )
+        val now = LocalDateTime.parse("2026-05-26T08:00")
+        val current = shiftAt(shifts, now, daysOff)
+
+        assertEquals(ShiftPhase.Off, current?.phase)
+        assertEquals("Pinksteren (Belgium)", current?.dayOff)
+        assertEquals("2026-05-28", nextShiftAfter(shifts, now, current?.shift, daysOff)?.day?.date)
+    }
+
+    @Test
+    fun aNightShiftBelongsToTheHolidayItRunsInto() {
+        val shifts = roster("2026-05-25" to "N", "2026-05-26" to "N")
+        val daysOff = DaysOff(holidays = mapOf(LocalDate.parse("2026-05-26") to "Pinksteren"))
+        fun dayOffAt(time: String) = shiftAt(shifts, LocalDateTime.parse(time), daysOff)?.dayOff
+
+        assertEquals("Pinksteren", dayOffAt("2026-05-26T03:00"))
+        assertNull(dayOffAt("2026-05-26T23:30"))
+    }
+
+    @Test
+    fun onlyAWholeDayOfLeaveIsADayOff() {
+        val day = shiftDay(LocalDate.parse("2026-05-26"), "M")
+        fun reason(type: String, flag: String) =
+            DaysOff(timeOff = listOf(vacation("a", day.date).copy(entryType = type, entryFlag = flag))).reasonFor(day)
+
+        assertEquals("Sick leave", reason("ill", "full_day"))
+        assertEquals("Time off", reason("other", "full_day"))
+        assertNull(reason("vacation", "half_am"))
+        assertNull(reason("business", "full_day"))
+        assertNull(reason("in", "full_day"))
     }
 
     @Test

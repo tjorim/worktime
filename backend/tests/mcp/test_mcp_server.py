@@ -338,6 +338,37 @@ async def test_mcp_public_holidays_default_to_the_office_country(
     assert [call.args[0] for call in fetch.await_args_list] == ["NL", "BE", "FR", "NL"]
 
 
+async def test_mcp_status_and_next_shift_know_days_off(
+    test_db: AsyncEngine, monkeypatch: pytest.MonkeyPatch, status_holidays: AsyncMock
+) -> None:
+    factory = _make_factory(test_db)
+    async with factory() as session:
+        user = await db_service.create_user(session, UserCreate(username="mcp-days-off", display_name="MCP Days Off"))
+        session.add(
+            UserPreferences(
+                user_id=user.id,
+                data={"schemaVersion": 1, "scheduleType": "9-5", "settings": {"officeCountry": "BE"}},
+                client_updated_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+    monkeypatch.setattr("app.mcp.server.get_access_token", lambda: _token_for_user(user.id))
+    backend = WorktimeMcpBackend(factory)
+    # Today is a day off in any case: every date of this year and the next is a holiday.
+    status_holidays.side_effect = lambda _country, year, _session: [
+        {"date": (date(year, 1, 1) + timedelta(days=day)).isoformat(), "localName": "Feestdag", "global": True}
+        for day in range(366)
+    ]
+
+    status = await backend.get_current_status()
+    next_shift = await backend.get_next_shift()
+
+    assert status["shift"]["code"] in {"D", "O"}
+    expected = {"reason": "public_holiday", "name": "Feestdag", "country": "BE"}
+    assert status["day_off"] == (expected if status["shift"]["is_working"] else None)
+    assert next_shift["next_shift"] is None
+
+
 async def test_mcp_integration_client_lifecycle(test_db: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> None:
     factory = _make_factory(test_db)
     async with factory() as session:

@@ -182,11 +182,11 @@ export const DASHBOARD_PATH = "/api/pebble/dashboard";
 export const CLOCK_IN_PATH = "/api/pebble/actions/clock-in";
 export const CLOCK_OUT_PATH = "/api/pebble/actions/clock-out";
 
-export function dashboardBody({ task = null, plannedTask = null, shift = null } = {}) {
+export function dashboardBody({ task = null, plannedTask = null, shift = null, dayOff = null } = {}) {
   return {
     running_task: task,
     planned_task: plannedTask,
-    current_status: shift ? { current_shift: { shift } } : { current_shift: null },
+    current_status: { current_shift: shift ? { shift } : null, day_off: dayOff },
     next_shifts: { items: [] },
   };
 }

@@ -15,6 +15,7 @@ import { useSettings } from "@/app/providers/SettingsContext";
 import { useLiveTime } from "@/hooks/useLiveTime";
 import { getEffectiveTeam } from "@/lib/schedule/scheduleUtils";
 import { getCurrentShiftDay, getCurrentWorkingTeam } from "@/lib/schedule/shiftCalculations";
+import { useDaysOff } from "@/features/status/useDaysOff";
 import { PersonalizedStatusContent } from "@/features/status/PersonalizedStatus";
 import { GenericStatusContent } from "@/features/status/GenericStatus";
 import { SetupActionButton } from "@/components/SetupActionButton";
@@ -93,6 +94,13 @@ export function CurrentStatus({
     if (!scheduleType) return null;
     return getCurrentWorkingTeam(liveTime, scheduleType);
   }, [liveTime, scheduleType]);
+
+  // The timeline shows a shift in progress, so not the user's own when they are off today.
+  const dayOffOn = useDaysOff(liveTime, effectiveTeam, scheduleType);
+  const isOwnShiftOff =
+    currentWorkingTeam != null &&
+    currentWorkingTeam.teamNumber === effectiveTeam &&
+    dayOffOn(currentShiftDay) != null;
 
   // No schedule selected - show setup prompt
   if (!scheduleType) {
@@ -191,7 +199,7 @@ export function CurrentStatus({
           </div>
 
           {/* Timeline Row */}
-          {currentWorkingTeam && (
+          {currentWorkingTeam && !isOwnShiftOff && (
             <div className="mb-4">
               <ShiftTimeline currentWorkingTeam={currentWorkingTeam} />
             </div>

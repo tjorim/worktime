@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.worktime.android.data.model.DashboardResponse
 import com.worktime.android.data.model.ShiftDay
+import com.worktime.android.domain.DaysOff
 import com.worktime.android.domain.ShiftNow
 import com.worktime.android.domain.ShiftPhase
 import com.worktime.android.domain.knownShifts
@@ -52,7 +53,7 @@ internal fun ShiftCard(dashboard: DashboardResponse, planner: PlannerUiState, on
     val now by rememberNow(MINUTE_MS)
     val local = now.atZone(ZoneId.systemDefault()).toLocalDateTime()
     val shifts = remember(dashboard, planner.shifts) { dashboard.knownShifts() + planner.shifts }
-    val current = shiftAt(shifts, local)
+    val current = shiftAt(shifts, local, planner.daysOff)
     if (current == null) {
         SummaryCard(title = "Set up your schedule") {
             content {
@@ -65,8 +66,8 @@ internal fun ShiftCard(dashboard: DashboardResponse, planner: PlannerUiState, on
     val shift = current.shift.shift
     val colors = WorktimeTheme.shiftColors.forShiftCode(shift.code)
     // A day off is calm: the strong colors are for days that ask something of you.
-    val container = if (shift.isWorking) colors.container else MaterialTheme.colorScheme.primaryContainer
-    val content = if (shift.isWorking) colors.onContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    val container = if (current.isWorking) colors.container else MaterialTheme.colorScheme.primaryContainer
+    val content = if (current.isWorking) colors.onContainer else MaterialTheme.colorScheme.onPrimaryContainer
     Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, container, content) {
         Column(
             modifier = Modifier.padding(WorktimeSpacing.section),
@@ -74,7 +75,7 @@ internal fun ShiftCard(dashboard: DashboardResponse, planner: PlannerUiState, on
         ) {
             ShiftHeadline(dashboard, current)
             ShiftProgress(current, local, planner)
-            ShiftOutlook(dashboard, shifts, current, local)
+            ShiftOutlook(dashboard, shifts, current, local, planner.daysOff)
         }
     }
 }
@@ -90,16 +91,16 @@ private fun ShiftHeadline(dashboard: DashboardResponse, current: ShiftNow) {
             modifier = Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.labelLarge
         )
-        if (shift.isWorking) {
+        if (current.isWorking) {
             Text(current.shift.day.shiftCode, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End)
         }
     }
     Column {
         Text(
-            text = if (shift.isWorking) shift.name else "Day off",
+            text = if (current.isWorking) shift.name else "Day off",
             style = MaterialTheme.typography.displaySmall
         )
-        formatShiftHours(shift)?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
+        if (current.isWorking) formatShiftHours(shift)?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
     }
 }
 
@@ -117,9 +118,13 @@ private fun ShiftProgress(current: ShiftNow, now: LocalDateTime, planner: Planne
             drawStopIndicator = {}
         )
     }
+    // On a day off its reason is enough; otherwise say what else is going on, such as half a day's leave.
     val away =
-        planner.entriesOn(current.shift.date).map { it.type.label } +
-            listOfNotNull(planner.holidays[current.shift.date])
+        current.dayOff?.let(::listOf)
+            ?: (
+                planner.entriesOn(current.shift.date).map { it.type.label } +
+                    listOfNotNull(planner.holidays[current.shift.date])
+                )
     val status = listOfNotNull(phaseText(current, now), away.distinct().joinToString().ifEmpty { null })
     if (status.isNotEmpty()) Text(status.joinToString(" · "), style = MaterialTheme.typography.titleMedium)
 }
@@ -140,9 +145,10 @@ private fun ShiftOutlook(
     dashboard: DashboardResponse,
     shifts: Map<LocalDate, ShiftDay>,
     current: ShiftNow,
-    now: LocalDateTime
+    now: LocalDateTime,
+    daysOff: DaysOff
 ) {
-    val next = nextShiftAfter(shifts, now, current.shift)
+    val next = nextShiftAfter(shifts, now, current.shift, daysOff)
     val lines =
         listOfNotNull(
             dashboard.currentStatus.offDayProgress

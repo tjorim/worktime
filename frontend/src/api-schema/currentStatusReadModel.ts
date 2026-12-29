@@ -5,15 +5,19 @@
  * API server for Worktime shift tracker and time-off management
  * OpenAPI spec version: snapshot
  */
+import type { DayOffReadModel } from './dayOffReadModel';
 import type { OffDayProgressReadModel } from './offDayProgressReadModel';
 import type { TeamShiftStatusReadModel } from './teamShiftStatusReadModel';
 
 /**
  * Current shift status for the authenticated user's work context.
+ *
+ * ``current_shift`` is the roster's shift, also when ``day_off`` says it is not worked.
  */
 export type CurrentStatusReadModel = {
   as_of: string;
   current_shift: TeamShiftStatusReadModel | null;
   currently_working_team: TeamShiftStatusReadModel | null;
   off_day_progress: OffDayProgressReadModel | null;
+  day_off: DayOffReadModel | null;
 };

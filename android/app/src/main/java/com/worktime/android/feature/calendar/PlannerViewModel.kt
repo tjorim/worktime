@@ -15,6 +15,7 @@ import com.worktime.android.data.repository.PlannerRepository
 import com.worktime.android.data.repository.failure
 import com.worktime.android.data.repository.planWindow
 import com.worktime.android.domain.DEFAULT_HOLIDAY_COUNTRY
+import com.worktime.android.domain.DaysOff
 import com.worktime.android.domain.TimeOffDraft
 import com.worktime.android.domain.covers
 import com.worktime.android.domain.toRestoreRequest
@@ -67,6 +68,8 @@ data class PlannerUiState(
     val editor: TimeOffEditor? = null
 ) {
     val entries: List<TimeOffEntry> get() = timeOff.orEmpty()
+
+    val daysOff: DaysOff get() = DaysOff(holidays, holidayCountry, entries)
 
     fun entriesOn(day: LocalDate): List<TimeOffEntry> = entries.filter { it.covers(day) }
 

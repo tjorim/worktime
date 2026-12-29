@@ -2,6 +2,7 @@ package com.worktime.android.core.home
 
 import com.worktime.android.data.repository.CachedPlan
 import com.worktime.android.data.repository.CachedTimer
+import com.worktime.android.domain.DaysOff
 import com.worktime.android.domain.ShiftNow
 import com.worktime.android.domain.ShiftPhase
 import com.worktime.android.domain.covers
@@ -25,29 +26,33 @@ data class WidgetModel(
     val timer: CachedTimer? = null
 )
 
+private const val OFF_CODE = "O"
 private const val OPEN_APP = "Open Worktime to load your shifts"
 
 fun widgetModel(signedIn: Boolean, plan: CachedPlan?, timer: CachedTimer?, now: LocalDateTime): WidgetModel {
     if (!signedIn) return WidgetModel("Worktime", "Sign in to see your shifts", "")
     val shifts = plan?.shifts.orEmpty().associateBy { LocalDate.parse(it.date) }
-    val current = shiftAt(shifts, now) ?: return WidgetModel("Worktime", OPEN_APP, "", timer = timer)
+    val holidays = plan?.holidays.orEmpty().mapKeys { LocalDate.parse(it.key) }
+    val daysOff = DaysOff(holidays, plan?.holidayCountry, plan?.timeOff.orEmpty())
+    val current = shiftAt(shifts, now, daysOff) ?: return WidgetModel("Worktime", OPEN_APP, "", timer = timer)
     val shift = current.shift.shift
     val day = current.shift.date
     val away =
-        plan?.timeOff.orEmpty().filter { it.covers(day) }.map { it.type.label } +
-            listOfNotNull(plan?.holidays?.get("$day"))
-    val next = nextShiftAfter(shifts, now, current.shift)
+        current.dayOff?.let(::listOf)
+            ?: (daysOff.timeOff.filter { it.covers(day) }.map { it.type.label } + listOfNotNull(holidays[day]))
+    val next = nextShiftAfter(shifts, now, current.shift, daysOff)
     return WidgetModel(
-        title = (listOf(if (shift.isWorking) shift.name else "Day off") + away.distinct()).joinToString(" · "),
+        title = (listOf(if (current.isWorking) shift.name else "Day off") + away.distinct()).joinToString(" · "),
         status = statusText(current),
         next = next?.let { formatNextShift(it, now.toLocalDate()) }.orEmpty(),
-        shiftCode = shift.code,
-        shiftLetter = shift.displayCode,
+        shiftCode = if (current.dayOff == null) shift.code else OFF_CODE,
+        shiftLetter = if (current.dayOff == null) shift.displayCode else OFF_CODE,
         timer = timer
     )
 }
 
 private fun statusText(current: ShiftNow): String {
+    if (current.dayOff != null) return ""
     val end = current.shift.end
     return if (current.phase == ShiftPhase.Ended && end != null) {
         "Ended at ${formatTime(end)}"
