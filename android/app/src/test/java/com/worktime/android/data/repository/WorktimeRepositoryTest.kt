@@ -378,7 +378,8 @@ class WorktimeRepositoryTest {
                                     JsonObject(
                                         mapOf(
                                             "homeCountry" to JsonPrimitive("be"),
-                                            "officeCountry" to JsonPrimitive("nl")
+                                            "officeCountry" to JsonPrimitive("nl"),
+                                            "enableTimeOff" to JsonPrimitive(true)
                                         )
                                     )
                             )
@@ -390,7 +391,7 @@ class WorktimeRepositoryTest {
 
         val result = repository.loadWorkLocationPreferences()
 
-        assertEquals(MutationResult.Success(WorkLocationPreferences(homeCountry = "BE", officeCountry = "NL")), result)
+        assertEquals(MutationResult.Success(WorkLocationPreferences("BE", "NL", timeOffEnabled = true)), result)
     }
 
     @Test

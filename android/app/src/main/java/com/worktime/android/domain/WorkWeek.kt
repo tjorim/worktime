@@ -14,7 +14,6 @@ import java.time.temporal.TemporalAdjusters
 
 val BREAK: Duration = Duration.ofMinutes(30)
 const val DAYS_IN_WEEK = 7
-private const val NIGHT_CODE = "N"
 private const val HOURS_PER_DAY = 24
 private const val MINUTES_PER_HOUR = 60
 
@@ -83,9 +82,11 @@ fun weeklyTarget(
     for (offset in 0L until DAYS_IN_WEEK) {
         val date = start.plusDays(offset)
         val shift = shifts[date]?.shift ?: return null
-        // Most of a night shift falls on the day after, so that is the day whose holiday counts.
-        val holidayDate = if (shift.code == NIGHT_CODE) date.plusDays(1) else date
-        if (holidayDate !in holidays) minutes += shift.hours() * MINUTES_PER_HOUR * (1 - leaveShare(date, timeOff))
+        if (holidayDate(date, shift.code) !in
+            holidays
+        ) {
+            minutes += shift.hours() * MINUTES_PER_HOUR * (1 - leaveShare(date, timeOff))
+        }
     }
     return Duration.ofMinutes(minutes.toLong())
 }

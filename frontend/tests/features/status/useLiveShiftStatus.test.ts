@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Dayjs } from "dayjs";
+import { useDaysOff } from "@/features/status/useDaysOff";
 import { useLiveShiftStatus } from "@/features/status/useLiveShiftStatus";
 import { formatYYWWD } from "@/lib/dates/dateTimeUtils";
 import {
@@ -9,8 +11,20 @@ import {
   getShiftCode,
 } from "@/lib/schedule/shiftCalculations";
 
+vi.mock("@/features/status/useDaysOff");
+
+/** Off on these dates, whatever the roster says. */
+function mockDaysOff(...dates: string[]) {
+  const dayOffOn = (date: Dayjs) =>
+    dates.includes(date.format("YYYY-MM-DD"))
+      ? ({ reason: "public_holiday", name: "Holiday" } as const)
+      : null;
+  vi.mocked(useDaysOff).mockReturnValue(dayOffOn);
+}
+
 describe("useLiveShiftStatus", () => {
   beforeEach(() => {
+    mockDaysOff();
     vi.useFakeTimers();
   });
 
@@ -67,5 +81,43 @@ describe("useLiveShiftStatus", () => {
     expect(result.current.currentShift.shift.code).toBe(
       calculateShift(result.current.today, 1, "9-5").code,
     );
+  });
+
+  it("skips days off when looking for the next shift", () => {
+    vi.setSystemTime(new Date("2026-04-30T10:00:00"));
+    mockDaysOff("2026-05-01", "2026-05-04", "2026-05-05");
+
+    const { result } = renderHook(() => useLiveShiftStatus(1, "9-5"));
+
+    expect(result.current.dayOff).toBeNull();
+    expect(result.current.nextShift?.date.format("YYYY-MM-DD")).toBe("2026-05-06");
+  });
+
+  it("tells why today is off and keeps the roster's shift", () => {
+    vi.setSystemTime(new Date("2026-05-01T10:00:00"));
+    mockDaysOff("2026-05-01");
+
+    const { result } = renderHook(() => useLiveShiftStatus(1, "9-5"));
+
+    expect(result.current.dayOff).toEqual({ reason: "public_holiday", name: "Holiday" });
+    expect(result.current.currentShift.shift.code).toBe("D");
+  });
+
+  it("takes the day a running night shift started on", () => {
+    vi.setSystemTime(new Date("2025-07-17T06:22:00"));
+    mockDaysOff("2025-07-16");
+
+    const { result } = renderHook(() => useLiveShiftStatus(4, "5-shift"));
+
+    expect(result.current.dayOff).not.toBeNull();
+  });
+
+  it("finds no next shift when every day ahead is off", () => {
+    vi.setSystemTime(new Date("2026-05-01T10:00:00"));
+    vi.mocked(useDaysOff).mockReturnValue(() => ({ reason: "time_off", entryType: "other" }));
+
+    const { result } = renderHook(() => useLiveShiftStatus(1, "9-5"));
+
+    expect(result.current.nextShift).toBeNull();
   });
 });

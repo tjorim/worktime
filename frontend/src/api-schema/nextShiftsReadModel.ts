@@ -8,7 +8,7 @@
 import type { NextShiftItemReadModel } from './nextShiftItemReadModel';
 
 /**
- * Ordered upcoming shifts for the authenticated user's team.
+ * Ordered upcoming shifts the user works: those on a public holiday or their own time off are left out.
  */
 export type NextShiftsReadModel = {
   as_of: string;

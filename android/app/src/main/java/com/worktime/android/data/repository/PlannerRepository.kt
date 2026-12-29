@@ -31,8 +31,8 @@ interface PlannerRepository {
 
     suspend fun loadShifts(from: LocalDate, to: LocalDate): MutationResult<List<ShiftDay>>
 
-    /** The country whose public holidays apply: the office country from the web settings, or the default. */
-    suspend fun loadHolidayCountry(): MutationResult<String>
+    /** What the web settings say about days off. */
+    suspend fun loadPlanSettings(): MutationResult<PlanSettings>
 
     suspend fun loadHolidays(country: String, year: Int): MutationResult<List<PublicHoliday>>
 
@@ -81,9 +81,11 @@ class WorktimePlannerRepository(
         api.getShiftCalendar(bearer(token), from.toString(), to.toString()).items
     }
 
-    override suspend fun loadHolidayCountry(): MutationResult<String> =
+    override suspend fun loadPlanSettings(): MutationResult<PlanSettings> =
         when (val preferences = requests.loadWorkLocationPreferences()) {
-            is MutationResult.Success -> MutationResult.Success(holidayCountry(preferences.value.officeCountry))
+            is MutationResult.Success -> MutationResult.Success(
+                PlanSettings(holidayCountry(preferences.value.officeCountry), preferences.value.timeOffEnabled)
+            )
             is MutationResult.Error -> preferences
             is MutationResult.ValidationError -> preferences
             MutationResult.LoggedOut -> MutationResult.LoggedOut

@@ -204,6 +204,21 @@ class PlannerViewModelTest {
     }
 
     @Test
+    fun leaveIsNoDayOffWhileTheFeatureIsOff() = runTest(dispatcher) {
+        repository.timeOff = listOf(vacation("a", "$today"))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals("Vacation", viewModel.state.value.daysOff.reasonFor(shiftDay(today, "M")))
+
+        repository.timeOffEnabled = false
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.daysOff.reasonFor(shiftDay(today, "M")))
+        assertEquals(false, repository.cachedPlan?.timeOffEnabled)
+    }
+
+    @Test
     fun pagingLoadsOnlyMissingMonths() = runTest(dispatcher) {
         val viewModel = viewModel()
         advanceUntilIdle()

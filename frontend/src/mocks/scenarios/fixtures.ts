@@ -191,6 +191,7 @@ function createBaseFixture(id: MockScenarioId): MockScenarioFixture {
         current_shift: createShift(1, "D", "Day Shift", 6, 14, true),
         currently_working_team: createShift(1, "D", "Day Shift", 6, 14, true),
         off_day_progress: null,
+        day_off: null,
       },
       teamStatus: {
         as_of: AS_OF,

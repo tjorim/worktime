@@ -118,6 +118,7 @@ def dashboard(with_shift=True):
             "current_shift": current_shift,
             "currently_working_team": None,
             "off_day_progress": None,
+            "day_off": None,
         },
         "next_shifts": {"as_of": now(), "items": next_items},
     }

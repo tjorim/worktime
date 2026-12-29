@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import AsyncGenerator, Callable, Generator
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -19,7 +20,9 @@ from app.db import sqlite
 from app.db.engine import get_session
 from app.main import app
 from app.models import Base
+from app.routers import holidays
 from app.routers.auth import AuthenticatedPrincipal, AuthType, get_bearer_principal, get_principal_shortlived
+from app.services import read_models_service
 from app.services.cache.store import get_cache
 
 _TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]  # set by backend/conftest.py
@@ -35,7 +38,16 @@ def reset_cache() -> Generator[None]:
     """Clear cache before each test to ensure test isolation."""
     cache = get_cache()
     cache._holiday_entries.clear()
+    holidays._upstream_failed_at.clear()
     yield
+
+
+@pytest.fixture(autouse=True)
+def status_holidays(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """Keep the read models off the network: there are no public holidays unless a test sets some."""
+    fetch = AsyncMock(return_value=[])
+    monkeypatch.setattr(read_models_service, "fetch_public_holidays", fetch)
+    return fetch
 
 
 @pytest.fixture(autouse=True)

@@ -36,6 +36,10 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - **Android:** Use the current API routes for tasks, templates, labels and work locations, and handle empty work-location preferences.
 - Public holidays follow your office country, or the Netherlands if you don’t choose one. Set it under Settings > Features or in the welcome wizard; the calendar legend, the Gantt timeline, the statistics and the weekly summary show which country is used. If you had already chosen another office country, your holidays, weekly target and calendar feed change. Only nationwide holidays count.
 - **Android:** Public holidays follow the office country from your web settings, and Calendar names that country.
+- Current Status shows a public holiday or your own time off instead of the shift, without its hours and countdown, and Up Next skips the shifts you are off. If you start work anyway, your hours and end time stay.
+- **Android:** Today and the home-screen widget show a public holiday or a full day of leave as a day off, and the next shift is the first one you work.
+- **Pebble:** The watch shows a public holiday or a full day of leave instead of the shift.
+- **MCP:** `get_current_status` includes today’s shift and why it is a day off, and `get_next_shift` skips public holidays and your own time off.
 - Time Off uses entry, note and vacation consistently. The Flags column shows only modifiers, and calendar chips use readable labels for their details.
 - Administrators can rename users in Settings. Recent activity shows the previous and new username, and members can still edit their own display name.
 

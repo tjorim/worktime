@@ -83,6 +83,8 @@ vi.mock("@/lib/schedule/shiftCalculations", () => ({
 
 // getShiftClassName is now part of shiftCalculations mock
 
+vi.mock("@/features/status/useDaysOff", () => ({ useDaysOff: vi.fn(() => () => null) }));
+
 vi.mock("@/features/status/useCountdown", () => ({
   useCountdown: vi.fn(),
 }));

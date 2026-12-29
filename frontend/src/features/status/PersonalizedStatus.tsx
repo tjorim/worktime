@@ -25,6 +25,8 @@ import type { ScheduleOption } from "@/lib/schedule/rosters";
 import { useSettings } from "@/app/providers/SettingsContext";
 import { getScheduleConfig, isValidScheduleType } from "@/lib/schedule/scheduleUtils";
 import { useCountdown } from "@/features/status/useCountdown";
+import { useHolidayCountry } from "@/hooks/useHolidayCountry";
+import type { DayOff } from "@/lib/schedule/dayOff";
 import { useFormattedShiftTime } from "@/hooks/useFormattedShiftTime";
 import { useLiveShiftStatus } from "@/features/status/useLiveShiftStatus";
 import { useTodayActualStart } from "@/features/status/useTodayActualStart";
@@ -36,6 +38,14 @@ import { CountdownBadge } from "@/features/status/CountdownBadge";
 import { ShiftBadge } from "@/components/ShiftBadge";
 import { EmptyState } from "@/components/EmptyState";
 import * as m from "@/paraglide/messages.js";
+
+/** "Public Holiday", or the kind of time off when that says more than "Other". */
+function getDayOffLabel(dayOff: DayOff): string {
+  if (dayOff.reason === "public_holiday") return m.calendar_public_holiday();
+  if (dayOff.entryType === "vacation") return m.event_type_vacation();
+  if (dayOff.entryType === "ill") return m.event_type_ill();
+  return m.calendar_time_off();
+}
 
 interface PersonalizedStatusContentProps {
   myTeam: number;
@@ -78,9 +88,36 @@ export function PersonalizedStatusContent({
   // PersonalizedStatusContent needs minute-level live updates plus the
   // night-shift anchoring/extension behavior, which useShiftCalculation
   // does not provide. Keeping useLiveShiftStatus prevents regressions.
-  const { today, currentShift, nextShift, offDayProgress } = useLiveShiftStatus(
-    myTeam,
-    scheduleType,
+  const {
+    today,
+    currentShift: rosterShift,
+    dayOff,
+    nextShift,
+    offDayProgress,
+  } = useLiveShiftStatus(myTeam, scheduleType);
+  const { countryName } = useHolidayCountry();
+  const actualStart = useTodayActualStart(rosterShift.date);
+  const manualStart = useFlexStartOverride(rosterShift.date);
+
+  // Whoever started anyway is working: keep their hours and end time on a public holiday or time off.
+  // The logged start can be of a task planned for later today, which does not count yet.
+  const startTime = actualStart ?? manualStart.startTime;
+  const hasStarted = startTime != null && !startTime.isAfter(today, "minute");
+  const isDayOff = dayOff != null && !hasStarted;
+  const dayOffLabel = dayOff && getDayOffLabel(dayOff);
+  const holidayName =
+    dayOff?.reason === "public_holiday"
+      ? m.label_with_country({ label: dayOff.name, country: countryName })
+      : null;
+  const currentShift = useMemo(
+    () =>
+      isDayOff && dayOffLabel
+        ? {
+            ...rosterShift,
+            shift: { ...rosterShift.shift, name: dayOffLabel, isWorking: false },
+          }
+        : rosterShift,
+    [rosterShift, isDayOff, dayOffLabel],
   );
 
   // Calculate next shift start time for countdown
@@ -109,16 +146,15 @@ export function PersonalizedStatusContent({
   // of the nominal roster end. This avoids showing "2 hours left" at 15:30 to
   // someone who started at 07:00 and can already go home.
   const flexWindow = useMemo(() => getFlexWindow(currentShift.shift), [currentShift.shift]);
-  const actualStart = useTodayActualStart(currentShift.date);
-  const manualStart = useFlexStartOverride(currentShift.date);
   const isFlexShift = flexWindow != null && currentShift.shift.isWorking;
 
   // A logged time-tracking clock-in is authoritative; otherwise fall back to a
   // manual "I started at ..." override. Either drives a real countdown/progress.
-  const flexStartTime = isFlexShift ? (actualStart ?? manualStart.startTime) : null;
+  const flexStartTime = isFlexShift ? startTime : null;
   // Only offer the manual editor when time-tracking is not already providing
   // the start (editing it would have no effect while a clock-in exists).
-  const showFlexEditor = isFlexShift && !actualStart;
+  // On a day off it is how someone without time tracking says that they work after all.
+  const showFlexEditor = rosterShift.shift.isWorking && !actualStart;
   const flexEndTime = useMemo(
     () =>
       flexStartTime && flexWindow
@@ -165,12 +201,12 @@ export function PersonalizedStatusContent({
   const shiftStartCountdown = useCountdown(effectiveStartTime);
   const shiftEndCountdown = useCountdown(effectiveEndTime);
   const hasEnded = effectiveEndTime != null && shiftEndCountdown.isExpired;
-  const formattedShiftTime = useFormattedShiftTime(currentShift.shift);
+  const formattedShiftTime = useFormattedShiftTime(rosterShift.shift);
 
   // Tooltip details for current shift badge
   const shiftTooltipDetails = m.status_shift_tooltip({
-    emoji: currentShift.shift.emoji,
-    name: currentShift.shift.name,
+    emoji: rosterShift.shift.emoji,
+    name: rosterShift.shift.name,
     time: formattedShiftTime,
   });
 
@@ -183,7 +219,8 @@ export function PersonalizedStatusContent({
     nextShift != null &&
     nextShift.date.isSame(currentShift.date, "day") &&
     nextShift.shift.code === currentShift.shift.code;
-  const showUpNext = hasTeams && !nextShiftDuplicatesToday;
+  // On a day off the next shift is worth showing for every schedule: it says when work starts again.
+  const showUpNext = (hasTeams || isDayOff) && !nextShiftDuplicatesToday;
 
   // currentShift.date is the "shift day" (useLiveShiftStatus backs it up while a night
   // shift from the prior calendar day is still running), so it can differ from the real
@@ -207,11 +244,24 @@ export function PersonalizedStatusContent({
           </span>
         )}
         <span>
-          <ShiftBadge shift={currentShift.shift} showEmoji showName size="sm" showTooltip={false} />
+          <ShiftBadge
+            shift={currentShift.shift}
+            showEmoji={!isDayOff}
+            showName
+            size="sm"
+            showTooltip={false}
+          />
         </span>
-        {currentShift.shift.start != null && currentShift.shift.end != null && !isFlexShift && (
-          <ShiftTimeDisplay shift={currentShift.shift} className="text-sm text-muted-foreground" />
-        )}
+        {holidayName && <span className="text-sm text-muted-foreground">{holidayName}</span>}
+        {currentShift.shift.start != null &&
+          currentShift.shift.end != null &&
+          !isDayOff &&
+          !isFlexShift && (
+            <ShiftTimeDisplay
+              shift={currentShift.shift}
+              className="text-sm text-muted-foreground"
+            />
+          )}
         {isFlexShift && flexStartTime && flexEndTime && (
           <span className="text-sm text-muted-foreground">
             {formatTimeByPreference(flexStartTime, settings.timeFormat)}–
@@ -277,8 +327,12 @@ export function PersonalizedStatusContent({
                   className="cursor-help"
                 />
               </Hint>
+              {holidayName && (
+                <div className="text-sm text-muted-foreground mt-1">{holidayName}</div>
+              )}
               {currentShift.shift.start != null &&
                 currentShift.shift.end != null &&
+                !isDayOff &&
                 !isFlexShift && (
                   <ShiftTimeDisplay
                     shift={currentShift.shift}

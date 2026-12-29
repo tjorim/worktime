@@ -23,6 +23,7 @@ const browserTests = [
   "tests/features/settings/hooks/useSettingsResetFlow.test.ts",
   "tests/features/settings/time-tracking/useJsonDraft.test.ts",
   "tests/features/status/useCountdown.test.ts",
+  "tests/features/status/useDaysOff.test.ts",
   "tests/features/status/useLiveShiftStatus.test.ts",
   "tests/features/sync/useFirstSyncFlow.test.ts",
   "tests/features/time-off/useHdayHelperChangeSignal.test.ts",

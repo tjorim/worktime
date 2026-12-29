@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
+from unittest.mock import AsyncMock
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import utc_timestamp_offset as _ts
@@ -278,3 +281,156 @@ def test_shift_calendar_rejects_reversed_and_oversized_ranges(
 def test_shift_calendar_requires_auth(db_client: TestClient) -> None:
     response = db_client.get("/api/read-models/shifts?start_date=2025-07-16&end_date=2025-07-25")
     assert response.status_code == 401
+
+
+def _holiday(date: str, name: str, *, nationwide: bool = True) -> dict[str, object]:
+    return {"date": date, "localName": name, "name": name, "global": nationwide, "counties": None}
+
+
+def _public_holidays(country: str, year: int, _session: object) -> list[dict[str, object]] | None:
+    holidays = {
+        "NL": [_holiday("2026-04-27", "Koningsdag")],
+        "BE": [_holiday("2026-05-01", "Dag van de arbeid"), _holiday("2026-04-28", "Regional", nationwide=False)],
+    }
+    return [holiday for holiday in holidays[country] if str(holiday["date"]).startswith(str(year))]
+
+
+@pytest.fixture()
+def status_of(
+    db_client: TestClient,
+    auth_headers: Callable[..., dict[str, str]],
+    create_user_factory: Callable[..., int],
+) -> Callable[..., dict[str, Any]]:
+    """Read the dashboard of a user with these settings and time off, at a local time in Brussels."""
+    headers = auth_headers(create_user_factory(db_client, auth_headers(1, is_admin=True), "days-off-user"))
+
+    def read(
+        as_of: str,
+        *,
+        schedule_type: str = "9-5",
+        office_country: str | None = "BE",
+        enable_time_off: bool = True,
+        time_off: list[dict[str, object]] | None = None,
+    ) -> dict[str, Any]:
+        settings = {"enableTimeOff": enable_time_off, "officeCountry": office_country}
+        saved = db_client.put(
+            "/api/preferences",
+            json={
+                "data": {"scheduleType": schedule_type, "myTeam": 1, "settings": settings},
+                "client_updated_at": _ts(),
+            },
+            headers=headers,
+        )
+        assert saved.status_code == 200, saved.text
+        for index, entry in enumerate(time_off or []):
+            created = db_client.post("/api/time-off", json={"entry_id": f"entry-{index}", **entry}, headers=headers)
+            assert created.status_code == 201, created.text
+        response = db_client.get(
+            "/api/read-models/dashboard",
+            params={"as_of": as_of, "timezone": "Europe/Brussels"},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return read
+
+
+def _next_date(dashboard: dict[str, Any]) -> str:
+    return dashboard["next_shifts"]["items"][0]["date"]
+
+
+def test_a_public_holiday_of_the_office_country_is_a_day_off(
+    status_of: Callable[..., dict[str, Any]], status_holidays: AsyncMock
+) -> None:
+    status_holidays.side_effect = _public_holidays
+
+    labour_day = status_of("2026-05-01T10:00:00+02:00")
+    kings_day = status_of("2026-04-27T10:00:00+02:00")
+    dutch_kings_day = status_of("2026-04-27T10:00:00+02:00", office_country=None)
+
+    status = labour_day["current_status"]
+    assert status["day_off"] == {"reason": "public_holiday", "name": "Dag van de arbeid", "country": "BE"}
+    assert status["current_shift"]["shift"]["code"] == "D"  # the roster stays readable
+    assert status["current_shift"]["is_currently_working"] is False
+    assert kings_day["current_status"]["day_off"] is None
+    assert kings_day["current_status"]["current_shift"]["is_currently_working"] is True
+    assert _next_date(kings_day) == "2026-04-28"  # a regional holiday does not count
+    assert dutch_kings_day["current_status"]["day_off"]["country"] == "NL"
+
+
+def test_next_shifts_skip_holidays_and_time_off(
+    status_of: Callable[..., dict[str, Any]], status_holidays: AsyncMock
+) -> None:
+    status_holidays.side_effect = _public_holidays
+    leave = {"entry_kind": "range", "start_date": "2026-05-04", "end_date": "2026-05-05", "entry_type": "vacation"}
+
+    dashboard = status_of("2026-04-30T10:00:00+02:00", time_off=[leave])
+
+    # Friday is the holiday, then the weekend, then two days of leave.
+    assert [item["date"] for item in dashboard["next_shifts"]["items"]] == ["2026-05-06", "2026-05-07", "2026-05-08"]
+
+
+def test_a_night_shift_belongs_to_the_holiday_it_runs_into(
+    status_of: Callable[..., dict[str, Any]], status_holidays: AsyncMock
+) -> None:
+    status_holidays.side_effect = lambda _country, year, _session: (
+        [_holiday("2025-07-21", "Nationale feestdag")] if year == 2025 else []
+    )
+
+    evening_before = status_of("2025-07-20T23:30:00+02:00", schedule_type="5-shift")
+    small_hours = status_of("2025-07-21T03:00:00+02:00", schedule_type="5-shift")
+    evening_itself = status_of("2025-07-21T23:30:00+02:00", schedule_type="5-shift")
+
+    assert evening_before["current_status"]["day_off"]["name"] == "Nationale feestdag"
+    assert small_hours["current_status"]["day_off"]["name"] == "Nationale feestdag"
+    assert evening_itself["current_status"]["day_off"] is None
+    assert evening_itself["current_status"]["current_shift"]["is_currently_working"] is True
+
+
+def _one_day(entry_type: str = "vacation", entry_flag: str = "full_day", date: str = "2026-04-29") -> dict[str, object]:
+    return {"entry_kind": "date", "date": date, "entry_type": entry_type, "entry_flag": entry_flag}
+
+
+@pytest.mark.parametrize(
+    ("time_off", "name"),
+    [
+        ([_one_day()], "Vacation"),
+        ([_one_day("ill")], "Sick leave"),
+        ([_one_day("other")], "Time off"),
+        ([{"entry_kind": "weekly", "weekday": 3, "entry_type": "vacation"}], "Vacation"),
+        ([_one_day("ill", "half_am"), _one_day("vacation", "half_pm")], "Sick leave"),
+        ([_one_day(entry_flag="half_am")], None),
+        ([_one_day("business")], None),
+        ([_one_day("in")], None),
+        ([_one_day(entry_flag="onsite")], None),
+        ([_one_day(date="2026-04-28")], None),
+    ],
+)
+def test_only_a_whole_day_of_leave_is_a_day_off(
+    status_of: Callable[..., dict[str, Any]], time_off: list[dict[str, object]], name: str | None
+) -> None:
+    day_off = status_of("2026-04-29T10:00:00+02:00", time_off=time_off)["current_status"]["day_off"]
+
+    assert day_off == (None if name is None else {"reason": "time_off", "name": name, "country": None})
+
+
+def test_yesterdays_leave_still_covers_a_night_shift_past_midnight(status_of: Callable[..., dict[str, Any]]) -> None:
+    dashboard = status_of("2025-07-21T03:00:00+02:00", schedule_type="5-shift", time_off=[_one_day(date="2025-07-20")])
+
+    assert dashboard["current_status"]["day_off"]["name"] == "Vacation"
+    assert _next_date(dashboard) == "2025-07-21"
+
+
+def test_time_off_does_not_count_while_the_feature_is_off(status_of: Callable[..., dict[str, Any]]) -> None:
+    dashboard = status_of("2026-04-29T10:00:00+02:00", enable_time_off=False, time_off=[_one_day()])
+
+    assert dashboard["current_status"]["day_off"] is None
+
+
+def test_the_roster_is_shown_when_holidays_cannot_be_read(
+    status_of: Callable[..., dict[str, Any]], status_holidays: AsyncMock
+) -> None:
+    status_holidays.return_value = None
+
+    assert status_of("2026-05-01T10:00:00+02:00")["current_status"]["day_off"] is None

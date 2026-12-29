@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.mcp.context import WorktimeMcpContext
 from app.mcp.formatting import to_iso_date, to_iso_datetime
 from app.routers.auth import AuthenticatedPrincipal
+from app.routers.pebble import DEFAULT_SHIFT_TIMEZONE
 from app.schemas import TaskRead, TimeOffEntryRead, WorkLocationRead
 from app.services.db_service import get_running_task, list_time_off_entries, list_work_locations
 from app.services.read_models_service import (
@@ -21,8 +23,17 @@ from app.services.sync_service import get_sync_status as get_sync_status_service
 
 
 async def get_current_status(context: WorktimeMcpContext, db: AsyncSession) -> dict[str, Any]:
-    today = datetime.now(UTC).date()
+    # One moment for everything below, so the shift, the location and the time off are those of the same day.
     now_utc = datetime.now(UTC)
+    today = now_utc.astimezone(ZoneInfo(DEFAULT_SHIFT_TIMEZONE)).date()
+
+    # First, since it may commit or roll back the session, which would expire the rows read below.
+    principal = AuthenticatedPrincipal(user_id=context.user_id, is_admin=context.is_admin)
+    dashboard = await build_dashboard_read_model(
+        session=db, principal=principal, as_of=now_utc, timezone=DEFAULT_SHIFT_TIMEZONE, next_shift_limit=1
+    )
+    current_shift = dashboard.current_status.current_shift
+    day_off = dashboard.current_status.day_off
 
     running_task = await get_running_task(db, context.user_id)
     running_task_payload = (
@@ -57,6 +68,8 @@ async def get_current_status(context: WorktimeMcpContext, db: AsyncSession) -> d
             "username": context.username,
             "display_name": context.display_name,
         },
+        "shift": current_shift.shift.model_dump(mode="json") if current_shift is not None else None,
+        "day_off": day_off.model_dump(mode="json") if day_off is not None else None,
         "running_task": running_task_payload,
         "running_task_seconds": running_seconds,
         "work_location": work_location,
@@ -66,7 +79,9 @@ async def get_current_status(context: WorktimeMcpContext, db: AsyncSession) -> d
 
 async def get_next_shift(context: WorktimeMcpContext, db: AsyncSession) -> dict[str, Any]:
     principal = AuthenticatedPrincipal(user_id=context.user_id, is_admin=context.is_admin)
-    dashboard = await build_dashboard_read_model(session=db, principal=principal, next_shift_limit=1)
+    dashboard = await build_dashboard_read_model(
+        session=db, principal=principal, timezone=DEFAULT_SHIFT_TIMEZONE, next_shift_limit=1
+    )
     as_of = dashboard.next_shifts.as_of
     items = dashboard.next_shifts.items
     if not items:
@@ -85,7 +100,9 @@ async def get_next_shift(context: WorktimeMcpContext, db: AsyncSession) -> dict[
 
 async def get_team_status(context: WorktimeMcpContext, db: AsyncSession) -> dict[str, Any]:
     principal = AuthenticatedPrincipal(user_id=context.user_id, is_admin=context.is_admin)
-    dashboard = await build_dashboard_read_model(session=db, principal=principal, next_shift_limit=1)
+    dashboard = await build_dashboard_read_model(
+        session=db, principal=principal, timezone=DEFAULT_SHIFT_TIMEZONE, next_shift_limit=1
+    )
     return {
         "as_of": to_iso_datetime(dashboard.team_status.as_of),
         "schedule_type": dashboard.work_context.schedule_type,

@@ -5335,6 +5335,16 @@
                 "type": "null"
               }
             ]
+          },
+          "day_off": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayOffReadModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5342,10 +5352,11 @@
           "as_of",
           "current_shift",
           "currently_working_team",
-          "off_day_progress"
+          "off_day_progress",
+          "day_off"
         ],
         "title": "CurrentStatusReadModel",
-        "description": "Current shift status for the authenticated user's work context."
+        "description": "Current shift status for the authenticated user's work context.\n\n``current_shift`` is the roster's shift, also when ``day_off`` says it is not worked."
       },
       "DashboardReadModel": {
         "properties": {
@@ -5385,6 +5396,41 @@
         ],
         "title": "DashboardReadModel",
         "description": "Aggregated reusable read models for companion clients."
+      },
+      "DayOffReadModel": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "public_holiday",
+              "time_off"
+            ],
+            "title": "Reason"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "name",
+          "country"
+        ],
+        "title": "DayOffReadModel",
+        "description": "Why the user does not work the shift their roster gives them."
       },
       "FcmTokenCreate": {
         "properties": {
@@ -6981,7 +7027,7 @@
           "items"
         ],
         "title": "NextShiftsReadModel",
-        "description": "Ordered upcoming shifts for the authenticated user's team."
+        "description": "Ordered upcoming shifts the user works: those on a public holiday or their own time off are left out."
       },
       "OffDayProgressReadModel": {
         "properties": {

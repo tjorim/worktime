@@ -39,10 +39,40 @@ class WidgetModelTest {
     }
 
     @Test
-    fun namesTimeOffAndHolidays() {
-        val away = plan.copy(timeOff = listOf(vacation("a", "$today")), holidays = mapOf("$today" to "Pinksteren"))
+    fun aPublicHolidayIsADayOffWithItsNameAndCountry() {
+        val holiday = plan.copy(holidays = mapOf("$today" to "Pinksteren"), holidayCountry = "BE")
+        val model = widgetModel(signedIn = true, holiday, null, at("08:00"))
 
-        assertEquals("Morning · Vacation · Pinksteren", widgetModel(signedIn = true, away, null, at("08:00")).title)
+        assertEquals("Day off · Pinksteren (Belgium)", model.title)
+        assertEquals("", model.status)
+        assertEquals("O", model.shiftCode)
+        assertEquals("O", model.shiftLetter)
+        assertEquals("Next: tomorrow, Night 23:00–07:00", model.next)
+    }
+
+    @Test
+    fun timeOffHidesTheShiftsItCovers() {
+        val away = plan.copy(timeOff = listOf(vacation("a", "$today"), vacation("b", "${today.plusDays(1)}")))
+        val model = widgetModel(signedIn = true, away, null, at("08:00"))
+
+        assertEquals("Day off · Vacation", model.title)
+        assertEquals("", model.next)
+    }
+
+    @Test
+    fun leaveDoesNotCountWhileTheFeatureIsOff() {
+        val away = plan.copy(timeOff = listOf(vacation("a", "$today")), timeOffEnabled = false)
+
+        assertEquals("Morning", widgetModel(signedIn = true, away, null, at("08:00")).title)
+    }
+
+    @Test
+    fun halfADayOfLeaveKeepsTheShift() {
+        val half = plan.copy(timeOff = listOf(vacation("a", "$today").copy(entryFlag = "half_am")))
+        val model = widgetModel(signedIn = true, half, null, at("08:00"))
+
+        assertEquals("Morning · Vacation", model.title)
+        assertEquals("07:00–15:00", model.status)
     }
 
     @Test
