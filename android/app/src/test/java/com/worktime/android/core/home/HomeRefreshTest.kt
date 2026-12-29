@@ -22,6 +22,15 @@ class HomeRefreshTest {
     }
 
     @Test
+    fun noticesThatTimeOffWasTurnedOff() = runTest {
+        repository.timeOffEnabled = false
+
+        refreshCachedPlan(repository, today)
+
+        assertEquals(false, repository.cachedPlan?.timeOffEnabled)
+    }
+
+    @Test
     fun keepsTheCachedHolidaysWithTheirCountry() = runTest {
         repository.cachedPlan = CachedPlan(emptyList(), emptyList(), mapOf("2026-05-01" to "Dag van de Arbeid"), "BE")
 

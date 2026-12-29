@@ -33,7 +33,7 @@ fun widgetModel(signedIn: Boolean, plan: CachedPlan?, timer: CachedTimer?, now: 
     if (!signedIn) return WidgetModel("Worktime", "Sign in to see your shifts", "")
     val shifts = plan?.shifts.orEmpty().associateBy { LocalDate.parse(it.date) }
     val holidays = plan?.holidays.orEmpty().mapKeys { LocalDate.parse(it.key) }
-    val daysOff = DaysOff(holidays, plan?.holidayCountry, plan?.timeOff.orEmpty())
+    val daysOff = DaysOff(holidays, plan?.holidayCountry, plan?.takeIf { it.timeOffEnabled }?.timeOff.orEmpty())
     val current = shiftAt(shifts, now, daysOff) ?: return WidgetModel("Worktime", OPEN_APP, "", timer = timer)
     val shift = current.shift.shift
     val day = current.shift.date

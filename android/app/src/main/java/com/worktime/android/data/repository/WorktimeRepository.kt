@@ -25,6 +25,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -73,7 +75,12 @@ sealed interface MutationResult<out T> {
     data class Error(val message: String) : MutationResult<Nothing>
 }
 
-data class WorkLocationPreferences(val homeCountry: String? = null, val officeCountry: String? = null)
+data class WorkLocationPreferences(
+    val homeCountry: String? = null,
+    val officeCountry: String? = null,
+    /** Whether the account uses the time-off feature; off by default, as on the web. */
+    val timeOffEnabled: Boolean = false
+)
 
 @Suppress("TooManyFunctions") // one cohesive repository facade over the whole backend surface
 interface DashboardRepository {
@@ -524,7 +531,8 @@ private fun JsonObject?.toWorkLocationPreferences(): WorkLocationPreferences {
     val settings = this?.get("settings")?.asJsonObjectOrNull()
     return WorkLocationPreferences(
         homeCountry = settings?.get("homeCountry")?.asStringOrNull()?.normalizeCountryCode(),
-        officeCountry = settings?.get("officeCountry")?.asStringOrNull()?.normalizeCountryCode()
+        officeCountry = settings?.get("officeCountry")?.asStringOrNull()?.normalizeCountryCode(),
+        timeOffEnabled = (settings?.get("enableTimeOff") as? JsonPrimitive)?.booleanOrNull ?: false
     )
 }
 

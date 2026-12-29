@@ -24,6 +24,7 @@ import com.worktime.android.data.model.ShiftDay
 import com.worktime.android.domain.DaysOff
 import com.worktime.android.domain.ShiftNow
 import com.worktime.android.domain.ShiftPhase
+import com.worktime.android.domain.covers
 import com.worktime.android.domain.knownShifts
 import com.worktime.android.domain.nextShiftAfter
 import com.worktime.android.domain.shiftAt
@@ -122,7 +123,7 @@ private fun ShiftProgress(current: ShiftNow, now: LocalDateTime, planner: Planne
     val away =
         current.dayOff?.let(::listOf)
             ?: (
-                planner.entriesOn(current.shift.date).map { it.type.label } +
+                planner.daysOff.timeOff.filter { it.covers(current.shift.date) }.map { it.type.label } +
                     listOfNotNull(planner.holidays[current.shift.date])
                 )
     val status = listOfNotNull(phaseText(current, now), away.distinct().joinToString().ifEmpty { null })

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -367,6 +367,41 @@ async def test_mcp_status_and_next_shift_know_days_off(
     expected = {"reason": "public_holiday", "name": "Feestdag", "country": "BE"}
     assert status["day_off"] == (expected if status["shift"]["is_working"] else None)
     assert next_shift["next_shift"] is None
+
+
+async def test_mcp_status_describes_one_local_day(
+    test_db: AsyncEngine, monkeypatch: pytest.MonkeyPatch, status_holidays: AsyncMock
+) -> None:
+    class LateEvening(datetime):
+        """22:30 UTC on 30 April, when it is already 1 May in Brussels."""
+
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> datetime:
+            return datetime(2026, 4, 30, 22, 30, tzinfo=UTC).astimezone(tz)
+
+    factory = _make_factory(test_db)
+    async with factory() as session:
+        user = await db_service.create_user(session, UserCreate(username="mcp-midnight", display_name="MCP Midnight"))
+        session.add(
+            UserPreferences(
+                user_id=user.id,
+                data={"schemaVersion": 1, "scheduleType": "9-5", "settings": {"officeCountry": "BE"}},
+                client_updated_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+    monkeypatch.setattr("app.mcp.server.get_access_token", lambda: _token_for_user(user.id))
+    status_holidays.return_value = [{"date": "2026-05-01", "localName": "Dag van de arbeid", "global": True}]
+    backend = WorktimeMcpBackend(factory)
+    for day, country in ((date(2026, 4, 30), "NL"), (date(2026, 5, 1), "BE")):
+        await backend.set_work_location(day, country)
+    monkeypatch.setattr("app.mcp.schedule.datetime", LateEvening)
+
+    status = await backend.get_current_status()
+
+    assert status["date"] == "2026-05-01"
+    assert status["day_off"]["name"] == "Dag van de arbeid"
+    assert status["work_location"]["country_code"] == "BE"
 
 
 async def test_mcp_integration_client_lifecycle(test_db: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> None:

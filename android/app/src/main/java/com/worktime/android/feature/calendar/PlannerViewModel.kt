@@ -11,6 +11,7 @@ import com.worktime.android.data.model.ShiftDay
 import com.worktime.android.data.model.TimeOffEntry
 import com.worktime.android.data.repository.CachedPlan
 import com.worktime.android.data.repository.MutationResult
+import com.worktime.android.data.repository.PlanSettings
 import com.worktime.android.data.repository.PlannerRepository
 import com.worktime.android.data.repository.failure
 import com.worktime.android.data.repository.planWindow
@@ -63,6 +64,8 @@ data class PlannerUiState(
     val holidayError: String? = null,
     /** Null until the entries were read once. */
     val timeOff: List<TimeOffEntry>? = null,
+    /** Whether leave makes a day off. The entries stay when the feature is turned off on the web. */
+    val timeOffEnabled: Boolean = true,
     /** Why the latest read failed; whatever was loaded before stays on screen. */
     val error: String? = null,
     val isRefreshing: Boolean = false,
@@ -70,7 +73,7 @@ data class PlannerUiState(
 ) {
     val entries: List<TimeOffEntry> get() = timeOff.orEmpty()
 
-    val daysOff: DaysOff get() = DaysOff(holidays, holidayCountry, entries)
+    val daysOff: DaysOff get() = DaysOff(holidays, holidayCountry, if (timeOffEnabled) entries else emptyList())
 
     fun entriesOn(day: LocalDate): List<TimeOffEntry> = entries.filter { it.covers(day) }
 
@@ -140,16 +143,21 @@ class PlannerViewModel(
                 coroutineScope {
                     val shifts = async { repository.loadShifts(window.first().atDay(1), window.last().atEndOfMonth()) }
                     val timeOff = async { repository.listTimeOff() }
-                    val holidays = async { readHolidays(window) }
+                    val settings = async { repository.loadPlanSettings() }
+                    val holidays = async { readHolidays(window, settings.await()) }
                     val loadedShifts = shifts.await()
                     val loadedTimeOff = timeOff.await()
                     val loadedHolidays = holidays.await()
+                    val timeOffEnabled = (settings.await() as? MutationResult.Success)?.value?.timeOffEnabled
                     _state.update { current ->
                         current
                             .withShifts(loadedShifts, window)
                             .withTimeOff(loadedTimeOff.takeIf { version == timeOffVersion })
                             .withHolidays(loadedHolidays)
-                            .copy(error = loadedShifts.failure() ?: loadedTimeOff.failure())
+                            .copy(
+                                timeOffEnabled = timeOffEnabled ?: current.timeOffEnabled,
+                                error = loadedShifts.failure() ?: loadedTimeOff.failure()
+                            )
                     }
                     if (loadedShifts is MutationResult.Success && loadedTimeOff is MutationResult.Success) savePlan()
                     readMissedHolidays(alreadyAsked = loadedHolidays.asked)
@@ -167,7 +175,8 @@ class PlannerViewModel(
                 shifts = cached.shifts.associateBy { LocalDate.parse(it.date) },
                 timeOff = current.timeOff ?: cached.timeOff,
                 holidays = cached.holidays.mapKeys { LocalDate.parse(it.key) },
-                holidayCountry = cached.holidayCountry
+                holidayCountry = cached.holidayCountry,
+                timeOffEnabled = cached.timeOffEnabled
             )
         }
     }
@@ -181,7 +190,8 @@ class PlannerViewModel(
                 shifts = current.shifts.filterKeys { YearMonth.from(it) in window }.values.toList(),
                 timeOff = current.entries,
                 holidays = current.holidays.mapKeys { it.key.toString() },
-                holidayCountry = current.holidayCountry ?: DEFAULT_HOLIDAY_COUNTRY
+                holidayCountry = current.holidayCountry ?: DEFAULT_HOLIDAY_COUNTRY,
+                timeOffEnabled = current.timeOffEnabled
             )
         )
         onPlanSaved()
@@ -214,9 +224,8 @@ class PlannerViewModel(
     }
 
     /** Reads the holidays of [window] and of the years browsed to that are missing, for the current office country. */
-    private suspend fun readHolidays(window: List<YearMonth>): HolidayRead {
-        val answer = repository.loadHolidayCountry()
-        val country = (answer as? MutationResult.Success)?.value ?: _state.value.holidayCountry
+    private suspend fun readHolidays(window: List<YearMonth>, answer: MutationResult<PlanSettings>): HolidayRead {
+        val country = (answer as? MutationResult.Success)?.value?.holidayCountry ?: _state.value.holidayCountry
         if (country == null) return HolidayRead(null, emptySet(), emptyList(), answer.failure())
         val known = _state.value.holidayYears.takeIf { country == _state.value.holidayCountry }.orEmpty()
         val browsed = _state.value.loadedMonths.map { it.year } - known

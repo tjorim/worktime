@@ -15,7 +15,9 @@ vi.mock("@/app/providers/SettingsContext", () => ({
 vi.mock("@/features/status/useLiveShiftStatus");
 vi.mock("@/features/status/useTodayActualStart");
 vi.mock("@/features/status/useFlexStartOverride");
-vi.mock("@/features/status/FlexStartEditor", () => ({ FlexStartEditor: () => null }));
+vi.mock("@/features/status/FlexStartEditor", () => ({
+  FlexStartEditor: () => <button type="button">Set start time</button>,
+}));
 
 const shift = {
   code: "M" as const,
@@ -217,6 +219,26 @@ describe("days off", () => {
     expect(screen.getByText("Day")).toBeInTheDocument();
     expect(screen.getByText(/leave at 16:30/)).toBeInTheDocument();
     expect(screen.getByText("Dag van de arbeid (Belgium)")).toBeInTheDocument();
+  });
+
+  it("stays a day off until a task planned for later today starts", () => {
+    vi.mocked(useTodayActualStart).mockReturnValue(dayjs("2026-05-01T14:00"));
+    showDayOff(holiday);
+    expect(screen.getByText("Public Holiday")).toBeInTheDocument();
+    expect(screen.queryByText(/leave at/)).not.toBeInTheDocument();
+  });
+
+  it("lets someone without time tracking say that they started", () => {
+    showDayOff(holiday);
+    expect(screen.getByRole("button", { name: "Set start time" })).toBeInTheDocument();
+    cleanup();
+    vi.mocked(useFlexStartOverride).mockReturnValue({
+      startTime: dayjs("2026-05-01T08:00"),
+      setStartTime: vi.fn(),
+      clear: vi.fn(),
+    });
+    showDayOff(holiday);
+    expect(screen.getByText(/leave at 16:30/)).toBeInTheDocument();
   });
 
   it("shows a working day as before", () => {

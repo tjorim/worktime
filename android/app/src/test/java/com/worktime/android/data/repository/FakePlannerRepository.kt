@@ -21,6 +21,7 @@ internal class FakePlannerRepository : PlannerRepository {
     var shiftCode: (LocalDate) -> String = { "M" }
     var holidays = listOf<PublicHoliday>()
     var holidayCountry = "NL"
+    var timeOffEnabled = true
     val holidayReads = mutableListOf<Pair<String, Int>>()
     var timeOff = listOf<TimeOffEntry>()
     var tasks = listOf<TaskRecord>()
@@ -51,7 +52,7 @@ internal class FakePlannerRepository : PlannerRepository {
         }
     }
 
-    override suspend fun loadHolidayCountry() = answer { holidayCountry }
+    override suspend fun loadPlanSettings() = answer { PlanSettings(holidayCountry, timeOffEnabled) }
 
     override suspend fun loadHolidays(country: String, year: Int): MutationResult<List<PublicHoliday>> {
         holidayReads += country to year

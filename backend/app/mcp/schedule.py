@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,13 +23,14 @@ from app.services.sync_service import get_sync_status as get_sync_status_service
 
 
 async def get_current_status(context: WorktimeMcpContext, db: AsyncSession) -> dict[str, Any]:
-    today = datetime.now(UTC).date()
+    # One moment for everything below, so the shift, the location and the time off are those of the same day.
     now_utc = datetime.now(UTC)
+    today = now_utc.astimezone(ZoneInfo(DEFAULT_SHIFT_TIMEZONE)).date()
 
     # First, since it may commit or roll back the session, which would expire the rows read below.
     principal = AuthenticatedPrincipal(user_id=context.user_id, is_admin=context.is_admin)
     dashboard = await build_dashboard_read_model(
-        session=db, principal=principal, timezone=DEFAULT_SHIFT_TIMEZONE, next_shift_limit=1
+        session=db, principal=principal, as_of=now_utc, timezone=DEFAULT_SHIFT_TIMEZONE, next_shift_limit=1
     )
     current_shift = dashboard.current_status.current_shift
     day_off = dashboard.current_status.day_off

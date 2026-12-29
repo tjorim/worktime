@@ -60,6 +60,13 @@ class WidgetModelTest {
     }
 
     @Test
+    fun leaveDoesNotCountWhileTheFeatureIsOff() {
+        val away = plan.copy(timeOff = listOf(vacation("a", "$today")), timeOffEnabled = false)
+
+        assertEquals("Morning", widgetModel(signedIn = true, away, null, at("08:00")).title)
+    }
+
+    @Test
     fun halfADayOfLeaveKeepsTheShift() {
         val half = plan.copy(timeOff = listOf(vacation("a", "$today").copy(entryFlag = "half_am")))
         val model = widgetModel(signedIn = true, half, null, at("08:00"))

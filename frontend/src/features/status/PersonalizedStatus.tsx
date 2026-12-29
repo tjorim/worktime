@@ -100,7 +100,10 @@ export function PersonalizedStatusContent({
   const manualStart = useFlexStartOverride(rosterShift.date);
 
   // Whoever started anyway is working: keep their hours and end time on a public holiday or time off.
-  const isDayOff = dayOff != null && !actualStart && !manualStart.startTime;
+  // The logged start can be of a task planned for later today, which does not count yet.
+  const startTime = actualStart ?? manualStart.startTime;
+  const hasStarted = startTime != null && !startTime.isAfter(today, "minute");
+  const isDayOff = dayOff != null && !hasStarted;
   const dayOffLabel = dayOff && getDayOffLabel(dayOff);
   const holidayName =
     dayOff?.reason === "public_holiday"
@@ -147,10 +150,11 @@ export function PersonalizedStatusContent({
 
   // A logged time-tracking clock-in is authoritative; otherwise fall back to a
   // manual "I started at ..." override. Either drives a real countdown/progress.
-  const flexStartTime = isFlexShift ? (actualStart ?? manualStart.startTime) : null;
+  const flexStartTime = isFlexShift ? startTime : null;
   // Only offer the manual editor when time-tracking is not already providing
   // the start (editing it would have no effect while a clock-in exists).
-  const showFlexEditor = isFlexShift && !actualStart;
+  // On a day off it is how someone without time tracking says that they work after all.
+  const showFlexEditor = rosterShift.shift.isWorking && !actualStart;
   const flexEndTime = useMemo(
     () =>
       flexStartTime && flexWindow

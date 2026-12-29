@@ -15,8 +15,13 @@ data class CachedPlan(
     /** Holiday name per ISO date. */
     val holidays: Map<String, String>,
     /** Whose holidays those are. Plans saved before the office country counted held the default's. */
-    val holidayCountry: String = DEFAULT_HOLIDAY_COUNTRY
+    val holidayCountry: String = DEFAULT_HOLIDAY_COUNTRY,
+    /** Whether [timeOff] counts: the entries stay when the feature is turned off on the web. */
+    val timeOffEnabled: Boolean = true
 )
+
+/** Whose public holidays apply, the office country's or the default, and whether time off counts. */
+data class PlanSettings(val holidayCountry: String, val timeOffEnabled: Boolean)
 
 /** The running timer as the widget and the ongoing notification show it. */
 @Serializable
