@@ -52,6 +52,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 - **Android:** App lock is decided before anything is shown: a cold start or resume after the idle timeout no longer flashes your data before the unlock prompt, and the “Waiting for confirmation…” state resets instead of sticking after a rotation or restart.
 - **Android:** A failed refresh no longer hides a running timer or cancels scheduled reminders. Today keeps the last known timer and data with when they were last updated and a Retry, Start timer stays unavailable until the timer status is known, and connection and server errors explain what to do next.
 - Time Off warnings identify the overlapping entry and dates. The month calendar flags only affected days, and specific dates take priority over date ranges and weekly entries.
+- The weekly target and vacation statistics always count Dutch public holidays, like the calendar and the iCal feed. They used to follow the home country, so a day could be a holiday in one place and a working day in the other.
 - Time off statistics count only leave in the headline total and show attendance, markers, business trips and courses separately.
 
 - Clarify time-tracking form hints, weekly label charts, calendar indicators and schedule codes. Keep mobile navigation and quick actions clear of the content, and reserve start-up sync notifications for errors.

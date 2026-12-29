@@ -2,17 +2,18 @@ import { useMemo } from "react";
 import { useSettings } from "@/app/providers/SettingsContext";
 import { usePublicHolidays } from "@/hooks/usePublicHolidays";
 import { getEffectiveTeam } from "@/lib/schedule/scheduleUtils";
-import { DEFAULT_COUNTRY } from "@/config/holidayDefaults";
 
 export type HolidayStatus = "loading" | "error" | "ready";
 
-/** Include adjacent years for ISO weeks, recent weeks and overnight holiday shifts. */
+/**
+ * Include adjacent years for ISO weeks, recent weeks and overnight holiday shifts.
+ * Uses the same Dutch holidays as the calendar, iCal feed and Android, whatever the home country (#2274).
+ */
 export function useStatisticsWorkingDays(year: number) {
-  const { myTeam, scheduleType, settings } = useSettings();
-  const country = settings.homeCountry ?? DEFAULT_COUNTRY;
-  const previous = usePublicHolidays(year - 1, true, country);
-  const current = usePublicHolidays(year, true, country);
-  const next = usePublicHolidays(year + 1, true, country);
+  const { myTeam, scheduleType } = useSettings();
+  const previous = usePublicHolidays(year - 1);
+  const current = usePublicHolidays(year);
+  const next = usePublicHolidays(year + 1);
   const hasError = Boolean(previous.error || current.error || next.error);
   const isLoading = previous.loading || current.loading || next.loading;
   return useMemo(
