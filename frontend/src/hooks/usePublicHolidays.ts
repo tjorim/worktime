@@ -25,19 +25,15 @@ const toHolidayMap = (holidays: PublicHoliday[], nationwideOnly = false) => {
   return map;
 };
 
-export function usePublicHolidays(
-  year: number,
-  enabled: boolean = true,
-  country: string = DEFAULT_COUNTRY,
-) {
+export function usePublicHolidays(year: number, enabled: boolean = true) {
   const isValidYear = Number.isInteger(year) && year >= 1000 && year <= 9999;
   const isEnabled = enabled && isValidYear;
   const params = useMemo(
     () => ({
-      country,
+      country: DEFAULT_COUNTRY,
       year: String(year),
     }),
-    [year, country],
+    [year],
   );
 
   const { holidays, loading, error } = useOpenHolidays<PublicHoliday>({
