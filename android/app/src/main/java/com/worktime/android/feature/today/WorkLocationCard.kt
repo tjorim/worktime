@@ -1,6 +1,7 @@
 package com.worktime.android.feature.today
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -50,7 +51,8 @@ internal fun WorkLocationCard(
     SummaryCard(title = "Work location") {
         content {
             DatePickerField(label = "Date", date = date, onDateSelected = onDateSelected)
-            Row(horizontalArrangement = Arrangement.spacedBy(WorktimeSpacing.inline)) {
+            // Wraps, so "Other" stays reachable on a narrow screen or with large text.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(WorktimeSpacing.inline)) {
                 // Home/Office are momentary actions (set the chosen day's work location), not persistent
                 // toggles -- AssistChip has no checkable semantics, unlike FilterChip, so TalkBack
                 // won't announce them as an unselected checkable item.

@@ -476,6 +476,32 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun returningToTheAppRetriesAFailedFirstLoadButNotOneStillRunning() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val repository =
+            FakeDashboardRepository(
+                result = DashboardLoadResult.Success(sampleDashboard()),
+                gate = gate,
+                loadDashboardProvider = { call ->
+                    if (call == 1) DashboardLoadResult.Error("down") else DashboardLoadResult.Success(sampleDashboard())
+                }
+            )
+        val viewModel = DashboardViewModel(repository)
+        runCurrent()
+        viewModel.onAppForegrounded()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, repository.loadDashboardCallCount)
+        assertTrue(viewModel.uiState.value is DashboardUiState.Error)
+
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.loadDashboardCallCount)
+        assertTrue(viewModel.uiState.value is DashboardUiState.Success)
+    }
+
+    @Test
     fun returningToTheAppReloadsOnlyDataThatHasAged() = runTest(dispatcher) {
         var now = Instant.parse("2026-05-26T12:00:00Z")
         val clock = mockk<Clock> { every { instant() } answers { now } }

@@ -1,7 +1,13 @@
 package com.worktime.android.feature.today
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,6 +17,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.worktime.android.data.model.CurrentStatus
 import com.worktime.android.data.model.DashboardResponse
 import com.worktime.android.data.model.FeatureFlags
@@ -122,6 +130,30 @@ class TodayScreenTest {
         composeTestRule.onNodeWithText("Home · BE").performClick()
 
         assertEquals("BE" to "Home", saved)
+    }
+
+    @Test
+    fun workLocationChips_allStayReachableOnANarrowScreenWithLargeText() {
+        composeTestRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                Box(Modifier.width(280.dp)) {
+                    WorkLocationCard(
+                        date = LocalDate.parse("2026-05-26"),
+                        onDateSelected = {},
+                        locations = emptyList(),
+                        isSubmitting = false,
+                        homeCountryCode = "BE",
+                        officeCountryCode = "NL",
+                        onSet = { _, _, _ -> },
+                        onDelete = {}
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Other").assertIsDisplayed().assertWidthIsAtLeast(48.dp).performClick()
+        composeTestRule.onNodeWithText("Save location").assertExists()
     }
 
     @Test

@@ -237,8 +237,11 @@ class DashboardViewModel(
      */
     fun onAppForegrounded() {
         isAppForegrounded.value = true
-        val refreshedAt = lastDashboardRefreshAt?.let(::parseInstantOrNull) ?: return
-        if (refreshedAt.plus(FOREGROUND_REFRESH_AGE).isBefore(clock.instant())) refresh()
+        // Signed out there is nothing to load, and a load still running (the one at start-up) is recent enough.
+        if (currentOwner().sessionId == null || refreshJob?.isActive == true) return
+        val refreshedAt = lastDashboardRefreshAt?.let(::parseInstantOrNull)
+        // Never loaded means the last attempt failed, so returning to the app is a reason to try again.
+        if (refreshedAt == null || refreshedAt.plus(FOREGROUND_REFRESH_AGE).isBefore(clock.instant())) refresh()
     }
 
     /** The UI reporting `ON_STOP`: drops the live-updates connection -- no background wake. */
