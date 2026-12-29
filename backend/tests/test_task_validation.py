@@ -349,3 +349,43 @@ async def test_concurrent_sync_batches_with_child_inserts_do_not_deadlock(test_d
 
     results = await asyncio.wait_for(asyncio.gather(push(0), push(1)), timeout=10)
     assert all(result.results.tasks[0].status == "ok" for result in results)
+
+
+@pytest.mark.asyncio
+async def test_stopping_the_running_task_keeps_a_stop_made_while_waiting_for_the_lock(test_db, monkeypatch):
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.models import Label, TimeTrackingTask
+    from app.schemas import UserCreate
+    from app.services import db_service
+
+    first_stop = datetime(2026, 1, 5, 9, 30, tzinfo=UTC)
+    factory = async_sessionmaker(test_db, expire_on_commit=False)
+    async with factory() as session:
+        user = await db_service.create_user(session, UserCreate(username="stop-race", display_name="Stop race"))
+        label = Label(id=str(uuid4()), user_id=user.id, name="Work", color="#112233")
+        session.add(label)
+        await session.flush()
+        running = TimeTrackingTask(
+            id=str(uuid4()),
+            user_id=user.id,
+            label_id=label.id,
+            text="Work",
+            start_time=datetime(2026, 1, 5, 9, 0, tzinfo=UTC),
+        )
+        session.add(running)
+        await session.commit()
+    original_lock = db_service.lock_task_writes
+
+    async def lock_after_another_device_stopped(session, user_id):
+        monkeypatch.setattr(db_service, "lock_task_writes", original_lock)
+        async with factory() as other:
+            await db_service.stop_task(other, user_id, running.id, first_stop)
+        await original_lock(session, user_id)
+
+    monkeypatch.setattr(db_service, "lock_task_writes", lock_after_another_device_stopped)
+    async with factory() as session:
+        late_stop = datetime(2026, 1, 5, 10, 0, tzinfo=UTC)
+        assert await db_service.stop_running_task(session, user.id, late_stop) is None
+    async with factory() as session:
+        assert (await db_service.get_task(session, user.id, running.id)).stop_time == first_stop

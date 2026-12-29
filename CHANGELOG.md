@@ -62,6 +62,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Internal
 
+- Clocking out from the Pebble watch and the MCP `stop_time_entry` tool look up the running task under the task lock, so they no longer overwrite a stop made on another device at the same moment.
 - Add `POST /api/time-tracking/tasks/{task_id}/stop`, which stops a timer once: a timer that already has a stop time keeps it, so a stop sent late by the Android app cannot replace one made elsewhere.
 - Add `GET /api/read-models/shifts`, the user's own shifts for up to 400 days, so the Android calendar does not need its own copy of the rosters. Deploy the backend before releasing the Android app that uses it.
 - Unit tests compile the translations to a directory of their own, so running them no longer breaks a type check, build or browser test in the same checkout.

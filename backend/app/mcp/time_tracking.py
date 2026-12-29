@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.mcp.context import WorktimeMcpContext, actor_from_context, validate_arguments
 from app.mcp.formatting import to_iso_datetime
-from app.schemas import LabelCreate, LabelRead, LabelUpdate, TaskCreate, TaskRead, TaskUpdate
+from app.schemas import LabelCreate, LabelRead, LabelUpdate, TaskCreate, TaskRead, TaskStop, TaskUpdate
 from app.services.audit import logger as audit
 from app.services.db_service import (
     NotFoundError,
@@ -21,6 +21,7 @@ from app.services.db_service import (
     get_task,
     list_labels_for_user,
     list_tasks,
+    stop_running_task,
     update_label,
     update_task,
 )
@@ -173,12 +174,11 @@ async def stop_time_entry(
     updated task resource, or raises NotFoundError when no running task
     exists.
     """
-    running = await get_running_task(db, context.user_id)
-    if running is None:
-        raise NotFoundError("no running task found")
     effective_stop = stop_time or datetime.now(UTC)
-    payload = validate_arguments(TaskUpdate, {"stop_time": effective_stop})
-    task = await update_task(db, context.user_id, running.id, payload, actor=actor_from_context(context))
+    payload = validate_arguments(TaskStop, {"stop_time": effective_stop})
+    task = await stop_running_task(db, context.user_id, payload.stop_time, actor=actor_from_context(context))
+    if task is None:
+        raise NotFoundError("no running task found")
     audit.append(
         target=f"user:{context.user_id}:task:{task.id}",
         action="stop_time_entry",
