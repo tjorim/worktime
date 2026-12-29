@@ -24,6 +24,8 @@ internal class FakePlannerRepository : PlannerRepository {
     var tasks = listOf<TaskRecord>()
     var cachedPlan: CachedPlan? = null
     var failure: MutationResult<Nothing>? = null
+    var holidayFailure: MutationResult<Nothing>? = null
+    var duringLoadCachedPlan: () -> Unit = {}
     var timeOffGate: CompletableDeferred<Unit>? = null
     var tasksGate: CompletableDeferred<Unit>? = null
 
@@ -46,7 +48,7 @@ internal class FakePlannerRepository : PlannerRepository {
     }
 
     override suspend fun loadHolidays(year: Int) =
-        answer { holidays.filter { YearMonth.from(LocalDate.parse(it.date)).year == year } }
+        holidayFailure ?: answer { holidays.filter { YearMonth.from(LocalDate.parse(it.date)).year == year } }
 
     override suspend fun listTimeOff(): MutationResult<List<TimeOffEntry>> {
         val read = timeOff
@@ -91,10 +93,16 @@ internal class FakePlannerRepository : PlannerRepository {
         return answer { task(taskId, "2026-05-26T08:00:00Z", at.toString()) }
     }
 
-    override suspend fun loadCachedPlan() = cachedPlan
+    override suspend fun loadCachedPlan(): CachedPlan? {
+        duringLoadCachedPlan()
+        return cachedPlan
+    }
 
-    override suspend fun saveCachedPlan(plan: CachedPlan) {
-        cachedPlan = plan
+    override val owner: String?
+        get() = (sessionState.value as? SessionState.Authenticated)?.accountKey
+
+    override suspend fun saveCachedPlan(owner: String?, plan: CachedPlan) {
+        if (owner != null && owner == this.owner) cachedPlan = plan
     }
 }
 

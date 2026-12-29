@@ -48,5 +48,9 @@ class TaskUpdate(RequestModel):
         return value
 
 
+class TaskStop(RequestModel):
+    stop_time: dt_datetime
+
+
 class TaskListResponse(ListResponse[TaskRead]):
     pass

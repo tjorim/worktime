@@ -17,9 +17,12 @@ import com.worktime.android.data.repository.planWindow
 import com.worktime.android.domain.TimeOffDraft
 import com.worktime.android.domain.covers
 import com.worktime.android.domain.toRestoreRequest
+import com.worktime.android.domain.weeklyTarget
 import com.worktime.android.ui.components.UiMessage
+import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -43,6 +46,10 @@ data class PlannerUiState(
     /** Months whose every day was asked for, so a day missing from [shifts] means "no schedule". */
     val loadedMonths: Set<YearMonth> = emptySet(),
     val holidays: Map<LocalDate, String> = emptyMap(),
+    /** Years whose holidays are known, so "none on this day" can be told from "not read". */
+    val holidayYears: Set<Int> = emptySet(),
+    /** Why holidays are missing. Apart from [error], since time off can be read and changed without them. */
+    val holidayError: String? = null,
     /** Null until the entries were read once. */
     val timeOff: List<TimeOffEntry>? = null,
     /** Why the latest read failed; whatever was loaded before stays on screen. */
@@ -53,6 +60,14 @@ data class PlannerUiState(
     val entries: List<TimeOffEntry> get() = timeOff.orEmpty()
 
     fun entriesOn(day: LocalDate): List<TimeOffEntry> = entries.filter { it.covers(day) }
+
+    /** The hours scheduled in the week from [monday], or null while anything they depend on is unknown. */
+    fun targetFor(monday: LocalDate): Duration? {
+        // Up to the Monday after: a night shift on Sunday counts for that day's holiday.
+        val years = setOf(monday.year, monday.plusWeeks(1).year)
+        if (timeOff == null || !holidayYears.containsAll(years)) return null
+        return weeklyTarget(monday, shifts, holidays, timeOff)
+    }
 }
 
 @Suppress("TooManyFunctions") // one owner for the calendar and the time-off list, which show the same entries
@@ -68,6 +83,9 @@ class PlannerViewModel(
     val messages: Flow<UiMessage> = _messages.receiveAsFlow()
 
     private var environment = repository.apiEnvironment
+
+    // Whose data the state holds, so it is never saved under an account that signed in since.
+    private var owner = repository.owner
     private var refreshJob: Job? = null
     private var monthsInFlight = emptySet<YearMonth>()
 
@@ -87,6 +105,7 @@ class PlannerViewModel(
         refreshJob?.cancel()
         monthsInFlight = emptySet()
         environment = repository.apiEnvironment
+        owner = repository.owner
         _state.value = PlannerUiState()
     }
 
@@ -108,7 +127,9 @@ class PlannerViewModel(
                 coroutineScope {
                     val shifts = async { repository.loadShifts(window.first().atDay(1), window.last().atEndOfMonth()) }
                     val timeOff = async { repository.listTimeOff() }
-                    val holidays = window.map { it.year }.distinct().map { async { repository.loadHolidays(it) } }
+                    // Also the years browsed to whose holidays failed before, so Retry reaches them.
+                    val browsed = _state.value.loadedMonths.map { it.year } - _state.value.holidayYears
+                    val holidays = (window.map { it.year } + browsed).distinct().map { loadHolidaysAsync(it) }
                     val loadedShifts = shifts.await()
                     val loadedTimeOff = timeOff.await()
                     val loadedHolidays = holidays.awaitAll()
@@ -130,6 +151,7 @@ class PlannerViewModel(
         val cached = repository.loadCachedPlan() ?: return
         _state.update { current ->
             current.copy(
+                holidayYears = cached.holidays.keys.map { LocalDate.parse(it).year }.toSet(),
                 shifts = cached.shifts.associateBy { LocalDate.parse(it.date) },
                 timeOff = current.timeOff ?: cached.timeOff,
                 holidays = cached.holidays.mapKeys { LocalDate.parse(it.key) }
@@ -141,6 +163,7 @@ class PlannerViewModel(
         val current = _state.value
         val window = planWindow(today())
         repository.saveCachedPlan(
+            owner,
             CachedPlan(
                 shifts = current.shifts.filterKeys { YearMonth.from(it) in window }.values.toList(),
                 timeOff = current.entries,
@@ -154,25 +177,25 @@ class PlannerViewModel(
     fun ensureMonth(month: YearMonth) {
         val needed = listOf(month.minusMonths(1), month, month.plusMonths(1))
         val missing = needed.filter { it !in _state.value.loadedMonths && it !in monthsInFlight }
-        if (missing.isEmpty() || refreshJob?.isActive == true && month in planWindow(today())) return
-        monthsInFlight = monthsInFlight + missing
+        val years = needed.map { it.year }.distinct() - _state.value.holidayYears
+        val nothingToLoad = missing.isEmpty() && (years.isEmpty() || monthsInFlight.isNotEmpty())
+        val refreshLoadsIt = refreshJob?.isActive == true && month in planWindow(today())
+        if (nothingToLoad || refreshLoadsIt) return
+        monthsInFlight = monthsInFlight + needed
         viewModelScope.launch {
             coroutineScope {
-                val years = missing.map { it.year }.distinct().filter { year -> !hasHolidays(year) }
-                val holidays = years.map { async { repository.loadHolidays(it) } }
-                val shifts = repository.loadShifts(missing.first().atDay(1), missing.last().atEndOfMonth())
-                val loadedHolidays = holidays.awaitAll()
-                _state.update { current ->
-                    current
-                        .withShifts(shifts, missing)
-                        .withHolidays(loadedHolidays)
-                        .copy(error = shifts.failure() ?: current.error)
+                val holidays = years.map { loadHolidaysAsync(it) }
+                if (missing.isNotEmpty()) {
+                    val shifts = repository.loadShifts(missing.first().atDay(1), missing.last().atEndOfMonth())
+                    _state.update { it.withShifts(shifts, missing).copy(error = shifts.failure() ?: it.error) }
                 }
+                val loadedHolidays = holidays.awaitAll()
+                _state.update { it.withHolidays(loadedHolidays) }
             }
-        }.invokeOnCompletion { monthsInFlight = monthsInFlight - missing.toSet() }
+        }.invokeOnCompletion { monthsInFlight = monthsInFlight - needed.toSet() }
     }
 
-    private fun hasHolidays(year: Int) = _state.value.holidays.keys.any { it.year == year }
+    private fun CoroutineScope.loadHolidaysAsync(year: Int) = async { year to repository.loadHolidays(year) }
 
     fun edit(draft: TimeOffDraft) {
         _state.update { it.copy(editor = TimeOffEditor(draft)) }
@@ -265,12 +288,17 @@ private fun PlannerUiState.withShifts(result: MutationResult<List<ShiftDay>>, mo
 private fun PlannerUiState.withTimeOff(result: MutationResult<List<TimeOffEntry>>?): PlannerUiState =
     if (result is MutationResult.Success) copy(timeOff = result.value) else this
 
-private fun PlannerUiState.withHolidays(results: List<MutationResult<List<PublicHoliday>>>): PlannerUiState {
-    val loaded =
-        results
-            .filterIsInstance<MutationResult.Success<List<PublicHoliday>>>()
-            .flatMap { it.value }
-            .filter { it.isNationwide }
-            .associate { LocalDate.parse(it.date) to it.localName }
-    return copy(holidays = holidays + loaded)
+private fun PlannerUiState.withHolidays(results: List<Pair<Int, MutationResult<List<PublicHoliday>>>>): PlannerUiState {
+    if (results.isEmpty()) return this
+    val loaded = results.mapNotNull { (year, result) -> (result as? MutationResult.Success)?.let { year to it.value } }
+    return copy(
+        holidays =
+        holidays +
+            loaded
+                .flatMap { it.second }
+                .filter { it.isNationwide }
+                .associate { LocalDate.parse(it.date) to it.localName },
+        holidayYears = holidayYears + loaded.map { it.first },
+        holidayError = results.firstNotNullOfOrNull { it.second.failure() }
+    )
 }

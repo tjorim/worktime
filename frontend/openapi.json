@@ -2195,6 +2195,64 @@
         }
       }
     },
+    "/api/time-tracking/tasks/{task_id}/stop": {
+      "post": {
+        "tags": [
+          "Time Tracking"
+        ],
+        "summary": "Stop Task Endpoint",
+        "description": "Stop a running task. One that was already stopped keeps its stop time and is returned as it is.",
+        "operationId": "stop_task_endpoint_api_time_tracking_tasks__task_id__stop_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskStop"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/time-tracking/templates": {
       "post": {
         "tags": [
@@ -8183,6 +8241,21 @@
           "updated_at"
         ],
         "title": "TaskRead"
+      },
+      "TaskStop": {
+        "properties": {
+          "stop_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Stop Time"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stop_time"
+        ],
+        "title": "TaskStop"
       },
       "TaskSyncCreateItem": {
         "properties": {

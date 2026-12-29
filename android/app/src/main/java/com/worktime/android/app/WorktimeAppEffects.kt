@@ -50,7 +50,7 @@ private fun ShowRunningTimer(container: WorktimeAppContainer, viewModel: Dashboa
             .filter { it.timerStatus == ReadStatus.Confirmed }
             .map { it.runningTask }
             .distinctUntilChanged()
-            .collect(container.homeSurfaces::onTimerRead)
+            .collect { container.homeSurfaces.onTimerRead(it) }
     }
 }
 

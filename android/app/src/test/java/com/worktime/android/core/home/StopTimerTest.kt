@@ -1,5 +1,7 @@
 package com.worktime.android.core.home
 
+import com.worktime.android.data.model.TaskRecord
+import com.worktime.android.data.repository.CachedTimer
 import com.worktime.android.data.repository.DashboardRepository
 import com.worktime.android.data.repository.FakePlannerRepository
 import com.worktime.android.data.repository.MutationResult
@@ -46,6 +48,18 @@ class StopTimerTest {
         planner.failure = MutationResult.ValidationError("No.")
 
         assertEquals(StopOutcome.Done(running), stop())
+    }
+
+    @Test
+    fun aPendingStopSurvivesReadsUntilItsWorkerSettlesIt() {
+        val stopping = CachedTimer("a", running.text, running.startTime, stopping = true)
+        fun after(task: TaskRecord?, settled: Boolean = false) =
+            timerAfterRead(stopping, task, canNotify = true, stopSettled = settled)
+
+        assertEquals(true, after(running)?.stopping)
+        assertEquals(false, after(running, settled = true)?.stopping)
+        assertEquals(false, after(running.copy(id = "b"))?.stopping)
+        assertEquals(null, after(null))
     }
 
     @Test

@@ -105,7 +105,7 @@ class WorktimePlannerRepositoryTest {
             created
         )
         val (stop, stopped) = lastRequest()
-        assertEquals("PATCH /api/time-tracking/tasks/a", stop)
+        assertEquals("POST /api/time-tracking/tasks/a/stop", stop)
         assertJson("""{"stop_time":"2026-05-25T06:30:00Z"}""", stopped)
     }
 

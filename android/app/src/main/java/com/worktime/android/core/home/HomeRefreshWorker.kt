@@ -15,8 +15,9 @@ class HomeRefreshWorker(context: Context, params: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         val container = (applicationContext as? WorktimeAndroidApplication)?.container ?: return Result.failure()
         refreshCachedPlan(container.plannerRepository, LocalDate.now())
+        val owner = container.plannerRepository.owner
         val running = container.dashboardRepository.getRunningTask()
-        if (running is MutationResult.Success) container.homeSurfaces.onTimerRead(running.value)
+        if (running is MutationResult.Success) container.homeSurfaces.onTimerRead(running.value, owner)
         container.homeSurfaces.refreshWidgets()
         // A failed read keeps what is on the phone; the next period tries again.
         return Result.success()
@@ -28,11 +29,14 @@ class HomeRefreshWorker(context: Context, params: WorkerParameters) : CoroutineW
 }
 
 internal suspend fun refreshCachedPlan(repository: PlannerRepository, today: LocalDate) {
+    // Every read below must be of the same account as the save, also when the user switches meanwhile.
+    val owner = repository.owner
     val window = planWindow(today)
     val shifts = repository.loadShifts(window.first().atDay(1), window.last().atEndOfMonth())
     val timeOff = repository.listTimeOff()
     if (shifts !is MutationResult.Success || timeOff !is MutationResult.Success) return
     // Holidays hardly change and come along whenever the app itself loads.
     val holidays = repository.loadCachedPlan()?.holidays.orEmpty()
-    repository.saveCachedPlan(CachedPlan(shifts.value, timeOff.value, holidays))
+    if (owner != repository.owner) return
+    repository.saveCachedPlan(owner, CachedPlan(shifts.value, timeOff.value, holidays))
 }

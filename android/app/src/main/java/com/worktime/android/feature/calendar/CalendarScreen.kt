@@ -98,7 +98,7 @@ fun CalendarScreen(
                 onNext = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                 onToday = backToToday.takeIf { month != YearMonth.from(today) || selected != today }
             )
-            if (state.error != null) ErrorNotice(state.error, onRefresh)
+            (state.error ?: state.holidayError)?.let { ErrorNotice(it, onRefresh) }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(WorktimeSpacing.tight)) {
                     val isLoading = month !in state.loadedMonths && state.error == null && state.shifts.isEmpty()

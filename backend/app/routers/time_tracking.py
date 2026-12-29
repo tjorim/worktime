@@ -27,6 +27,7 @@ from app.schemas import (
     TaskCreate,
     TaskListResponse,
     TaskRead,
+    TaskStop,
     TaskUpdate,
     TemplateCreate,
     TemplateListResponse,
@@ -51,6 +52,7 @@ from app.services.db_service import (
     list_labels_for_user,
     list_tasks,
     list_templates_for_user,
+    stop_task,
     update_label,
     update_task,
     update_template,
@@ -275,6 +277,23 @@ async def update_task_endpoint(
     user_id = resolve_scoped_user_id(user_id, principal.user_id)
     try:
         task = await update_task(session, user_id, task_id, payload, actor=audit_actor_for(principal))
+    except (NotFoundError, ConflictError, ValidationError) as error:
+        _handle_error(error)
+        raise
+
+    return TaskRead.model_validate(task, from_attributes=True)
+
+
+@router.post("/tasks/{task_id}/stop", response_model=TaskRead)
+async def stop_task_endpoint(
+    task_id: str,
+    payload: TaskStop,
+    principal: AuthenticatedPrincipal = Depends(get_authenticated_principal),
+    session: AsyncSession = Depends(get_session),
+) -> TaskRead:
+    """Stop a running task. One that was already stopped keeps its stop time and is returned as it is."""
+    try:
+        task = await stop_task(session, principal.user_id, task_id, payload.stop_time, actor=audit_actor_for(principal))
     except (NotFoundError, ConflictError, ValidationError) as error:
         _handle_error(error)
         raise

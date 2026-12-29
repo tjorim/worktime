@@ -13,7 +13,6 @@ import com.worktime.android.core.config.WebEntryPoint
 import com.worktime.android.core.storage.NotificationPreferences
 import com.worktime.android.domain.TimeOffDraft
 import com.worktime.android.domain.toDraft
-import com.worktime.android.domain.weeklyTarget
 import com.worktime.android.feature.calendar.CalendarScreen
 import com.worktime.android.feature.calendar.PlannerViewModel
 import com.worktime.android.feature.dashboard.DashboardViewModel
@@ -64,8 +63,8 @@ internal fun LogDestination(models: ScreenModels) {
     // The week's scheduled hours come from the same shifts and time off the calendar shows.
     LaunchedEffect(state.week, planner.loadedMonths) { models.planner.ensureMonth(YearMonth.from(state.week)) }
     val target =
-        remember(state.week, planner.shifts, planner.holidays, planner.timeOff) {
-            weeklyTarget(state.week, planner.shifts, planner.holidays, planner.entries)
+        remember(state.week, planner.shifts, planner.holidays, planner.holidayYears, planner.timeOff) {
+            planner.targetFor(state.week)
         }
     val actions =
         remember(models) {

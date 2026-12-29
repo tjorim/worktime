@@ -9,6 +9,7 @@ import com.worktime.android.data.repository.shiftDay
 import com.worktime.android.data.repository.vacation
 import com.worktime.android.domain.TimeOffDraft
 import com.worktime.android.domain.toDraft
+import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CompletableDeferred
@@ -76,6 +77,43 @@ class PlannerViewModelTest {
         assertEquals("Holiday", state.holidays[today])
         assertEquals("No connection.", state.error)
         assertFalse(state.isRefreshing)
+    }
+
+    @Test
+    fun withoutHolidaysTheTargetIsUnknownUntilARetrySucceeds() = runTest(dispatcher) {
+        val monday = LocalDate.parse("2026-05-25")
+        repository.holidays = listOf(PublicHoliday("2026-05-25", "Tweede Pinksterdag", "Whit Monday"))
+        repository.holidayFailure = MutationResult.Error("Worktime is having trouble.")
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertEquals("Worktime is having trouble.", viewModel.state.value.holidayError)
+        assertNull(viewModel.state.value.error)
+        assertNull(viewModel.state.value.targetFor(monday))
+
+        repository.holidayFailure = null
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.holidayError)
+        assertEquals(Duration.ofHours(48), viewModel.state.value.targetFor(monday))
+    }
+
+    @Test
+    fun retryAlsoReadsTheHolidaysOfAYearBrowsedTo() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        repository.holidayFailure = MutationResult.Error("No connection.")
+        viewModel.ensureMonth(YearMonth.parse("2028-03"))
+        advanceUntilIdle()
+        assertFalse(2028 in viewModel.state.value.holidayYears)
+
+        repository.holidayFailure = null
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertTrue(2028 in viewModel.state.value.holidayYears)
+        assertNull(viewModel.state.value.holidayError)
     }
 
     @Test

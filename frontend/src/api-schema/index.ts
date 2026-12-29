@@ -147,6 +147,7 @@ export * from './syncStatusResponse';
 export * from './taskCreate';
 export * from './taskListResponse';
 export * from './taskRead';
+export * from './taskStop';
 export * from './taskSyncCreateItem';
 export * from './taskSyncCreateItemAction';
 export * from './taskSyncDeleteItem';

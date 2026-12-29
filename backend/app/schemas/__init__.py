@@ -71,7 +71,7 @@ from app.schemas.sync import (
     WorkLocationSyncItem,
     WorkLocationSyncRead,
 )
-from app.schemas.tasks import TaskCreate, TaskListResponse, TaskRead, TaskUpdate
+from app.schemas.tasks import TaskCreate, TaskListResponse, TaskRead, TaskStop, TaskUpdate
 from app.schemas.templates import TemplateCreate, TemplateListResponse, TemplateRead, TemplateUpdate
 from app.schemas.time_off import (
     EntryFlag,
@@ -160,6 +160,7 @@ __all__ = [
     "TaskSyncItem",
     "TaskSyncRecordResult",
     "TaskSyncRead",
+    "TaskStop",
     "TaskUpdate",
     "TemplateCreate",
     "TemplateListResponse",

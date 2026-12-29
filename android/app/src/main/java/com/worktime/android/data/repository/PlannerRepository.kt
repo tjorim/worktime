@@ -6,6 +6,7 @@ import com.worktime.android.data.model.PublicHoliday
 import com.worktime.android.data.model.ShiftDay
 import com.worktime.android.data.model.TaskMutationRequest
 import com.worktime.android.data.model.TaskRecord
+import com.worktime.android.data.model.TaskStopRequest
 import com.worktime.android.data.model.TimeOffEntry
 import com.worktime.android.data.model.TimeOffMutationRequest
 import java.time.Instant
@@ -48,12 +49,19 @@ interface PlannerRepository {
 
     suspend fun deleteTask(taskId: String): MutationResult<Unit>
 
-    /** Stops the timer at the moment the user asked for it, which can be earlier than the request goes out. */
+    /**
+     * Stops the timer at the moment the user asked for it, which can be earlier than the request goes out.
+     * A timer that was already stopped elsewhere keeps its own stop time.
+     */
     suspend fun stopTask(taskId: String, at: Instant): MutationResult<TaskRecord>
 
     suspend fun loadCachedPlan(): CachedPlan? = null
 
-    suspend fun saveCachedPlan(plan: CachedPlan) = Unit
+    /** Whose data is being read now: the account and server, or null while signed out. */
+    val owner: String? get() = null
+
+    /** Saves [plan] unless [owner], the one it was read for, is no longer the current one. */
+    suspend fun saveCachedPlan(owner: String?, plan: CachedPlan) = Unit
 }
 
 @Suppress("TooManyFunctions") // implements the single PlannerRepository facade
@@ -101,13 +109,15 @@ class WorktimePlannerRepository(
     override suspend fun deleteTask(taskId: String) = requests.deleteTask(taskId)
 
     override suspend fun stopTask(taskId: String, at: Instant) = requests.withAuthorizedToken { token ->
-        api.updateTask(bearer(token), taskId, TaskMutationRequest(stopTime = at.toString()))
+        api.stopTask(bearer(token), taskId, TaskStopRequest(at.toString()))
     }
 
     override suspend fun loadCachedPlan(): CachedPlan? = requests.cacheKey?.let { cache?.loadPlan(it) }
 
-    override suspend fun saveCachedPlan(plan: CachedPlan) {
-        requests.cacheKey?.let { cache?.savePlan(it, plan) }
+    override val owner: String? get() = requests.cacheKey
+
+    override suspend fun saveCachedPlan(owner: String?, plan: CachedPlan) {
+        if (owner != null && owner == requests.cacheKey) cache?.savePlan(owner, plan)
     }
 
     private fun bearer(token: String) = "Bearer $token"

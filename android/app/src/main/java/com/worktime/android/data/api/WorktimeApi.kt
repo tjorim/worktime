@@ -14,6 +14,7 @@ import com.worktime.android.data.model.SyncStatusResponse
 import com.worktime.android.data.model.TaskListResponse
 import com.worktime.android.data.model.TaskMutationRequest
 import com.worktime.android.data.model.TaskRecord
+import com.worktime.android.data.model.TaskStopRequest
 import com.worktime.android.data.model.TemplateListResponse
 import com.worktime.android.data.model.TimeOffEntry
 import com.worktime.android.data.model.TimeOffListResponse
@@ -59,6 +60,13 @@ interface WorktimeApi {
         @Header("Authorization") authorization: String,
         @Path("taskId") taskId: String,
         @Body payload: TaskMutationRequest
+    ): TaskRecord
+
+    @POST("api/time-tracking/tasks/{taskId}/stop")
+    suspend fun stopTask(
+        @Header("Authorization") authorization: String,
+        @Path("taskId") taskId: String,
+        @Body payload: TaskStopRequest
     ): TaskRecord
 
     @GET("api/time-tracking/tasks/running")

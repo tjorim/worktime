@@ -65,11 +65,12 @@ class StopTimerReceiver : BroadcastReceiver() {
 class StopTimerWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val container = (applicationContext as? WorktimeAndroidApplication)?.container ?: return Result.failure()
+        val owner = container.plannerRepository.owner
         val taskId = inputData.getString(EXTRA_TASK_ID) ?: return Result.failure()
         val stoppedAt = Instant.ofEpochMilli(inputData.getLong(KEY_STOPPED_AT, System.currentTimeMillis()))
         val outcome = stopIfRunning(container.dashboardRepository, container.plannerRepository, taskId, stoppedAt)
         if (outcome is StopOutcome.Retry) return Result.retry()
-        if (outcome is StopOutcome.Done) container.homeSurfaces.onTimerRead(outcome.running)
+        if (outcome is StopOutcome.Done) container.homeSurfaces.onTimerRead(outcome.running, owner, stopSettled = true)
         container.notifyExternalChange()
         return Result.success()
     }
@@ -85,8 +86,8 @@ internal sealed interface StopOutcome {
 }
 
 /**
- * Stops [taskId] unless something else already did: stopping it again would overwrite the recorded stop
- * time. A stop the server refuses leaves the timer running, and showing it running again says so.
+ * Stops [taskId] unless something else already did; the server makes the same check, so a stop in between
+ * keeps its own time. A stop the server refuses leaves the timer running, and showing it running again says so.
  */
 internal suspend fun stopIfRunning(
     dashboard: DashboardRepository,

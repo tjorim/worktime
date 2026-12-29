@@ -35,18 +35,21 @@ class HomeSurfaces(
     private val notifications = WorktimeNotifications(context)
     private val mutex = Mutex()
 
-    /** The server said which timer runs, or that none does. */
-    suspend fun onTimerRead(task: TaskRecord?) = mutex.withLock {
-        val key = accountKey() ?: return@withLock
-        val shown = cache.loadTimer(key)
-        val timer =
-            task?.let { CachedTimer(it.id, it.text, it.startTime, notified = notifications.canNotify()) }
-        // Unchanged: leave the notification alone, also when the user swiped it away.
-        if (timer == shown) return@withLock
-        cache.saveTimer(key, timer)
-        showTimer(timer)
-        drawWidgets()
-    }
+    /**
+     * The server said which timer runs, or that none does. [owner] is the account it was read for; an answer
+     * for another one is dropped. [stopSettled] is set by the stop worker only, see [timerAfterRead].
+     */
+    suspend fun onTimerRead(task: TaskRecord?, owner: String? = accountKey(), stopSettled: Boolean = false) =
+        mutex.withLock {
+            val key = accountKey()?.takeIf { it == owner } ?: return@withLock
+            val shown = cache.loadTimer(key)
+            val timer = timerAfterRead(shown, task, notifications.canNotify(), stopSettled)
+            // Unchanged: leave the notification alone, also when the user swiped it away.
+            if (timer == shown) return@withLock
+            cache.saveTimer(key, timer)
+            showTimer(timer)
+            drawWidgets()
+        }
 
     /** Stop was tapped: say so at once, while the request may still be waiting for a connection. */
     suspend fun onStopRequested(taskId: String) = mutex.withLock {
@@ -134,6 +137,20 @@ class HomeSurfaces(
     private companion object {
         const val REQUEST_OPEN = 3001
     }
+}
+
+/**
+ * The timer to show after a read. A Stop that is still waiting to be sent stays "Stopping…", because the server
+ * doesn't know about it yet; only the worker that sends it knows ([stopSettled]) that it was refused.
+ */
+internal fun timerAfterRead(
+    shown: CachedTimer?,
+    task: TaskRecord?,
+    canNotify: Boolean,
+    stopSettled: Boolean
+): CachedTimer? = task?.let {
+    val stopping = !stopSettled && shown?.taskId == it.id && shown.stopping
+    CachedTimer(it.id, it.text, it.startTime, stopping = stopping, notified = canNotify)
 }
 
 private fun shiftStyle(code: String?): Pair<Int, Int> = when (code) {

@@ -90,7 +90,7 @@ cd android
 widget and the running-timer notification, always from what is cached on the phone, so both work offline.
 `HomeRefreshWorker` refreshes that cache now and then for days on which the app is not opened. Stop records the
 moment of the tap and `StopTimerWorker` sends it once there is a connection; it first checks that the same timer
-still runs, so a stop made elsewhere is never overwritten. With the app lock on, task names are replaced by a
+still runs, and the server keeps the first stop time, so a stop made elsewhere is never overwritten. With the app lock on, task names are replaced by a
 generic text.
 
 ## Performance

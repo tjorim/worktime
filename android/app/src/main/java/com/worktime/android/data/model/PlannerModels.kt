@@ -45,6 +45,9 @@ data class TimeOffMutationRequest(
 )
 
 @Serializable
+data class TaskStopRequest(@SerialName("stop_time") val stopTime: String)
+
+@Serializable
 data class PublicHoliday(
     val date: String,
     val localName: String,

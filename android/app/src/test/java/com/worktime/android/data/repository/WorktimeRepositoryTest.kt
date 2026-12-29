@@ -19,6 +19,7 @@ import com.worktime.android.data.model.SyncStatusResponse
 import com.worktime.android.data.model.TaskListResponse
 import com.worktime.android.data.model.TaskMutationRequest
 import com.worktime.android.data.model.TaskRecord
+import com.worktime.android.data.model.TaskStopRequest
 import com.worktime.android.data.model.TeamStatus
 import com.worktime.android.data.model.TemplateListResponse
 import com.worktime.android.data.model.TemplateRecord
@@ -511,6 +512,9 @@ internal class FakeApi(
         taskThrowable?.let { throw it }
         return sampleTask(id = taskId, text = payload.text ?: "Task")
     }
+
+    override suspend fun stopTask(authorization: String, taskId: String, payload: TaskStopRequest): TaskRecord =
+        sampleTask(id = taskId).copy(stopTime = payload.stopTime)
 
     override suspend fun getRunningTask(authorization: String): Response<TaskRecord> = Response.success(sampleTask())
 
