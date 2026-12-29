@@ -43,6 +43,9 @@ logger = logging.getLogger(__name__)
 NAGER_BASE_URL = "https://date.nager.at/api/v3"
 OPENHOLIDAYS_BASE_URL = "https://openholidaysapi.org"
 HOLIDAY_COUNTRY_CODE = "NL"
+# Countries the app offers as home and office country (frontend/src/types/countries.ts).
+PUBLIC_HOLIDAY_COUNTRIES = frozenset({"NL", "BE", "DE", "LU", "FR", "GB"})
+_GB_SUBDIVISIONS = frozenset({"GB-ENG", "GB-NIR", "GB-SCT", "GB-WLS"})
 OPENHOLIDAYS_LANGUAGE_CODE = "EN"
 OPENHOLIDAYS_GROUP_CODE = "NL-ZU"
 
@@ -98,6 +101,39 @@ def _normalize_country(country: str | None = None) -> str:
         ErrorCode.UNSUPPORTED_COUNTRY,
         f"Unsupported country code: {country}. Only {HOLIDAY_COUNTRY_CODE} is supported.",
     )
+
+
+def _require_public_holiday_country(country: str) -> str:
+    if country not in PUBLIC_HOLIDAY_COUNTRIES:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.UNSUPPORTED_COUNTRY, f"Unsupported country code: {country}."
+        )
+    return country
+
+
+def public_holiday_country(office_country: str | None) -> str:
+    """Return whose public holidays apply: the office country's, or the Dutch ones by default.
+
+    Mirrors the frontend's ``useHolidayCountry`` and Android's ``holidayCountry`` (#2277).
+    """
+    return office_country if office_country in PUBLIC_HOLIDAY_COUNTRIES else HOLIDAY_COUNTRY_CODE
+
+
+def _select_public_holidays(holidays: list[Any]) -> list[Any]:
+    """Keep the public holidays, marking those of every part of the UK as nationwide.
+
+    Nager.At lists New Year's Day in Great Britain as four regional holidays in one entry.
+    """
+    return [
+        {**h, "global": True, "counties": None} if set(h.get("counties") or []) >= _GB_SUBDIVISIONS else h
+        for h in holidays
+        if "Public" in h.get("types", [])
+    ]
+
+
+def is_nationwide(holiday: dict[str, Any]) -> bool:
+    """Return whether a public holiday applies to the whole country; there is no region setting."""
+    return holiday.get("global") is not False and not holiday.get("counties")
 
 
 def _is_stale(fetched_at: dt_datetime, year: int) -> bool:
@@ -272,6 +308,20 @@ async def _get_or_fetch_holidays(
         )
 
 
+async def fetch_public_holidays(country: str, year: int, db: AsyncSession) -> list[Any] | None:
+    """Return the cached or fetched public holidays, or ``None`` when neither is available."""
+    return await _get_or_fetch_holidays(
+        holiday_type="public",
+        country=country,
+        year=year,
+        subdivision=None,
+        upstream_url=f"{NAGER_BASE_URL}/PublicHolidays/{year}/{country}",
+        upstream_params={},
+        db=db,
+        response_filter=_select_public_holidays,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Payday computation
 # ---------------------------------------------------------------------------
@@ -353,20 +403,7 @@ async def get_public_holidays(
     Staleness windows: 24 h for the current and future years, 7 days for past years.
     Returns 503 if the upstream is unreachable and both caches are cold.
     """
-    if country not in {"NL", "BE", "DE", "LU", "FR", "GB"}:
-        raise api_error(
-            status.HTTP_400_BAD_REQUEST, ErrorCode.UNSUPPORTED_COUNTRY, f"Unsupported country code: {country}."
-        )
-    data = await _get_or_fetch_holidays(
-        holiday_type="public",
-        country=country,
-        year=year,
-        subdivision=None,
-        upstream_url=f"{NAGER_BASE_URL}/PublicHolidays/{year}/{country}",
-        upstream_params={},
-        db=db,
-        response_filter=lambda holidays: [h for h in holidays if "Public" in h.get("types", [])],
-    )
+    data = await fetch_public_holidays(_require_public_holiday_country(country), year, db)
     if data is None:
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -493,16 +530,7 @@ async def get_paydates(
     Returns a JSON array of ISO date strings (YYYY-MM-DD), one per month.
     """
     country = _normalize_country(country)
-    holidays = await _get_or_fetch_holidays(
-        holiday_type="public",
-        country=country,
-        year=year,
-        subdivision=None,
-        upstream_url=f"{NAGER_BASE_URL}/PublicHolidays/{year}/{country}",
-        upstream_params={},
-        db=db,
-        response_filter=lambda data: [h for h in data if "Public" in h.get("types", [])],
-    )
+    holidays = await fetch_public_holidays(country, year, db)
     if holidays is None:
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

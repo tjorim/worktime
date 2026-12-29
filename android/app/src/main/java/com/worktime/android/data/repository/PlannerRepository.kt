@@ -9,6 +9,7 @@ import com.worktime.android.data.model.TaskRecord
 import com.worktime.android.data.model.TaskStopRequest
 import com.worktime.android.data.model.TimeOffEntry
 import com.worktime.android.data.model.TimeOffMutationRequest
+import com.worktime.android.domain.holidayCountry
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,10 @@ interface PlannerRepository {
 
     suspend fun loadShifts(from: LocalDate, to: LocalDate): MutationResult<List<ShiftDay>>
 
-    suspend fun loadHolidays(year: Int): MutationResult<List<PublicHoliday>>
+    /** The country whose public holidays apply: the office country from the web settings, or the default. */
+    suspend fun loadHolidayCountry(): MutationResult<String>
+
+    suspend fun loadHolidays(country: String, year: Int): MutationResult<List<PublicHoliday>>
 
     suspend fun listTimeOff(): MutationResult<List<TimeOffEntry>>
 
@@ -77,8 +81,17 @@ class WorktimePlannerRepository(
         api.getShiftCalendar(bearer(token), from.toString(), to.toString()).items
     }
 
-    override suspend fun loadHolidays(year: Int) = requests.withAuthorizedToken { token ->
-        api.listPublicHolidays(bearer(token), year)
+    override suspend fun loadHolidayCountry(): MutationResult<String> =
+        when (val preferences = requests.loadWorkLocationPreferences()) {
+            is MutationResult.Success -> MutationResult.Success(holidayCountry(preferences.value.officeCountry))
+            is MutationResult.Error -> preferences
+            is MutationResult.ValidationError -> preferences
+            MutationResult.LoggedOut -> MutationResult.LoggedOut
+            MutationResult.Superseded -> MutationResult.Superseded
+        }
+
+    override suspend fun loadHolidays(country: String, year: Int) = requests.withAuthorizedToken { token ->
+        api.listPublicHolidays(bearer(token), country, year)
     }
 
     override suspend fun listTimeOff() = requests.withAuthorizedToken { token -> api.listTimeOff(bearer(token)).items }

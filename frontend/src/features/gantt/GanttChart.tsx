@@ -33,6 +33,8 @@ interface GanttChartProps {
   tasks: GanttTask[];
   viewMode?: GanttViewMode;
   holidays?: string[];
+  /** Country whose public holidays are shaded, named in the legend. */
+  holidayCountryName?: string;
   timeOffDates?: string[];
   /** Total logged time per task, in minutes. Shown as an extra detail in the hover popup. */
   loggedMinutesByTaskId?: Map<string, number>;
@@ -64,6 +66,7 @@ export function GanttChart({
   tasks,
   viewMode = "Day",
   holidays = EMPTY_ARRAY,
+  holidayCountryName,
   timeOffDates = EMPTY_ARRAY,
   loggedMinutesByTaskId = EMPTY_MAP,
   labelColorById = EMPTY_LABEL_COLOR_MAP,
@@ -343,7 +346,12 @@ export function GanttChart({
               aria-hidden="true"
               className="size-4 rounded-sm border border-border bg-wt-warning-bg"
             />
-            {m.calendar_public_holiday()}
+            {holidayCountryName
+              ? m.label_with_country({
+                  label: m.calendar_public_holiday(),
+                  country: holidayCountryName,
+                })
+              : m.calendar_public_holiday()}
           </li>
         )}
         {timeOffDates.length > 0 && (

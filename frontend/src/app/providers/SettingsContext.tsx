@@ -655,7 +655,11 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
           enableCrossBorderTracking:
             preferences?.enableCrossBorderTracking ?? prev.settings.enableCrossBorderTracking,
           homeCountry: preferences?.homeCountry ?? prev.settings.homeCountry,
-          officeCountry: preferences?.officeCountry ?? prev.settings.officeCountry,
+          // The wizard starts from the stored country, so null means it was cleared.
+          officeCountry:
+            preferences?.officeCountry !== undefined
+              ? preferences.officeCountry
+              : prev.settings.officeCountry,
         },
       }));
     },

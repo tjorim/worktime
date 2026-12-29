@@ -117,6 +117,51 @@ class PlannerViewModelTest {
     }
 
     @Test
+    fun anotherOfficeCountryReplacesEveryHoliday() = runTest(dispatcher) {
+        repository.holidays =
+            listOf(
+                PublicHoliday("2026-04-27", "Koningsdag", "King's Day"),
+                PublicHoliday("2028-04-27", "Koningsdag", "King's Day")
+            )
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.ensureMonth(YearMonth.parse("2028-03"))
+        advanceUntilIdle()
+        assertEquals(2, viewModel.state.value.holidays.size)
+
+        repository.holidayCountry = "BE"
+        repository.holidays =
+            listOf(
+                PublicHoliday("2026-05-01", "Dag van de Arbeid", "Labour Day"),
+                PublicHoliday("2028-05-01", "Dag van de Arbeid", "Labour Day")
+            )
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals("BE", state.holidayCountry)
+        assertEquals(setOf(LocalDate.parse("2026-05-01"), LocalDate.parse("2028-05-01")), state.holidays.keys)
+        assertTrue(repository.holidayReads.contains("BE" to 2028))
+        assertEquals("BE", repository.cachedPlan?.holidayCountry)
+    }
+
+    @Test
+    fun holidaysOfTheOldCountryAreDroppedWhenTheNewOnesFail() = runTest(dispatcher) {
+        repository.holidays = listOf(PublicHoliday("2026-04-27", "Koningsdag", "King's Day"))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        repository.holidayCountry = "BE"
+        repository.holidayFailure = MutationResult.Error("No connection.")
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.holidays.isEmpty())
+        assertEquals("No connection.", viewModel.state.value.holidayError)
+        assertNull(viewModel.state.value.targetFor(LocalDate.parse("2026-05-25")))
+    }
+
+    @Test
     fun pagingLoadsOnlyMissingMonths() = runTest(dispatcher) {
         val viewModel = viewModel()
         advanceUntilIdle()

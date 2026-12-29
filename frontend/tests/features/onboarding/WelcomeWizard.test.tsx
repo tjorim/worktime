@@ -153,7 +153,7 @@ const finishOnboardingSetup = async (user: ReturnType<typeof userEvent.setup>) =
   await user.click(screen.getByRole("button", { name: /Continue/i }));
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { name: /Track Where You Work/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Where You Work/i })).toBeInTheDocument();
   });
   await user.click(screen.getByRole("button", { name: /Continue/i }));
 
@@ -342,7 +342,35 @@ describe("WelcomeWizard", () => {
       expect(progress).toHaveAttribute("aria-valuenow", "50");
     });
 
-    it("labels the work location country pickers once cross-border tracking is enabled", async () => {
+    it("passes the chosen office country on without cross-border tracking", async () => {
+      const user = userEvent.setup();
+      const onHide = vi.fn();
+      renderWithProviders(
+        <WelcomeWizard
+          show={true}
+          onTeamSelect={vi.fn()}
+          onHide={onHide}
+          startStep="work-location-setup"
+        />,
+      );
+
+      expect(screen.getByText(/the app uses: .*Netherlands/)).toBeInTheDocument();
+      await user.type(screen.getByRole("combobox", { name: /Office country/i }), "Belg");
+      await user.click(await screen.findByRole("option", { name: "Belgium" }));
+      expect(screen.queryByText(/the app uses: .*Netherlands/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Continue/i }));
+      await user.click(await screen.findByRole("button", { name: /Skip/i }));
+
+      expect(onHide).toHaveBeenCalledWith(
+        expect.objectContaining({
+          enableCrossBorderTracking: false,
+          homeCountry: undefined,
+          officeCountry: "BE",
+        }),
+      );
+    });
+
+    it("asks for the home country only once cross-border tracking is enabled", async () => {
       const user = userEvent.setup();
       renderWithProviders(
         <WelcomeWizard
@@ -353,6 +381,7 @@ describe("WelcomeWizard", () => {
         />,
       );
 
+      expect(screen.getByLabelText(/Office country/i)).toBeInTheDocument();
       expect(screen.queryByLabelText(/Home country/i)).not.toBeInTheDocument();
       await user.click(screen.getByRole("switch"));
       expect(screen.getByLabelText(/Home country/i)).toBeInTheDocument();

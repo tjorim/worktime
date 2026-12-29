@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastmcp.exceptions import ToolError
@@ -27,6 +27,7 @@ from app.mcp.server import (
     tool_auth,
     tool_manifest_entry,
 )
+from app.models import UserPreferences
 from app.schemas import GanttTaskCreate, LabelCreate, TaskCreate, TimeOffEntryCreate, UserCreate
 from app.services import db_service, integration_client_service
 from tests.task_helpers import mcp_label_id, task_payload
@@ -307,6 +308,34 @@ async def test_mcp_label_preferences_and_audit_reads(test_db: AsyncEngine, monke
     assert updated["name"] == "Deep focus"
     assert preferences is None
     assert audit["total"] >= 2
+
+
+async def test_mcp_public_holidays_default_to_the_office_country(
+    test_db: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory = _make_factory(test_db)
+    async with factory() as session:
+        user = await db_service.create_user(session, UserCreate(username="mcp-holidays", display_name="MCP Holidays"))
+    monkeypatch.setattr("app.mcp.server.get_access_token", lambda: _token_for_user(user.id))
+    fetch = AsyncMock(return_value=[])
+    monkeypatch.setattr("app.mcp.holidays.fetch_public_holidays", fetch)
+    backend = WorktimeMcpBackend(factory)
+
+    assert (await backend.get_public_holidays(2026))["country"] == "NL"
+    async with factory() as session:
+        session.add(
+            UserPreferences(
+                user_id=user.id,
+                data={"schemaVersion": 1, "settings": {"homeCountry": "DE", "officeCountry": "BE"}},
+                client_updated_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+
+    assert (await backend.get_public_holidays(2026))["country"] == "BE"
+    assert (await backend.get_public_holidays(2026, "FR"))["country"] == "FR"
+    assert (await backend.get_paydates(2026))["country"] == "NL"
+    assert [call.args[0] for call in fetch.await_args_list] == ["NL", "BE", "FR", "NL"]
 
 
 async def test_mcp_integration_client_lifecycle(test_db: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> None:

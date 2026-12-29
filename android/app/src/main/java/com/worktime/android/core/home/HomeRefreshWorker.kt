@@ -36,7 +36,10 @@ internal suspend fun refreshCachedPlan(repository: PlannerRepository, today: Loc
     val timeOff = repository.listTimeOff()
     if (shifts !is MutationResult.Success || timeOff !is MutationResult.Success) return
     // Holidays hardly change and come along whenever the app itself loads.
-    val holidays = repository.loadCachedPlan()?.holidays.orEmpty()
+    val cached = repository.loadCachedPlan()
     if (owner != repository.owner) return
-    repository.saveCachedPlan(owner, CachedPlan(shifts.value, timeOff.value, holidays))
+    val plan =
+        cached?.copy(shifts = shifts.value, timeOff = timeOff.value)
+            ?: CachedPlan(shifts.value, timeOff.value, holidays = emptyMap())
+    repository.saveCachedPlan(owner, plan)
 }

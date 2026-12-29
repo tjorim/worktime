@@ -13,6 +13,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { DEFAULT_COUNTRY } from "@/config/holidayDefaults";
+import { useHolidayCountry } from "@/hooks/useHolidayCountry";
+import { getCountryName } from "@/types/countries";
 import type { LongWeekend } from "@/api-types";
 import * as m from "@/paraglide/messages.js";
 
@@ -44,6 +47,7 @@ export function LongWeekendModal({
   onHide,
   onBridgeDaysChange,
 }: LongWeekendModalProps) {
+  const { country } = useHolidayCountry();
   const formatDate = (iso: string) => formatDisplayDate(iso, "weekdayDate");
 
   return (
@@ -63,6 +67,11 @@ export function LongWeekendModal({
           </DialogTitle>
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto p-4">
+          {country !== DEFAULT_COUNTRY && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              {m.long_weekend_country_note({ country: getCountryName(DEFAULT_COUNTRY) })}
+            </p>
+          )}
           <div className="flex items-center gap-2 mb-4">
             <label htmlFor="lw-bridge-days" className="mb-0 whitespace-nowrap">
               {m.long_weekend_bridge_days_label()}

@@ -9,6 +9,11 @@ vi.mock("@/hooks/useStatisticsWorkingDays", () => ({
   useStatisticsWorkingDays: () => ({ team: 1, schedule: "9-5", holidays: new Map() }),
 }));
 
+// Its link needs a router; the note has its own test.
+vi.mock("@/components/HolidayCountryNote", () => ({
+  HolidayCountryNote: () => <p>Holiday country note</p>,
+}));
+
 describe("TimeOffStatsView", () => {
   const currentYear = new Date().getFullYear();
   const monday = dayjs(`${currentYear}-01-08`).startOf("isoWeek").format("YYYY-MM-DD");
@@ -38,6 +43,7 @@ describe("TimeOffStatsView", () => {
     it("renders the statistics header", () => {
       render(<TimeOffStatsView entries={[]} />);
       expect(screen.getByText("Time off statistics")).toBeInTheDocument();
+      expect(screen.getByText("Holiday country note")).toBeInTheDocument();
     });
 
     it("shows the current year in the year selector", () => {

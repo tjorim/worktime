@@ -152,7 +152,6 @@ describe("MonthCalendarView Integration Tests", () => {
     // Set default mock return values
     mockedUsePublicHolidays.mockReturnValue({
       publicHolidayMap: new Map(),
-      nationwideHolidayMap: new Map(),
       loading: false,
       error: null,
     });
@@ -188,7 +187,6 @@ describe("MonthCalendarView Integration Tests", () => {
 
       mockedUsePublicHolidays.mockReturnValue({
         publicHolidayMap: fixtures.publicHolidayMap,
-        nationwideHolidayMap: fixtures.publicHolidayMap,
         loading: false,
         error: null,
       });

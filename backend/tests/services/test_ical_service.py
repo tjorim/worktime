@@ -226,10 +226,8 @@ async def test_full_day_off_suppresses_shift_for_every_entry_type(monkeypatch: p
 @pytest.mark.asyncio
 async def test_public_holiday_suppresses_the_shift(monkeypatch: pytest.MonkeyPatch) -> None:
     # Nobody works on a public holiday, regardless of what the roster pattern
-    # says that day - looked up against the same single country the rest of
-    # the holiday feature supports (see HOLIDAY_COUNTRY_CODE), matching the
-    # frontend's isPublicHolidayForShift. No separate holiday event is added,
-    # just the shift suppression.
+    # says that day, matching the frontend's isPublicHolidayForShift. No
+    # separate holiday event is added, just the shift suppression.
     mocks = _patch_ical(
         monkeypatch,
         schedule_type="9-5",
@@ -244,6 +242,36 @@ async def test_public_holiday_suppresses_the_shift(monkeypatch: pytest.MonkeyPat
     assert "Holiday" not in feed  # no standalone holiday event was added
     mocks.public_holiday_dates.assert_awaited_once()
     assert mocks.public_holiday_dates.call_args.args[1] == "NL"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("settings", "country"),
+    [
+        ({"homeCountry": "DE", "officeCountry": "BE"}, "BE"),
+        ({"homeCountry": "BE"}, "NL"),
+        ({"officeCountry": "US"}, "NL"),  # valid ISO code, but no holidays are offered for it
+    ],
+)
+async def test_holidays_follow_the_office_country(
+    monkeypatch: pytest.MonkeyPatch, settings: dict[str, object], country: str
+) -> None:
+    mocks = _patch_ical(monkeypatch, schedule_type="9-5", team_number=1, settings=settings)
+
+    await ical_service.build_ical_feed(AsyncMock(), 42, today=date(2026, 8, 22))
+
+    assert mocks.public_holiday_dates.call_args.args[1] == country
+
+
+@pytest.mark.asyncio
+async def test_regional_holidays_do_not_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    holidays = [
+        {"date": "2026-01-01", "global": True, "counties": None},
+        {"date": "2026-01-06", "global": False, "counties": ["DE-BW"]},
+    ]
+    monkeypatch.setattr(ical_service, "fetch_public_holidays", AsyncMock(return_value=holidays))
+
+    assert await ical_service._public_holiday_dates(AsyncMock(), "DE", [2026]) == {date(2026, 1, 1)}
 
 
 @pytest.mark.asyncio

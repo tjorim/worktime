@@ -6,6 +6,7 @@ import type { RefObject } from "react";
 import { type CountryCode } from "@/types/countries";
 import { FieldDescription, FieldLabel } from "@/components/ui/field";
 import { CountrySelect } from "@/components/CountrySelect";
+import { getOfficeCountryDescription } from "@/lib/officeCountry";
 import { WizardActions, WizardToggle } from "./WizardParts";
 import * as m from "@/paraglide/messages.js";
 
@@ -42,9 +43,13 @@ export function Step8WorkLocationSetup({
         <p className="text-muted-foreground">{m.wizard_location_subtitle()}</p>
       </div>
 
-      <Alert variant="info" className="mt-3">
-        <AlertDescription className="text-current">{m.wizard_location_info()}</AlertDescription>
-      </Alert>
+      <CountryField
+        id="wizard-office-country"
+        label={m.office_country_label()}
+        description={getOfficeCountryDescription(officeCountry)}
+        value={officeCountry}
+        onChange={onOfficeCountryChange}
+      />
 
       <WizardToggle
         id="enable-work-location"
@@ -56,42 +61,16 @@ export function Step8WorkLocationSetup({
 
       {isEnabled && (
         <div className="mt-3 flex flex-col gap-3">
-          {(
-            [
-              {
-                id: "wizard-home-country",
-                label: m.home_country_label(),
-                description: m.home_country_description(),
-                value: homeCountry,
-                onChange: onHomeCountryChange,
-              },
-              {
-                id: "wizard-office-country",
-                label: m.office_country_label(),
-                description: m.office_country_description(),
-                value: officeCountry,
-                onChange: onOfficeCountryChange,
-              },
-            ] as const
-          ).map((field) => (
-            <div
-              key={field.id}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-            >
-              <div>
-                <FieldLabel htmlFor={field.id}>{field.label}</FieldLabel>
-                <FieldDescription>{field.description}</FieldDescription>
-              </div>
-              <div className="min-w-0 sm:flex-1">
-                <CountrySelect
-                  inputId={field.id}
-                  value={field.value}
-                  onChange={field.onChange}
-                  ariaLabel={field.label}
-                />
-              </div>
-            </div>
-          ))}
+          <Alert variant="info">
+            <AlertDescription className="text-current">{m.wizard_location_info()}</AlertDescription>
+          </Alert>
+          <CountryField
+            id="wizard-home-country"
+            label={m.home_country_label()}
+            description={m.home_country_description()}
+            value={homeCountry}
+            onChange={onHomeCountryChange}
+          />
         </div>
       )}
 
@@ -110,5 +89,27 @@ export function Step8WorkLocationSetup({
         }
       />
     </>
+  );
+}
+
+interface CountryFieldProps {
+  id: string;
+  label: string;
+  description: string;
+  value: CountryCode | null;
+  onChange: (country: CountryCode | null) => void;
+}
+
+function CountryField({ id, label, description, value, onChange }: CountryFieldProps) {
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="sm:flex-1">
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldDescription>{description}</FieldDescription>
+      </div>
+      <div className="min-w-0 sm:flex-1">
+        <CountrySelect inputId={id} value={value} onChange={onChange} ariaLabel={label} />
+      </div>
+    </div>
   );
 }

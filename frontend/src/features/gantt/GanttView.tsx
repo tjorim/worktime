@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { dayjs } from "@/lib/dates/dateTimeUtils";
 import { useGanttTasks } from "@/hooks/useGanttTasks";
+import { useHolidayCountry } from "@/hooks/useHolidayCountry";
 import { usePublicHolidays } from "@/hooks/usePublicHolidays";
 import type { GanttTask } from "@/types/gantt";
 import { useSettings } from "@/app/providers/SettingsContext";
@@ -32,6 +33,7 @@ export function GanttView({ onNavigateToEntry }: GanttViewProps = {}) {
   const { tasks, addTask, updateTask, removeTask } = useGanttTasks();
   const currentYear = dayjs().year();
   const { publicHolidayMap } = usePublicHolidays(currentYear);
+  const { countryName } = useHolidayCountry();
   const holidayDates = useMemo(() => [...publicHolidayMap.keys()], [publicHolidayMap]);
   const { entries: timeOffEntries } = useEventStore();
   const { tasks: timeTrackingTasks, labels: timeTrackingLabels } = useTimeTrackingStorage();
@@ -152,6 +154,7 @@ export function GanttView({ onNavigateToEntry }: GanttViewProps = {}) {
           tasks={tasks}
           viewMode={lastUsed.ganttViewMode}
           holidays={holidayDates}
+          holidayCountryName={countryName}
           timeOffDates={timeOffDates}
           loggedMinutesByTaskId={loggedMinutesByTaskId}
           labelColorById={labelColorById}

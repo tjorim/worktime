@@ -312,7 +312,8 @@ class WorktimeMcpBackend:
         async with self._tool_context() as (context, db):
             return await schedule.get_sync_status(context, db)
 
-    async def get_public_holidays(self, year: int, country: str = "NL") -> dict[str, Any]:
+    async def get_public_holidays(self, year: int, country: str | None = None) -> dict[str, Any]:
+        """Return public holidays, by default those of your office country (NL when none is set)."""
         async with self._tool_context() as (context, db):
             return await holidays.get_public_holidays(context, db, year, country)
 

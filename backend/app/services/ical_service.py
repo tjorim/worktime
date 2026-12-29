@@ -10,7 +10,12 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import TimeOffEntry, TimeTrackingTask
-from app.routers.holidays import HOLIDAY_COUNTRY_CODE, NAGER_BASE_URL, _build_holiday_date_set, _get_or_fetch_holidays
+from app.routers.holidays import (
+    _build_holiday_date_set,
+    fetch_public_holidays,
+    is_nationwide,
+    public_holiday_country,
+)
 from app.schemas.preferences import AccountPreferences, AccountSettings
 from app.services.db_service import (
     get_user_preferences,
@@ -158,26 +163,16 @@ def _format_task_line(task: TimeTrackingTask, label_name: str | None) -> str:
 async def _public_holiday_dates(session: AsyncSession, country: str, years: Iterable[int]) -> set[date]:
     """Return public holiday dates for `country` across `years`, for shift suppression.
 
-    Reuses the same L1/L2 cached fetch path as the `/holidays/public` endpoint,
-    but isn't restricted to that endpoint's single supported country - this
-    needs to key off the user's own homeCountry. Silently returns an empty set
-    for a year where the upstream is unreachable and both cache layers are
-    cold, rather than failing the whole feed over an unrelated holiday API.
+    Only nationwide holidays count, as in the app's own calendar. Silently
+    returns an empty set for a year where the upstream is unreachable and both
+    cache layers are cold, rather than failing the whole feed over an
+    unrelated holiday API.
     """
     iso_dates: set[str] = set()
     for year in years:
-        holidays = await _get_or_fetch_holidays(
-            holiday_type="public",
-            country=country,
-            year=year,
-            subdivision=None,
-            upstream_url=f"{NAGER_BASE_URL}/PublicHolidays/{year}/{country}",
-            upstream_params={},
-            db=session,
-            response_filter=lambda data: [h for h in data if "Public" in h.get("types", [])],
-        )
+        holidays = await fetch_public_holidays(country, year, session)
         if holidays:
-            iso_dates |= _build_holiday_date_set(holidays)
+            iso_dates |= _build_holiday_date_set([h for h in holidays if is_nationwide(h)])
     return {date.fromisoformat(iso) for iso in iso_dates}
 
 
@@ -267,10 +262,10 @@ async def build_ical_feed(session: AsyncSession, user_id: int, *, today: date | 
         # half-day entry. We don't add a holiday event of our own here, just
         # suppress the shift; the user's own time-off entries (if any) still
         # get their usual event via the loop below. Mirrors the frontend's
-        # isPublicHolidayForShift (workingDayUtils.ts): the same single
-        # country the rest of the holiday feature supports, not per-user.
+        # isPublicHolidayForShift (workingDayUtils.ts), with the holidays of
+        # the user's office country.
         public_holiday_dates = await _public_holiday_dates(
-            session, HOLIDAY_COUNTRY_CODE, range(start.year, end.year + 1)
+            session, public_holiday_country(settings.officeCountry), range(start.year, end.year + 1)
         )
         day = start
         while day < end:

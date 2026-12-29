@@ -40,6 +40,11 @@ function getStoredEntries() {
   return [...timeOffCollection.toArray];
 }
 
+// Its link needs a router; the note has its own test.
+vi.mock("@/components/HolidayCountryNote", () => ({
+  HolidayCountryNote: () => <p>Holiday country note</p>,
+}));
+
 describe("TimeOffView Integration Tests", () => {
   beforeEach(() => {
     localStorage.clear();

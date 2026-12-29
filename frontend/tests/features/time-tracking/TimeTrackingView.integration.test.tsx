@@ -29,6 +29,11 @@ vi.mock("@/hooks/useTimeTrackingStorage", () => ({
   })),
 }));
 
+// Its link needs a router; the note has its own test.
+vi.mock("@/components/HolidayCountryNote", () => ({
+  HolidayCountryNote: () => <p>Holiday country note</p>,
+}));
+
 function renderWithSettings() {
   return render(
     <TestProviders>
