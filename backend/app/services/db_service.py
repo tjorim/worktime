@@ -664,6 +664,25 @@ async def stop_task(
     return await update_task(session, user_id, task_id, TaskUpdate(stop_time=stop_time), actor=actor)
 
 
+async def stop_running_task(
+    session: AsyncSession,
+    user_id: int,
+    stop_time: datetime,
+    *,
+    actor: AuditActor | None = None,
+) -> TimeTrackingTask | None:
+    """Stop the user's running task, or return None when there is none.
+
+    The lookup happens under the task lock: a task found before it could be stopped by another device
+    in the meantime, and stopping it again would overwrite that stop time.
+    """
+    await lock_task_writes(session, user_id)
+    running = await get_running_task(session, user_id)
+    if running is None:
+        return None
+    return await update_task(session, user_id, running.id, TaskUpdate(stop_time=stop_time), actor=actor)
+
+
 async def delete_task(session: AsyncSession, user_id: int, task_id: str, *, actor: AuditActor | None = None) -> None:
     task = await get_task(session, user_id, task_id)
     was_planned_and_upcoming = task.stop_time is not None and task.start_time > datetime.now(UTC)

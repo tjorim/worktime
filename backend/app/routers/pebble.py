@@ -19,7 +19,7 @@ from app.routers.auth import (
     require_pebble_read_principal,
     require_pebble_write_principal,
 )
-from app.schemas import TaskCreate, TaskRead, TaskUpdate
+from app.schemas import TaskCreate, TaskRead
 from app.schemas.read_models import CurrentStatusReadModel, NextShiftsReadModel
 from app.services.db_service import (
     ConflictError,
@@ -28,7 +28,7 @@ from app.services.db_service import (
     create_task,
     get_next_planned_task,
     get_running_task,
-    update_task,
+    stop_running_task,
 )
 from app.services.read_models_service import build_dashboard_read_model
 
@@ -135,21 +135,14 @@ async def pebble_clock_out(
     principal: AuthenticatedPrincipal = Depends(require_pebble_write_principal),
     session: AsyncSession = Depends(get_session),
 ) -> TaskRead:
-    running_task = await get_running_task(session, principal.user_id)
-    if running_task is None:
+    try:
+        task = await stop_running_task(session, principal.user_id, datetime.now(UTC), actor=audit_actor_for(principal))
+    except (NotFoundError, ConflictError, ValidationError) as error:
+        raise api_error(status.HTTP_409_CONFLICT, ErrorCode.CONFLICT, str(error)) from error
+    if task is None:
         raise api_error(
             status.HTTP_409_CONFLICT,
             ErrorCode.NO_RUNNING_TASK,
             "No running task to clock out",
         )
-    try:
-        task = await update_task(
-            session,
-            principal.user_id,
-            running_task.id,
-            TaskUpdate(stop_time=datetime.now(UTC)),
-            actor=audit_actor_for(principal),
-        )
-    except (NotFoundError, ConflictError, ValidationError) as error:
-        raise api_error(status.HTTP_409_CONFLICT, ErrorCode.CONFLICT, str(error)) from error
     return _task_read(task)
