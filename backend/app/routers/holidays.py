@@ -310,7 +310,7 @@ async def _get_or_fetch_holidays(
 
 async def fetch_public_holidays(country: str, year: int, db: AsyncSession) -> list[Any] | None:
     """Return the cached or fetched public holidays, or ``None`` when neither is available."""
-    return await _get_or_fetch_holidays(
+    holidays = await _get_or_fetch_holidays(
         holiday_type="public",
         country=country,
         year=year,
@@ -320,6 +320,8 @@ async def fetch_public_holidays(country: str, year: int, db: AsyncSession) -> li
         db=db,
         response_filter=_select_public_holidays,
     )
+    # Again on the way out: rows cached before this rule still have the parts of the UK apart.
+    return None if holidays is None else _select_public_holidays(holidays)
 
 
 # ---------------------------------------------------------------------------

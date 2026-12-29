@@ -341,6 +341,22 @@ class TestGetPublicHolidays:
             ("2026-04-06", False, parts[:2]),
         ]
 
+    def test_uk_holiday_cached_before_the_rule_is_nationwide_too(self, db_client: TestClient):
+        old_row = {
+            "date": "2026-01-01",
+            "name": "New Year's Day",
+            "localName": "New Year's Day",
+            "countryCode": "GB",
+            "global": False,
+            "counties": ["GB-ENG", "GB-NIR", "GB-SCT", "GB-WLS"],
+            "types": ["Public"],
+        }
+        get_cache().set_holiday("public:GB:2026", [old_row])
+
+        response = db_client.get("/api/holidays/public?country=GB&year=2026")
+
+        assert [(h["global"], h["counties"]) for h in response.json()] == [(True, None)]
+
     def test_unsupported_country_returns_400(self, db_client: TestClient):
         """Unsupported country codes are rejected with a clear 400 response."""
         response = db_client.get("/api/holidays/public?country=XX&year=2026")

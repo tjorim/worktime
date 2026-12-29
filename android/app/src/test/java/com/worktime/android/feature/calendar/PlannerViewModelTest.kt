@@ -146,6 +146,48 @@ class PlannerViewModelTest {
     }
 
     @Test
+    fun aMonthLoadedWhileTheCountryChangesGetsTheNewHolidays() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        moveOfficeToBelgium()
+
+        // The refresh has picked its years, but the old country still counts when the month arrives.
+        val gate = CompletableDeferred<Unit>().also { repository.timeOffGate = it }
+        viewModel.refresh()
+        advanceUntilIdle()
+        viewModel.ensureMonth(YearMonth.parse("2028-03"))
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(setOf(LocalDate.parse("2028-05-01")), viewModel.state.value.holidays.keys)
+    }
+
+    @Test
+    fun aMonthArrivingAfterTheCountryChangedGetsTheNewHolidays() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>().also { repository.shiftsGate = it }
+        viewModel.ensureMonth(YearMonth.parse("2028-03"))
+        advanceUntilIdle()
+
+        repository.shiftsGate = null
+        moveOfficeToBelgium()
+        viewModel.refresh()
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("BE", viewModel.state.value.holidayCountry)
+        assertEquals(setOf(LocalDate.parse("2028-05-01")), viewModel.state.value.holidays.keys)
+    }
+
+    private fun moveOfficeToBelgium() {
+        repository.holidayCountry = "BE"
+        repository.holidays = listOf(PublicHoliday("2028-05-01", "Dag van de Arbeid", "Labour Day"))
+    }
+
+    @Test
     fun holidaysOfTheOldCountryAreDroppedWhenTheNewOnesFail() = runTest(dispatcher) {
         repository.holidays = listOf(PublicHoliday("2026-04-27", "Koningsdag", "King's Day"))
         val viewModel = viewModel()

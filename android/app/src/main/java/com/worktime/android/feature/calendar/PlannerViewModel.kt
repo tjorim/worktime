@@ -41,9 +41,10 @@ import kotlinx.coroutines.launch
 /** An open time-off form. It lives here so it survives rotation and stays open when saving fails. */
 data class TimeOffEditor(val draft: TimeOffDraft, val isSaving: Boolean = false, val error: String? = null)
 
-/** The holidays read for [country], per year that succeeded, and why any are missing. */
+/** The holidays read for [country], per year that succeeded out of those [asked] for, and why any are missing. */
 private data class HolidayRead(
     val country: String?,
+    val asked: Set<Int>,
     val years: List<Pair<Int, List<PublicHoliday>>>,
     val error: String?
 )
@@ -148,6 +149,7 @@ class PlannerViewModel(
                             .copy(error = loadedShifts.failure() ?: loadedTimeOff.failure())
                     }
                     if (loadedShifts is MutationResult.Success && loadedTimeOff is MutationResult.Success) savePlan()
+                    readMissedHolidays(alreadyAsked = loadedHolidays.asked)
                 }
             }
         refreshJob = job
@@ -201,8 +203,9 @@ class PlannerViewModel(
                     _state.update { it.withShifts(shifts, missing).copy(error = shifts.failure() ?: it.error) }
                 }
                 val loadedHolidays = holidays?.await()
-                // The country can have changed meanwhile, and then the refresh that found out read them anew.
+                // The country can have changed meanwhile, and then these are the wrong ones.
                 _state.update { if (it.holidayCountry == country) it.withHolidays(loadedHolidays) else it }
+                if (_state.value.holidayCountry != country) readMissedHolidays()
             }
         }.invokeOnCompletion { monthsInFlight = monthsInFlight - needed.toSet() }
     }
@@ -211,17 +214,33 @@ class PlannerViewModel(
     private suspend fun readHolidays(window: List<YearMonth>): HolidayRead {
         val answer = repository.loadHolidayCountry()
         val country = (answer as? MutationResult.Success)?.value ?: _state.value.holidayCountry
-        if (country == null) return HolidayRead(null, emptyList(), answer.failure())
+        if (country == null) return HolidayRead(null, emptySet(), emptyList(), answer.failure())
         val known = _state.value.holidayYears.takeIf { country == _state.value.holidayCountry }.orEmpty()
         val browsed = _state.value.loadedMonths.map { it.year } - known
         val read = loadHolidays(country, (window.map { it.year } + browsed).distinct())
         return read.copy(error = answer.failure() ?: read.error)
     }
 
+    /**
+     * Reads the holidays of browsed years that are still missing. A refresh picks its years before a month that loads
+     * at the same time is there, so when it finds another country that month's year would stay without holidays.
+     */
+    private suspend fun readMissedHolidays(alreadyAsked: Set<Int> = emptySet()) {
+        val current = _state.value
+        val country = current.holidayCountry ?: return
+        val missed = current.loadedMonths.map { it.year }.toSet() - current.holidayYears - alreadyAsked
+        if (missed.isEmpty()) return
+        val read = loadHolidays(country, missed.toList())
+        _state.update {
+            if (it.holidayCountry == country) it.withHolidays(read.copy(error = read.error ?: it.holidayError)) else it
+        }
+    }
+
     private suspend fun loadHolidays(country: String, years: List<Int>): HolidayRead = coroutineScope {
         val results = years.map { year -> async { year to repository.loadHolidays(country, year) } }.awaitAll()
         HolidayRead(
             country = country,
+            asked = years.toSet(),
             years = results.mapNotNull { (year, read) -> (read as? MutationResult.Success)?.let { year to it.value } },
             error = results.firstNotNullOfOrNull { it.second.failure() }
         )
