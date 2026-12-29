@@ -36,7 +36,6 @@ class AccountScreenTest {
                     onApiBaseUrlOverrideClear = {},
                     onPlannedTaskNotificationsChanged = {},
                     onTimeTrackingNotificationsChanged = {},
-                    onSyncNotificationsChanged = {},
                     onOpenNotificationSettings = onOpenNotificationSettings,
                     biometricLockPreferences = BiometricLockPreferences(),
                     onBiometricLockEnabledChanged = {},

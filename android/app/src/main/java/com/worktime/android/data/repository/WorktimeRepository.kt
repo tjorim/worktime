@@ -22,6 +22,7 @@ import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -90,7 +91,8 @@ interface DashboardRepository {
      */
     suspend fun loadCachedDashboard(): CachedDashboard? = null
 
-    suspend fun startTimeTracking(text: String, labelId: String? = null): MutationResult<TaskRecord>
+    /** Starts a timer now. The API requires a label on every task. */
+    suspend fun startTimeTracking(text: String, labelId: String): MutationResult<TaskRecord>
 
     suspend fun stopTimeTracking(taskId: String): MutationResult<TaskRecord>
 
@@ -158,6 +160,7 @@ class WorktimeRepository(
         private const val HTTP_NOT_FOUND = 404
         private const val HTTP_CONFLICT = 409
         private const val WEEK_LOOKBACK_DAYS = 6L
+        private const val HTTP_UNPROCESSABLE = 422
         private const val HTTP_SERVER_ERROR = 500
 
         // Actionable copy for transport and decode failures. Never pass an exception's own message
@@ -169,6 +172,11 @@ class WorktimeRepository(
         private const val UNKNOWN_REQUEST_MESSAGE = "Something went wrong. Retry in a moment."
         private const val SERVER_TROUBLE_MESSAGE = "Worktime is having trouble right now. Retry in a moment."
         private const val LABEL_NAME_CONFLICT_MESSAGE = "Label name must be unique"
+        private const val LABEL_REQUIRED_CODE = "label_required"
+        private const val LABEL_REQUIRED_MESSAGE = "Choose a label for this task."
+        private const val INVALID_REQUEST_MESSAGE = "Worktime didn't accept that. Check what you entered and try again."
+        private const val CONFLICT_MESSAGE = "That conflicts with something already saved. Refresh and try again."
+        private const val NOT_FOUND_MESSAGE = "That no longer exists. Refresh and try again."
     }
 
     override suspend fun loadDashboard(): DashboardLoadResult {
@@ -284,7 +292,7 @@ class WorktimeRepository(
         }
     }
 
-    override suspend fun startTimeTracking(text: String, labelId: String?): MutationResult<TaskRecord> {
+    override suspend fun startTimeTracking(text: String, labelId: String): MutationResult<TaskRecord> {
         val now = OffsetDateTime.now(ZoneOffset.UTC).toString()
         return withAuthorizedToken { token ->
             api.createTask(
@@ -429,9 +437,17 @@ class WorktimeRepository(
 
     private fun mapHttpError(error: HttpException, conflictMessage: String? = null): MutationResult<Nothing> =
         when (error.code()) {
-            HTTP_BAD_REQUEST -> MutationResult.ValidationError("Request validation failed")
-            HTTP_CONFLICT -> MutationResult.ValidationError(conflictMessage ?: "Request conflicts with existing data")
-            else -> MutationResult.Error("Request failed (${error.code()})")
+            HTTP_BAD_REQUEST -> MutationResult.ValidationError(INVALID_REQUEST_MESSAGE)
+            HTTP_UNPROCESSABLE ->
+                MutationResult.ValidationError(
+                    if (error.apiCode() == LABEL_REQUIRED_CODE) LABEL_REQUIRED_MESSAGE else INVALID_REQUEST_MESSAGE
+                )
+            HTTP_CONFLICT -> MutationResult.ValidationError(conflictMessage ?: CONFLICT_MESSAGE)
+            HTTP_NOT_FOUND -> MutationResult.Error(NOT_FOUND_MESSAGE)
+            else ->
+                MutationResult.Error(
+                    if (error.code() >= HTTP_SERVER_ERROR) SERVER_TROUBLE_MESSAGE else UNKNOWN_REQUEST_MESSAGE
+                )
         }
 
     private suspend fun <T> withAuthorizedToken(
@@ -477,6 +493,12 @@ class WorktimeRepository(
         }
     }
 }
+
+/** The stable `code` of an API error body (docs/api-errors.md), or null when there is none. */
+private fun HttpException.apiCode(): String? = runCatching {
+    val body = response()?.errorBody()?.string().orEmpty()
+    Json.parseToJsonElement(body).jsonObject["code"]?.asStringOrNull()
+}.getOrNull()
 
 /** What a request started in; a response is only applied while the active session and environment still match. */
 private data class RequestScope(val sessionId: Long, val environment: String)

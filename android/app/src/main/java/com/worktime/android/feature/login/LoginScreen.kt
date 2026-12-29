@@ -19,6 +19,8 @@ import com.worktime.android.core.auth.SessionState
 import com.worktime.android.core.config.AppConfig
 import com.worktime.android.ui.components.CenteredScrollPane
 
+private const val PRODUCTION_ENVIRONMENT = "prod"
+
 @Composable
 fun LoginScreen(
     sessionState: SessionState,
@@ -42,24 +44,23 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text =
-                    "Native Android companion app for the current shift, next shifts, " +
-                        "team status, and time-off summary.",
+                    text = "Your current shift, your team and your timer, on your phone.",
                     style = MaterialTheme.typography.bodyLarge
                 )
-                Text(text = "Environment: ${appConfig.environment}")
-                Text(text = "API: ${appConfig.apiBaseUrl}")
-                Text(
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    text =
-                    when (sessionState) {
-                        SessionState.Initializing -> "Checking existing session…"
-                        SessionState.LoggedOut -> "No active session"
-                        is SessionState.Authenticated ->
-                            if (sessionState.hasRefreshToken) "Session ready (refresh enabled)" else "Session ready"
-                        is SessionState.Error -> sessionState.message
-                    }
-                )
+                // A build that doesn't talk to production says so; the rest is noise when signing in.
+                if (appConfig.environment != PRODUCTION_ENVIRONMENT) {
+                    Text(
+                        text = "${appConfig.environment} build, ${appConfig.apiBaseUrl}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                if (errorMessage == null && sessionState is SessionState.Error) {
+                    Text(
+                        text = sessionState.message,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (errorMessage != null) {
                     Text(
                         text = errorMessage,
@@ -67,7 +68,7 @@ fun LoginScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                Button(onClick = onLogin, enabled = !isBusy) {
+                Button(onClick = onLogin, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (isBusy) "Opening sign-in…" else "Sign in")
                 }
             }

@@ -2,6 +2,7 @@ package com.worktime.android
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +19,8 @@ class MainActivity : FragmentActivity() {
     private var pendingDestination by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super, so older Android versions draw behind the system bars like Android 15+ enforces.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val container = (application as WorktimeAndroidApplication).container
         WorktimeNotifications(this).createChannels()

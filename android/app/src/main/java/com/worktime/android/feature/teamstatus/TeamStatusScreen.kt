@@ -1,30 +1,38 @@
 package com.worktime.android.feature.teamstatus
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.worktime.android.feature.dashboard.DashboardUiState
 import com.worktime.android.ui.components.ReadModelScreen
 import com.worktime.android.ui.components.ScreenList
+import com.worktime.android.ui.components.ShiftBadge
 import com.worktime.android.ui.components.SummaryCard
 
 @Composable
-fun TeamStatusScreen(uiState: DashboardUiState, onRetry: () -> Unit) {
-    ReadModelScreen(title = "Team status", uiState = uiState, onRetry = onRetry) { dashboard ->
+fun TeamStatusScreen(
+    uiState: DashboardUiState,
+    onRetry: () -> Unit,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = onRetry
+) {
+    ReadModelScreen("Team status", uiState, onRetry, isRefreshing, onRefresh) { dashboard ->
+        val teams = dashboard.teamStatus.items
+        val ownTeam = dashboard.workContext.effectiveTeamNumber
         ScreenList(title = "Team status") {
-            if (dashboard.teamStatus.items.isEmpty()) {
+            if (teams.isEmpty()) {
                 item {
-                    SummaryCard(title = "Team status") {
-                        text("State", "No schedule selected yet")
+                    SummaryCard(title = "No schedule yet") {
+                        content { Text("Every team's shift appears here once a schedule is set on the web.") }
                     }
                 }
-            } else {
-                dashboard.teamStatus.items.forEach { teamItem ->
-                    item {
-                        SummaryCard(title = "Team ${teamItem.teamNumber}") {
-                            shiftRow("Shift", teamItem.shift)
-                            text("Current", if (teamItem.isCurrentlyWorking) "Working now" else "Not active")
-                            text("Shift code", teamItem.shiftCode)
-                        }
-                    }
+            }
+            items(teams, key = { it.teamNumber }) { team ->
+                val isOwnTeam = teams.size > 1 && team.teamNumber == ownTeam
+                SummaryCard(title = "Team ${team.teamNumber}" + if (isOwnTeam) " · your team" else "") {
+                    content { ShiftBadge(team.shift) }
+                    text("Now", if (team.isCurrentlyWorking) "Working" else "Not working")
+                    if (team.shift.isWorking) text("Shift code", team.shiftCode)
                 }
             }
         }

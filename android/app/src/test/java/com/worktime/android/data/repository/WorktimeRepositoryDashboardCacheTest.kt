@@ -191,7 +191,7 @@ class WorktimeRepositoryDashboardCacheTest {
         cache.save(KEY_A, sampleDashboard(), CACHED_AT)
         val repository = repository(FakeApi(), FakeSessionController(token = null), cache)
 
-        assertEquals(MutationResult.LoggedOut, repository.startTimeTracking("Task"))
+        assertEquals(MutationResult.LoggedOut, repository.startTimeTracking("Task", "label-1"))
 
         assertEquals(1, cache.clearCallCount)
     }
@@ -203,7 +203,7 @@ class WorktimeRepositoryDashboardCacheTest {
         val session = FakeSessionController(token = "expired")
         val repository = repository(FakeApi(taskThrowable = httpException(401)), session, cache)
 
-        assertEquals(MutationResult.LoggedOut, repository.startTimeTracking("Task"))
+        assertEquals(MutationResult.LoggedOut, repository.startTimeTracking("Task", "label-1"))
 
         assertEquals(1, session.logoutCallCount)
         assertEquals(1, cache.clearCallCount)
@@ -267,7 +267,7 @@ class WorktimeRepositoryDashboardCacheTest {
         val api = FakeApi(taskThrowable = httpException(401)).apply { gate = CompletableDeferred() }
         val session = FakeSessionController(token = "token-a")
         val repository = repository(api, session, cache)
-        val action = async { repository.startTimeTracking("Task") }
+        val action = async { repository.startTimeTracking("Task", "label-1") }
         runCurrent()
         session.signIn(token = "token-b", sessionId = 2, accountKey = ACCOUNT_B)
 
@@ -283,7 +283,7 @@ class WorktimeRepositoryDashboardCacheTest {
         val api = FakeApi(taskThrowable = IOException("offline")).apply { gate = CompletableDeferred() }
         val session = FakeSessionController(token = "token-a")
         val repository = repository(api, session, FakeDashboardCache())
-        val action = async { repository.startTimeTracking("Task") }
+        val action = async { repository.startTimeTracking("Task", "label-1") }
         runCurrent()
         session.signIn(token = "token-b", sessionId = 2, accountKey = ACCOUNT_B)
 
@@ -297,7 +297,7 @@ class WorktimeRepositoryDashboardCacheTest {
         val api = FakeApi()
         val session = FakeSessionController(token = "token-a").apply { tokenGate = CompletableDeferred() }
         val repository = repository(api, session, FakeDashboardCache())
-        val action = async { repository.startTimeTracking("Task") }
+        val action = async { repository.startTimeTracking("Task", "label-1") }
         runCurrent()
 
         session.signIn(token = "token-b", sessionId = 2, accountKey = ACCOUNT_B)
@@ -340,7 +340,7 @@ class WorktimeRepositoryDashboardCacheTest {
         session.duringLogout = { session.signIn(token = "token-b", sessionId = 2, accountKey = ACCOUNT_B) }
         val repository = repository(FakeApi(taskThrowable = httpException(401)), session, cache)
 
-        assertEquals(MutationResult.LoggedOut, repository.startTimeTracking("Task"))
+        assertEquals(MutationResult.LoggedOut, repository.startTimeTracking("Task", "label-1"))
 
         assertTrue(session.sessionState.value is SessionState.Authenticated)
         assertEquals(0, cache.clearCallCount)

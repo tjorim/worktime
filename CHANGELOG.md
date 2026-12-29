@@ -23,6 +23,8 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Changed
 
+- **Android:** Today starts with your shift and the timer. A running timer shows its task, label and elapsed time with Stop up front, and editing opens only when you ask for it. Pull down to refresh on Today, Next and Team; your own team is marked.
+- **Android:** Account puts sign-out and reminders first and tucks server details away. The app uses Worktime’s colours throughout, in light and dark.
 - **Android:** Screen readers hear each tab once, can jump between screen and card headings, and are told when a loading, error or offline message appears. Error, sign-in and lock screens scroll and the offline banner wraps at large font sizes, so Retry stays reachable.
 - **Android:** The app keeps Today, Next and Team, and Settings becomes an Account tab with sign-out, app lock, reminder and notification controls. Time off, work location defaults, labels, templates, settings, administration and account deletion are managed on the web, with links from the Account tab. Reminders and links from older versions that open Settings or Time Off land on Account or Today.
 - **Android:** Reminder notifications show only a generic message on the lock screen and reveal the task name after unlocking. Signing out also clears reminders already in the notification shade.
@@ -35,6 +37,12 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 ### Fixed
 
+- **Android:** Starting a timer works again. The app offered the label as optional while Worktime requires one, so Start failed with a status code; it now asks for the label, and a label you create is selected for you.
+- **Android:** The result of an action, including why it failed, appears at the bottom of the screen instead of in a card you had to scroll to.
+- **Android:** Times follow your phone’s time zone instead of UTC, and the app reloads when you return to it after a while.
+- **Android:** Home and Office are offered only once their countries are set. The app used to fill in the country from the phone’s language, which could record the wrong one.
+- **Android:** Signing in without a connection says so.
+- **Android:** No more “Sync checked at …” notification each time the app refreshes.
 - **Android:** Signing out, an expired or revoked sign-in or switching accounts no longer leaves the previous account’s dashboard, actions or Time Off entries on screen, and late responses from the previous session are ignored.
 - **Android:** App lock is decided before anything is shown: a cold start or resume after the idle timeout no longer flashes your data before the unlock prompt, and the “Waiting for confirmation…” state resets instead of sticking after a rotation or restart.
 - **Android:** A failed refresh no longer hides a running timer or cancels scheduled reminders. Today keeps the last known timer and data with when they were last updated and a Retry, Start timer stays unavailable until the timer status is known, and connection and server errors explain what to do next.

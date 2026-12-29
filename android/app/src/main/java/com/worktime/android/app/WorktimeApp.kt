@@ -1,10 +1,12 @@
 package com.worktime.android.app
 
 import android.content.ContextWrapper
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -32,6 +34,7 @@ import com.worktime.android.feature.login.LoginScreen
 import com.worktime.android.feature.session.BiometricGateScreen
 import com.worktime.android.feature.session.BiometricGateViewModel
 import com.worktime.android.ui.theme.WorktimeTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -64,8 +67,12 @@ fun WorktimeApp(
             val surface = resolveAppSurface(lockState, sessionState, dashboardState is DashboardUiState.LoggedOut)
             when (surface) {
                 AppSurface.LockResolving -> LockResolvingPlaceholder()
-                AppSurface.LockGate -> BiometricGate(biometricGateViewModel)
-                AppSurface.Login -> LoginDestination(container, dashboardViewModel, sessionState)
+                AppSurface.LockGate ->
+                    Box(Modifier.safeDrawingPadding()) { BiometricGate(biometricGateViewModel) }
+                AppSurface.Login ->
+                    Box(Modifier.safeDrawingPadding()) {
+                        LoginDestination(container, dashboardViewModel, sessionState)
+                    }
                 AppSurface.Authenticated ->
                     WorktimeAuthenticatedScaffold(
                         container = container,
@@ -117,8 +124,10 @@ private fun LoginDestination(
                 runCatching { container.sessionManager.createAuthorizationIntent() }
                     .onSuccess(loginLauncher::launch)
                     .onFailure {
+                        if (it is CancellationException) throw it
+                        Log.w(TAG, "Could not start sign-in", it)
                         loginInFlight = false
-                        loginError = AuthErrorMessages.startSignInError(context)
+                        loginError = AuthErrorMessages.startSignInError(context, it)
                     }
             }
         }
@@ -176,4 +185,5 @@ private fun BiometricGate(viewModel: BiometricGateViewModel) {
     )
 }
 
+private const val TAG = "WorktimeApp"
 internal const val LOCK_RESOLVING_TAG = "app_lock_resolving"

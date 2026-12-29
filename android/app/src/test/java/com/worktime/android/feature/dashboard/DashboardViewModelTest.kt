@@ -22,7 +22,10 @@ import com.worktime.android.data.repository.DashboardLoadResult
 import com.worktime.android.data.repository.DashboardRepository
 import com.worktime.android.data.repository.MutationResult
 import com.worktime.android.data.repository.WorkLocationPreferences
+import io.mockk.every
 import io.mockk.mockk
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -153,7 +157,7 @@ class DashboardViewModelTest {
         val viewModel = DashboardViewModel(repository)
         advanceUntilIdle()
 
-        viewModel.startTimeTracking("Focus work")
+        viewModel.startTimeTracking("Focus work", "label-1")
         advanceUntilIdle()
 
         assertEquals("Request validation failed", viewModel.actionsState.value.message)
@@ -420,6 +424,77 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun createdLabelIsOfferedAndMarkedForSelection() = runTest(dispatcher) {
+        val repository =
+            FakeDashboardRepository(
+                result = DashboardLoadResult.Success(sampleDashboard()),
+                listLabelsProvider = { MutationResult.Error("offline") }
+            )
+        val viewModel = DashboardViewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.createLabel("Focus", "#FF0000")
+        advanceUntilIdle()
+
+        // Known from the write itself, even though reading the labels back fails.
+        assertEquals(listOf(sampleLabel()), viewModel.actionsState.value.labels)
+        assertEquals(sampleLabel().id, viewModel.actionsState.value.createdLabelId)
+    }
+
+    @Test
+    fun aShownMessageIsNotShownAgain() = runTest(dispatcher) {
+        val repository = FakeDashboardRepository(result = DashboardLoadResult.Success(sampleDashboard()))
+        val viewModel = DashboardViewModel(repository)
+        advanceUntilIdle()
+        viewModel.startTimeTracking("Focus", "label-1")
+        advanceUntilIdle()
+        assertEquals("Timer started", viewModel.actionsState.value.message)
+
+        viewModel.onMessageShown()
+
+        assertEquals(null, viewModel.actionsState.value.message)
+    }
+
+    @Test
+    fun pullToRefreshIndicatorEndsWithTheRefreshThatReplacedIt() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val repository = FakeDashboardRepository(result = DashboardLoadResult.Success(sampleDashboard()))
+        val viewModel = DashboardViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.isRefreshing.value)
+
+        repository.gate = gate
+        viewModel.refreshFromUser()
+        runCurrent()
+        viewModel.refresh()
+        runCurrent()
+        assertEquals(true, viewModel.isRefreshing.value)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.isRefreshing.value)
+    }
+
+    @Test
+    fun returningToTheAppReloadsOnlyDataThatHasAged() = runTest(dispatcher) {
+        var now = Instant.parse("2026-05-26T12:00:00Z")
+        val clock = mockk<Clock> { every { instant() } answers { now } }
+        val repository = FakeDashboardRepository(result = DashboardLoadResult.Success(sampleDashboard()))
+        val viewModel = DashboardViewModel(repository, clock = clock)
+        advanceUntilIdle()
+
+        now = now.plusSeconds(10)
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+        assertEquals(1, repository.loadDashboardCallCount)
+
+        now = now.plusSeconds(3600)
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+        assertEquals(2, repository.loadDashboardCallCount)
+    }
+
+    @Test
     fun deleteWorkLocationSubmitsMutation() = runTest(dispatcher) {
         val repository = FakeDashboardRepository(result = DashboardLoadResult.Success(sampleDashboard()))
         val viewModel = DashboardViewModel(repository)
@@ -429,7 +504,7 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         assertEquals(LocalDate.parse("2026-06-01"), repository.deletedWorkLocationDate)
-        assertEquals("Saved", viewModel.actionsState.value.message)
+        assertEquals("Work location removed", viewModel.actionsState.value.message)
     }
 
     @Test
@@ -644,7 +719,7 @@ class DashboardViewModelTest {
             )
         val viewModel = DashboardViewModel(repository)
         advanceUntilIdle()
-        viewModel.startTimeTracking("Focus")
+        viewModel.startTimeTracking("Focus", "label-1")
         advanceUntilIdle()
         assertTrue(viewModel.actionsState.value.isSubmitting)
 
@@ -668,7 +743,7 @@ class DashboardViewModelTest {
         val viewModel = DashboardViewModel(repository)
         advanceUntilIdle()
 
-        viewModel.startTimeTracking("Focus")
+        viewModel.startTimeTracking("Focus", "label-1")
         advanceUntilIdle()
 
         assertEquals(false, viewModel.actionsState.value.isSubmitting)
@@ -733,7 +808,7 @@ class DashboardViewModelTest {
             sessionState.value = SessionState.LoggedOut
         }
 
-        override suspend fun startTimeTracking(text: String, labelId: String?): MutationResult<TaskRecord> =
+        override suspend fun startTimeTracking(text: String, labelId: String): MutationResult<TaskRecord> =
             startTrackingProvider?.invoke() ?: startTrackingResult
 
         override suspend fun stopTimeTracking(taskId: String): MutationResult<TaskRecord> =

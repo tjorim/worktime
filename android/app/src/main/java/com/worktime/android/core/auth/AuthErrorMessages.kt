@@ -3,6 +3,7 @@ package com.worktime.android.core.auth
 import android.content.Context
 import androidx.annotation.StringRes
 import com.worktime.android.R
+import java.io.IOException
 import net.openid.appauth.AuthorizationException
 
 internal object AuthErrorMessages {
@@ -12,7 +13,10 @@ internal object AuthErrorMessages {
     fun tokenExchangeError(context: Context, exception: AuthorizationException?): String =
         context.getString(messageRes(exception, R.string.auth_error_token_exchange_failed))
 
-    fun startSignInError(context: Context): String = context.getString(R.string.auth_error_start_sign_in)
+    fun startSignInError(context: Context, error: Throwable): String = context.getString(
+        // Starting sign-in first asks the server where to go, so without a connection it fails here.
+        if (error is IOException) R.string.auth_error_network else R.string.auth_error_start_sign_in
+    )
 
     fun completeSignInError(context: Context): String = context.getString(R.string.auth_error_complete_sign_in)
 
