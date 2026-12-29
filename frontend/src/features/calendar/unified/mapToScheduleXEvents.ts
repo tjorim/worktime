@@ -12,6 +12,8 @@ import {
   getEventTypeLabel,
   getEventModifierLabel,
 } from "@/lib/hday/presentation";
+import type { PublicHolidayInfo } from "@/types/publicHolidays";
+import * as m from "@/paraglide/messages.js";
 import { getEntryFlagsForDisplay } from "@/lib/time-off/codecs";
 
 /**
@@ -46,6 +48,18 @@ export function shiftCalendarId(code: string): string {
   return `shift-${code}`;
 }
 
+const PUBLIC_HOLIDAY_CALENDAR_ID = "public-holiday";
+
+/** The month calendar's public holiday tokens, which already differ per theme. */
+function createPublicHolidayColors(): CalendarType {
+  const colors = {
+    main: "var(--wt-month-calendar-public-holiday-border)",
+    container: "var(--wt-month-calendar-public-holiday-bg)",
+    onContainer: "var(--wt-theme-foreground)",
+  };
+  return { colorName: PUBLIC_HOLIDAY_CALENDAR_ID, lightColors: colors, darkColors: colors };
+}
+
 function createShiftCalendarColors(code: ShiftCode): CalendarType {
   const colors = SHIFT_CALENDAR_COLORS[code];
   return {
@@ -58,6 +72,7 @@ function createShiftCalendarColors(code: ShiftCode): CalendarType {
 /** Build the Schedule-X calendar configuration for shifts, time-off, and task labels. */
 export function buildCalendarConfig(labels: Label[]): Record<string, CalendarType> {
   return {
+    [PUBLIC_HOLIDAY_CALENDAR_ID]: createPublicHolidayColors(),
     ...Object.fromEntries(
       SHIFT_CODES.map((code) => [shiftCalendarId(code), createShiftCalendarColors(code)]),
     ),
@@ -98,8 +113,15 @@ function shiftDateTime(date: string, hour: number): Temporal.ZonedDateTime {
   return toZonedDateTime(`${date}T${formatHour(hour)}`);
 }
 
-/** Map a client-computed working shift to a timed Schedule-X event. */
-export function shiftToEvent(datedShift: DatedShift, team: number): CalendarEvent {
+/**
+ * Map a client-computed working shift to a timed Schedule-X event. A shift that falls on a public
+ * holiday is not worked: it gets the "off" color and says why, as in the month calendar.
+ */
+export function shiftToEvent(
+  datedShift: DatedShift,
+  team: number,
+  onPublicHoliday = false,
+): CalendarEvent {
   const { date, shift } = datedShift;
   if (!shift.isWorking || shift.start === null || shift.end === null) {
     throw new Error("Only timed working shifts can be mapped to Schedule-X events");
@@ -113,12 +135,29 @@ export function shiftToEvent(datedShift: DatedShift, team: number): CalendarEven
 
   return {
     id: `shift:${team}:${date.format("YYYY-MM-DD")}`,
-    title: shift.name,
+    title: onPublicHoliday ? `${shift.name} · ${m.calendar_public_holiday()}` : shift.name,
     start,
     end,
-    calendarId: shiftCalendarId(shift.code),
+    calendarId: shiftCalendarId(onPublicHoliday ? "O" : shift.code),
     shiftCode: shift.code,
     team,
+    _options: { disableDND: true, disableResize: true },
+  };
+}
+
+/** Map a public holiday (`date` as YYYY-MM-DD) to a read-only all-day event that names its country. */
+export function publicHolidayToEvent(
+  date: string,
+  holiday: PublicHolidayInfo,
+  countryName: string,
+): CalendarEvent {
+  return {
+    id: `public-holiday:${date}`,
+    // Name first and short, so it survives the narrow month cells.
+    title: m.label_with_country({ label: holiday.localName, country: countryName }),
+    start: Temporal.PlainDate.from(date),
+    end: Temporal.PlainDate.from(date),
+    calendarId: PUBLIC_HOLIDAY_CALENDAR_ID,
     _options: { disableDND: true, disableResize: true },
   };
 }

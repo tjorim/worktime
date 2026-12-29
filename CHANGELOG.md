@@ -59,6 +59,7 @@ shows the `### Planned` bullets under `[Unreleased]` as "Coming soon".
 
 - Clarify time-tracking form hints, weekly label charts, calendar indicators and schedule codes. Keep mobile navigation and quick actions clear of the content, and reserve start-up sync notifications for errors.
 - The Gantt timeline opens just before the earliest unfinished task, restores the saved zoom and explains weekend, public holiday and time-off shading. Bar labels update when tasks are renamed.
+- Unified Calendar shows public holidays with their country, and mutes the shift on those days like the month calendar.
 - Unified Calendar shows time off on the correct dates, with translated type names, notes, flags and colours that match the other calendars.
 
 - Release notes hide internal and Android-only changes from the web app and translate all standard category headings.
