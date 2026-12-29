@@ -16,7 +16,7 @@ import com.worktime.android.MainActivity
 
 const val CHANNEL_PLANNED_TASKS = "planned_tasks"
 const val CHANNEL_TIME_TRACKING = "time_tracking"
-const val CHANNEL_SYNC_CONFLICTS = "sync_conflicts"
+private const val LEGACY_CHANNEL_SYNC_CONFLICTS = "sync_conflicts"
 
 // IMPORTANCE_MIN (not one of the user-facing channels above): this exists only to satisfy the
 // foreground-service notification WorkManager requires for expedited work below Android S -- see
@@ -31,10 +31,11 @@ class WorktimeNotifications(private val context: Context) {
             listOf(
                 privateChannel(CHANNEL_PLANNED_TASKS, "Planned tasks"),
                 privateChannel(CHANNEL_TIME_TRACKING, "Time tracking"),
-                privateChannel(CHANNEL_SYNC_CONFLICTS, "Sync/conflicts"),
                 NotificationChannel(CHANNEL_BACKGROUND_SYNC, "Background sync", NotificationManager.IMPORTANCE_MIN)
             )
         manager.createNotificationChannels(channels)
+        // Older builds posted a "sync checked" notification on every refresh; its channel is gone too.
+        manager.deleteNotificationChannel(LEGACY_CHANNEL_SYNC_CONFLICTS)
     }
 
     /**
@@ -66,17 +67,6 @@ class WorktimeNotifications(private val context: Context) {
             message = message,
             destination = "today",
             publicText = PUBLIC_TEXT_TIMER
-        )
-    }
-
-    fun showSyncStatus(message: String) {
-        show(
-            id = NOTIFICATION_ID_SYNC_STATUS,
-            channelId = CHANNEL_SYNC_CONFLICTS,
-            title = "Sync status",
-            message = message,
-            destination = "today",
-            publicText = PUBLIC_TEXT_SYNC_STATUS
         )
     }
 
@@ -142,11 +132,9 @@ class WorktimeNotifications(private val context: Context) {
         internal const val PUBLIC_TITLE = "Worktime"
         internal const val PUBLIC_TEXT_PLANNED_TASK = "A planned task starts soon"
         internal const val PUBLIC_TEXT_TIMER = "A running timer needs your attention"
-        internal const val PUBLIC_TEXT_SYNC_STATUS = "Sync status updated"
         private const val NOTIFICATION_ID_PLANNED_TASK_REMINDER = 1001
         private const val NOTIFICATION_ID_TIMER_REMINDER = 1002
-        private const val NOTIFICATION_ID_SYNC_STATUS = 1003
         internal val REMINDER_NOTIFICATION_IDS =
-            listOf(NOTIFICATION_ID_PLANNED_TASK_REMINDER, NOTIFICATION_ID_TIMER_REMINDER, NOTIFICATION_ID_SYNC_STATUS)
+            listOf(NOTIFICATION_ID_PLANNED_TASK_REMINDER, NOTIFICATION_ID_TIMER_REMINDER)
     }
 }

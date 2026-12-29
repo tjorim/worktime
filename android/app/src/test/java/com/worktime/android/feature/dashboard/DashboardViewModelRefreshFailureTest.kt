@@ -123,7 +123,7 @@ class DashboardViewModelRefreshFailureTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
-        viewModel.startTimeTracking("Focus work")
+        viewModel.startTimeTracking("Focus work", "label-1")
         advanceUntilIdle()
 
         coVerify(exactly = 0) { repository.startTimeTracking(any(), any()) }
@@ -137,10 +137,10 @@ class DashboardViewModelRefreshFailureTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
-        viewModel.startTimeTracking("Focus work")
+        viewModel.startTimeTracking("Focus work", "label-1")
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { repository.startTimeTracking("Focus work", null) }
+        coVerify(exactly = 1) { repository.startTimeTracking("Focus work", "label-1") }
     }
 
     @Test
@@ -339,12 +339,12 @@ class DashboardViewModelRefreshFailureTest {
     fun `a started timer is shown even when the follow-up read fails`() = runTest(dispatcher) {
         coEvery { repository.getRunningTask() } returns MutationResult.Success(null)
         val started = sampleTask().copy(id = "task-2", text = "New work")
-        coEvery { repository.startTimeTracking("New work", null) } returns MutationResult.Success(started)
+        coEvery { repository.startTimeTracking("New work", "label-1") } returns MutationResult.Success(started)
         val viewModel = viewModel()
         advanceUntilIdle()
 
         coEvery { repository.getRunningTask() } returns offline
-        viewModel.startTimeTracking("New work")
+        viewModel.startTimeTracking("New work", "label-1")
         advanceUntilIdle()
 
         assertEquals(started, viewModel.actionsState.value.runningTask)

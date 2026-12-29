@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.map
 data class NotificationPreferences(
     val plannedTasksEnabled: Boolean = true,
     val timeTrackingEnabled: Boolean = true,
-    val syncConflictsEnabled: Boolean = true,
     // Whether the OS notification permission prompt has been shown; see resolveNotificationPermissionState.
     val permissionRequested: Boolean = false
 )
@@ -38,7 +37,6 @@ class NotificationPreferencesStore(context: Context) {
                     // new key and this fallback stops mattering for them.
                     plannedTasksEnabled = prefs[KEY_PLANNED_TASKS_ENABLED] ?: prefs[KEY_SHIFTS_ENABLED_LEGACY] ?: true,
                     timeTrackingEnabled = prefs[KEY_TIME_TRACKING_ENABLED] ?: true,
-                    syncConflictsEnabled = prefs[KEY_SYNC_CONFLICTS_ENABLED] ?: true,
                     permissionRequested = prefs[KEY_PERMISSION_REQUESTED] ?: false
                 )
             }
@@ -49,10 +47,6 @@ class NotificationPreferencesStore(context: Context) {
 
     suspend fun setTimeTrackingEnabled(value: Boolean) {
         dataStore.edit { it[KEY_TIME_TRACKING_ENABLED] = value }
-    }
-
-    suspend fun setSyncConflictsEnabled(value: Boolean) {
-        dataStore.edit { it[KEY_SYNC_CONFLICTS_ENABLED] = value }
     }
 
     suspend fun markPermissionRequested() {
@@ -66,7 +60,6 @@ class NotificationPreferencesStore(context: Context) {
         // Pre-migration key this preference replaced -- read-only fallback, never written.
         val KEY_SHIFTS_ENABLED_LEGACY = booleanPreferencesKey("shifts_enabled")
         val KEY_TIME_TRACKING_ENABLED = booleanPreferencesKey("time_tracking_enabled")
-        val KEY_SYNC_CONFLICTS_ENABLED = booleanPreferencesKey("sync_conflicts_enabled")
         val KEY_PERMISSION_REQUESTED = booleanPreferencesKey("permission_requested")
     }
 }

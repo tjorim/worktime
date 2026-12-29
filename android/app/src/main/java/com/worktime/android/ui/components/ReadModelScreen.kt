@@ -1,7 +1,6 @@
 package com.worktime.android.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,9 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,11 +31,14 @@ import androidx.compose.ui.unit.Dp
 import com.worktime.android.feature.dashboard.DashboardUiState
 import com.worktime.android.ui.theme.WorktimeSpacing
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadModelScreen(
     title: String,
     uiState: DashboardUiState,
     onRetry: () -> Unit,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = onRetry,
     content: @Composable (dashboard: com.worktime.android.data.model.DashboardResponse) -> Unit
 ) {
     when (uiState) {
@@ -43,7 +47,7 @@ fun ReadModelScreen(
             EmptyPane(
                 title = title,
                 headline = "Sign in required",
-                body = "Authenticate to load your Worktime read models."
+                body = "Sign in to see your shifts and timer."
             )
         is DashboardUiState.Error ->
             EmptyPane(
@@ -66,7 +70,11 @@ fun ReadModelScreen(
                             onRetry = onRetry
                         )
                     }
-                    Box(modifier = Modifier.weight(1f)) {
+                    PullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        modifier = Modifier.weight(1f)
+                    ) {
                         content(uiState.dashboard)
                     }
                 }
@@ -113,7 +121,7 @@ private fun StaleDataBanner(cachedAt: String, refreshError: String?, maxHeight: 
 }
 
 @Composable
-fun ScreenList(title: String, body: LazyListScope.() -> Unit) {
+fun ScreenList(title: String, subtitle: String? = null, body: LazyListScope.() -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(WorktimeSpacing.standard),
@@ -125,6 +133,13 @@ fun ScreenList(title: String, body: LazyListScope.() -> Unit) {
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall
             )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         body()
     }
@@ -132,7 +147,7 @@ fun ScreenList(title: String, body: LazyListScope.() -> Unit) {
 
 @Composable
 private fun LoadingPane(title: String) {
-    EmptyPane(title = title, headline = "Loading", body = "Fetching the latest Worktime data…")
+    EmptyPane(title = title, headline = "Loading", body = "Getting your latest shifts and timer…")
 }
 
 @Composable

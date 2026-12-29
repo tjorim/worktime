@@ -9,19 +9,60 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+// Every role a screen uses is set: Material fills the rest with its purple baseline, which clashed
+// with the brand blue in the tab bar and on cards.
 private val LightColors =
     lightColorScheme(
         primary = WorktimePrimary,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFD9E7FF),
+        onPrimaryContainer = Color(0xFF00296B),
         secondary = WorktimePrimary,
-        surface = WorktimeSurface
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFD9E7FF),
+        onSecondaryContainer = Color(0xFF00296B),
+        background = WorktimeSurface,
+        onBackground = Color(0xFF212529),
+        surface = WorktimeSurface,
+        onSurface = Color(0xFF212529),
+        surfaceVariant = Color(0xFFE9ECEF),
+        onSurfaceVariant = Color(0xFF495057),
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color.White,
+        surfaceContainer = Color(0xFFEEF2F7),
+        surfaceContainerHigh = Color(0xFFE9EDF3),
+        // Cards: white on the tinted page, as on the web.
+        surfaceContainerHighest = Color.White,
+        outline = Color(0xFF6C757D),
+        outlineVariant = Color(0xFFDEE2E6)
     )
 
 private val DarkColors =
     darkColorScheme(
         primary = WorktimePrimaryDark,
-        secondary = WorktimePrimaryDark
+        onPrimary = Color(0xFF00296B),
+        primaryContainer = Color(0xFF16407F),
+        onPrimaryContainer = Color(0xFFD9E7FF),
+        secondary = WorktimePrimaryDark,
+        onSecondary = Color(0xFF00296B),
+        secondaryContainer = Color(0xFF16407F),
+        onSecondaryContainer = Color(0xFFD9E7FF),
+        background = Color(0xFF14171A),
+        onBackground = Color(0xFFDEE2E6),
+        surface = Color(0xFF14171A),
+        onSurface = Color(0xFFDEE2E6),
+        surfaceVariant = Color(0xFF343A40),
+        onSurfaceVariant = Color(0xFFADB5BD),
+        surfaceContainerLowest = Color(0xFF0F1214),
+        surfaceContainerLow = Color(0xFF1A1E22),
+        surfaceContainer = Color(0xFF1E2327),
+        surfaceContainerHigh = Color(0xFF262B30),
+        surfaceContainerHighest = Color(0xFF212529),
+        outline = Color(0xFF868E96),
+        outlineVariant = Color(0xFF495057)
     )
 
 // 12dp cards, 16dp prominent summary surfaces; pill shapes stay reserved for filter/status

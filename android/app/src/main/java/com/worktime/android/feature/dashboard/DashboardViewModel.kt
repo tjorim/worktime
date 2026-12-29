@@ -22,6 +22,7 @@ import com.worktime.android.data.repository.DashboardRepository
 import com.worktime.android.data.repository.MutationResult
 import com.worktime.android.data.repository.WorkLocationPreferences
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
@@ -99,7 +100,10 @@ data class MobileActionsUiState(
     val workLocationPreferences: WorkLocationPreferences = WorkLocationPreferences(),
     val syncStatus: SyncStatusResponse? = null,
     val isSubmitting: Boolean = false,
-    val message: String? = null
+    /** Outcome of the latest action, shown once and cleared with [DashboardViewModel.onMessageShown]. */
+    val message: String? = null,
+    /** The label created last from this screen, so the task form can select it. */
+    val createdLabelId: String? = null
 ) {
     /** Starting a timer is only safe when we know there is none running; unknown or stale could double-start. */
     val canStartTimer: Boolean get() = timerStatus == ReadStatus.Confirmed
@@ -116,6 +120,10 @@ class DashboardViewModel(
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
     private val _actionsState = MutableStateFlow(MobileActionsUiState())
     val actionsState: StateFlow<MobileActionsUiState> = _actionsState.asStateFlow()
+    private val _isRefreshing = MutableStateFlow(false)
+
+    /** True while a refresh the user asked for (pull to refresh) is running. */
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
     private val _logoutIntent = MutableSharedFlow<Intent>(extraBufferCapacity = 1)
 
     // Live-updates (#1201): only held while the UI is on screen *and* the user is signed in --
@@ -222,9 +230,18 @@ class DashboardViewModel(
         _uiState.value = DashboardUiState.Loading
     }
 
-    /** The UI reporting `ON_START`: (re)connects the live-updates stream if signed in. */
+    /**
+     * The UI reporting `ON_START`: (re)connects the live-updates stream if signed in, and reloads data
+     * that has aged. The new stream says nothing about changes made while the app was away, and the
+     * current shift moves on with the clock alone.
+     */
     fun onAppForegrounded() {
         isAppForegrounded.value = true
+        // Signed out there is nothing to load, and a load still running (the one at start-up) is recent enough.
+        if (currentOwner().sessionId == null || refreshJob?.isActive == true) return
+        val refreshedAt = lastDashboardRefreshAt?.let(::parseInstantOrNull)
+        // Never loaded means the last attempt failed, so returning to the app is a reason to try again.
+        if (refreshedAt == null || refreshedAt.plus(FOREGROUND_REFRESH_AGE).isBefore(clock.instant())) refresh()
     }
 
     /** The UI reporting `ON_STOP`: drops the live-updates connection -- no background wake. */
@@ -253,11 +270,17 @@ class DashboardViewModel(
         }
     }
 
+    /** A refresh the user asked for: also drives [isRefreshing] until it, or whatever replaces it, ends. */
+    fun refreshFromUser() {
+        _isRefreshing.value = true
+        refresh()
+    }
+
     fun refresh() {
         refreshJob?.cancel()
         adoptEnvironment()
         val owner = currentOwner()
-        refreshJob =
+        val job =
             viewModelScope.launch {
                 // Cold start (or recovering from LoggedOut/Error): show the last cached dashboard
                 // immediately, marked stale, rather than blocking on the network round trip below.
@@ -295,6 +318,9 @@ class DashboardViewModel(
                     }
                 }
             }
+        refreshJob = job
+        // Only the latest refresh ends the indicator: a replaced one hands it over to its successor.
+        job.invokeOnCompletion { if (refreshJob === job) _isRefreshing.value = false }
     }
 
     /**
@@ -373,36 +399,43 @@ class DashboardViewModel(
         }
     }
 
-    fun startTimeTracking(text: String, labelId: String? = null) {
+    fun startTimeTracking(text: String, labelId: String) {
         // Don't write while we can't tell whether a timer is already running: the start would
         // double-book (#2093). The screen disables Start in these states; this is the backstop.
         if (!_actionsState.value.canStartTimer) {
             _actionsState.update { it.copy(message = TIMER_STATUS_UNKNOWN_MESSAGE) }
             return
         }
-        submitMutation(onSuccess = ::applyStartedTimer) { repository.startTimeTracking(text, labelId) }
+        submitMutation("Timer started", ::applyStartedTimer) { repository.startTimeTracking(text, labelId) }
     }
 
     fun stopTimeTracking(taskId: String) {
-        submitMutation(onSuccess = ::applyStoppedTimer) { repository.stopTimeTracking(taskId) }
+        submitMutation("Timer stopped", ::applyStoppedTimer) { repository.stopTimeTracking(taskId) }
     }
 
     fun updateTask(taskId: String, text: String?, labelId: String?) {
-        submitMutation(onSuccess = ::applyUpdatedTimer) {
+        submitMutation("Task updated", ::applyUpdatedTimer) {
             repository.updateTask(taskId = taskId, text = text, labelId = labelId)
         }
     }
 
     fun setWorkLocation(date: LocalDate, countryCode: String, label: String?) {
-        submitMutation { repository.setWorkLocation(date = date, countryCode = countryCode, label = label) }
+        submitMutation("Work location saved") {
+            repository.setWorkLocation(date = date, countryCode = countryCode, label = label)
+        }
     }
 
     fun deleteWorkLocation(date: LocalDate) {
-        submitMutation { repository.deleteWorkLocation(date) }
+        submitMutation("Work location removed") { repository.deleteWorkLocation(date) }
     }
 
     fun createLabel(name: String, color: String) {
-        submitMutation { repository.createLabel(name, color) }
+        submitMutation("Label created", ::applyCreatedLabel) { repository.createLabel(name, color) }
+    }
+
+    /** The current [MobileActionsUiState.message] was shown, so it must not be shown again. */
+    fun onMessageShown() {
+        _actionsState.update { it.copy(message = null) }
     }
 
     /**
@@ -458,7 +491,13 @@ class DashboardViewModel(
     private fun applyUpdatedTimer(task: TaskRecord, state: MobileActionsUiState) =
         if (state.runningTask?.id == task.id && task.stopTime == null) state.copy(runningTask = task) else state
 
+    private fun applyCreatedLabel(label: LabelRecord, state: MobileActionsUiState) = state.copy(
+        labels = state.labels.filterNot { it.id == label.id } + label,
+        createdLabelId = label.id
+    )
+
     private fun <T> submitMutation(
+        successMessage: String,
         onSuccess: (T, MobileActionsUiState) -> MobileActionsUiState = { _, state -> state },
         block: suspend () -> MutationResult<T>
     ) {
@@ -471,7 +510,10 @@ class DashboardViewModel(
                 when (result) {
                     is MutationResult.Success -> {
                         refreshActions()
-                        onSuccess(result.value, _actionsState.value).copy(isSubmitting = false, message = "Saved")
+                        onSuccess(
+                            result.value,
+                            _actionsState.value
+                        ).copy(isSubmitting = false, message = successMessage)
                     }
                     MutationResult.LoggedOut -> {
                         _uiState.value = DashboardUiState.LoggedOut
@@ -489,6 +531,7 @@ class DashboardViewModel(
     }
 
     companion object {
+        private val FOREGROUND_REFRESH_AGE: Duration = Duration.ofSeconds(30)
         private const val TIMER_STATUS_UNKNOWN_MESSAGE =
             "Couldn't check your running timer yet. Retry once it loads."
 

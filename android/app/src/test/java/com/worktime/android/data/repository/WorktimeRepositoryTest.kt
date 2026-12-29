@@ -156,9 +156,12 @@ class WorktimeRepositoryTest {
             )
         repository.loadDashboard()
 
-        val result = repository.startTimeTracking("Focus")
+        val result = repository.startTimeTracking("Focus", "label-1")
 
-        assertEquals(MutationResult.ValidationError("Request validation failed"), result)
+        assertEquals(
+            MutationResult.ValidationError("Worktime didn't accept that. Check what you entered and try again."),
+            result
+        )
     }
 
     @Test
@@ -227,7 +230,7 @@ class WorktimeRepositoryTest {
 
         val result = repository.registerFcmToken("device-token-1")
 
-        assertEquals(MutationResult.Error("Request failed (503)"), result)
+        assertEquals(MutationResult.Error("Worktime is having trouble right now. Retry in a moment."), result)
     }
 
     @Test
@@ -383,6 +386,35 @@ class WorktimeRepositoryTest {
         val result = repository.loadWorkLocationPreferences()
 
         assertEquals(MutationResult.Success(WorkLocationPreferences(homeCountry = "BE", officeCountry = "NL")), result)
+    }
+
+    @Test
+    fun aMissingLabelIsExplainedByItsApiCode() = runTest {
+        val repository =
+            WorktimeRepository(
+                api = FakeApi(taskThrowable = httpException(422, """{"code":"label_required","detail":"x"}""")),
+                sessionController = FakeSessionController(token = "token-123")
+            )
+
+        val result = repository.startTimeTracking("Focus", "gone")
+
+        assertEquals(MutationResult.ValidationError("Choose a label for this task."), result)
+    }
+
+    @Test
+    fun otherRejectedInputNeverShowsAStatusCode() = runTest {
+        val repository =
+            WorktimeRepository(
+                api = FakeApi(taskThrowable = httpException(422, "not json")),
+                sessionController = FakeSessionController(token = "token-123")
+            )
+
+        val result = repository.startTimeTracking("Focus", "label-1")
+
+        assertEquals(
+            MutationResult.ValidationError("Worktime didn't accept that. Check what you entered and try again."),
+            result
+        )
     }
 
     @Test
@@ -676,7 +708,7 @@ private fun sampleTemplate(id: String = "template-1", text: String = "Deep work"
     createdAt = "2026-05-26T12:00:00Z"
 )
 
-internal fun httpException(code: Int): HttpException {
-    val response = Response.error<String>(code, "".toResponseBody("text/plain".toMediaType()))
+internal fun httpException(code: Int, body: String = ""): HttpException {
+    val response = Response.error<String>(code, body.toResponseBody("text/plain".toMediaType()))
     return HttpException(response)
 }

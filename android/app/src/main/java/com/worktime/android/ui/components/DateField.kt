@@ -27,7 +27,7 @@ import java.time.ZoneOffset
 fun DatePickerField(label: String, date: LocalDate?, onDateSelected: (LocalDate) -> Unit) {
     var showPicker by remember { mutableStateOf(false) }
     OutlinedTextField(
-        value = date?.toString().orEmpty(),
+        value = date?.let { formatRelativeDate(it.toString()) }.orEmpty(),
         onValueChange = {},
         readOnly = true,
         label = { Text(label) },
