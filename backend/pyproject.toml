@@ -17,7 +17,7 @@ dependencies = [
   "fastapi==0.168.4",
   "fastmcp==4.2.12",
   "httpx==0.28.1",
-  "psycopg[binary]==3.3.10",
+  "psycopg[binary]==3.3.11",
   "pycountry==26.2.16",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.4",
